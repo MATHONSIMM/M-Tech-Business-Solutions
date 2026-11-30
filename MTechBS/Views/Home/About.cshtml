@@ -1,0 +1,102 @@
+@{
+    ViewData["Title"] = "About";
+    ViewData["MetaDescription"] = "M-Tech Business Solutions is a Johannesburg-based technology and business consulting firm. We build websites, business systems and data tools for South African companies.";
+    ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/about";
+}
+
+<section class="hero" id="hero" style="min-height:520px;">
+    <div class="hero-bg" style="background-image:url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1800&q=80&auto=format&fit=crop');"></div>
+    <div class="container" style="position:relative;z-index:1;">
+        <div class="hero-inner">
+            <div class="hero-copy">
+                <p class="hero-eyebrow">About M-Tech</p>
+                <h1 class="hero-title">Your Partner in<br><em>Digital Transformation</em></h1>
+                <p class="hero-lead">We are a technology solutions company committed to helping businesses thrive in the digital age. We combine innovation, expertise and a customer-first approach to deliver solutions that make a real difference.</p>
+                <div class="hero-actions">
+                    <a href="/home/contact" class="btn btn--primary">Our Mission</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Story + Founder -->
+<section class="section reveal">
+    <div class="container">
+        <div class="contact-grid" style="gap:60px;align-items:center;">
+            <div>
+                <p class="eyebrow">Our story</p>
+                <h2 class="section-title">Built from experience, not theory</h2>
+                <p>M-Tech Business Solutions grew out of real work at real companies. Our founder spent years building data pipelines, reconciliation systems and reporting tools inside large South African financial services firms — and consulting for smaller businesses on the side.</p>
+                <p>What we found in both environments was the same: businesses have more data than they know what to do with, more manual processes than they have time for, and more technology options than they can evaluate.</p>
+                <p>They needed someone who could translate between the business and the technology — and deliver something that actually worked. That is what M-Tech does. We are not a software factory. We are a consulting practice that also builds things.</p>
+            </div>
+            <div>
+                <img src="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=800&q=80&auto=format&fit=crop"
+                     alt="M-Tech team meeting" style="width:100%;border-radius:16px;box-shadow:var(--shadow);" loading="lazy">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- M-Tech on building facade style -->
+<section class="section" style="background:var(--light);padding:0;overflow:hidden;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;min-height:420px;">
+        <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?w=900&q=80&auto=format&fit=crop"
+             alt="M-Tech office" style="width:100%;height:100%;object-fit:cover;" loading="lazy">
+        <div style="padding:60px 48px;display:flex;flex-direction:column;justify-content:center;">
+            <p class="eyebrow">The founder</p>
+            <h2 class="section-title" style="font-size:clamp(1.4rem,2.5vw,2rem);">Mphikeleli Mathonsi</h2>
+            <p><strong>Finance IT Systems Developer &amp; Data Scientist</strong></p>
+            <p style="margin-top:12px;">With a background at Hollard Insurance and an MCom in Quantitative Management from UNISA, Mphikeleli brings rare depth — combining financial domain expertise with software engineering and data science skills.</p>
+            <p style="margin-top:12px;">He founded M-Tech to give South African businesses access to the same calibre of systems and thinking that large corporates benefit from, without the enterprise price tag.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Our Values -->
+<section class="section reveal">
+    <div class="container">
+        <div class="section-header" style="text-align:center;margin-bottom:48px;">
+            <p class="eyebrow">Our Values</p>
+            <h2 class="section-title">What drives everything we do</h2>
+        </div>
+        <div class="cards-stagger" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:32px;text-align:center;">
+            @foreach (var val in new[]{
+                ("💡","Innovation","We explore new approaches and challenge conventions."),
+                ("🤝","Integrity","We are honest about what we can deliver — and we deliver it."),
+                ("⭐","Excellence","Good enough is not good enough. Every project gets our best."),
+                ("🤲","Partnership","Your success is our metric. We work alongside you, not just for you."),
+                ("🚀","Growth","We build systems that grow with your business, not against it.")
+            }) {
+                <div class="service-tile" style="padding:36px 24px;">
+                    <div style="font-size:2.4rem;margin-bottom:16px;">@val.Item1</div>
+                    <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:8px;">@val.Item2</h3>
+                    <p style="font-size:.9rem;color:var(--muted);">@val.Item3</p>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Team photo -->
+<section class="section" style="background:var(--light);">
+    <div class="container">
+        <div class="reveal-group" style="display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;">
+            <div>
+                <p class="eyebrow">Our approach</p>
+                <h2 class="section-title">We start with your problem, not our solution</h2>
+                <p>Many technology firms lead with what they build. We lead with listening. Every engagement starts with understanding your operations, your data, your team and your goals — before a single line of code is written.</p>
+                <p style="margin-top:16px;">That means you get a system that fits, not a system you have to fit around.</p>
+                <div style="margin-top:28px;">
+                    <a href="/home/services" class="btn btn--primary">See Our Services</a>
+                    <a href="/home/contact" class="btn btn--ghost" style="margin-left:12px;">Get in Touch</a>
+                </div>
+            </div>
+            <div>
+                <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?w=800&q=80&auto=format&fit=crop"
+                     alt="Strategy session" style="width:100%;border-radius:16px;box-shadow:var(--shadow);" loading="lazy">
+            </div>
+        </div>
+    </div>
+</section>

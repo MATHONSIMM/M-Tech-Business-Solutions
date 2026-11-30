@@ -1,0 +1,51 @@
+@{
+    Layout = null;
+    ViewData["Title"] = "Client Login";
+}
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Client Portal — M-Tech Business Solutions</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="auth-wrap">
+    <div class="auth-box">
+        <div class="auth-brand">
+            <a href="/" class="auth-brand-word">M-Tech <span>Client Portal</span></a>
+        </div>
+        <h1 class="auth-heading">Client sign in</h1>
+        <p class="auth-sub">Access your project updates, invoices, and documents.</p>
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert--error" role="alert">@TempData["Error"]</div>
+        }
+
+        <form id="client-login-form" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="form-group">
+                <label for="email">Email address</label>
+                <input type="email" id="email" name="email" class="form-control"
+                       autocomplete="username" required placeholder="you@example.com" />
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" class="form-control"
+                       autocomplete="current-password" required placeholder="••••••••••" />
+            </div>
+            <button type="submit" class="btn btn--primary btn--block" id="login-btn">Sign in</button>
+        </form>
+
+        <div class="auth-footer">
+            <a href="/">Back to website</a>
+        </div>
+    </div>
+</div>
+<script src="~/js/site.js" asp-append-version="true" defer></script>
+<script src="~/js/portal.js" asp-append-version="true" defer></script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+@{
+    Layout = "~/Views/Portal/_PortalLayout.cshtml";
+    ViewData["Title"] = "Leads";
+}
+
+<div class="toolbar">
+    <div class="toolbar-left">
+        <input type="search" id="leads-search" class="form-control" placeholder="Search leads…" style="width:240px" />
+        <select id="leads-status-filter" class="form-control" style="width:160px">
+            <option value="">All statuses</option>
+            <option value="New">New</option>
+            <option value="Contacted">Contacted</option>
+            <option value="Quoted">Quoted</option>
+            <option value="Won">Won</option>
+            <option value="Lost">Lost</option>
+        </select>
+    </div>
+    <div class="toolbar-right">
+        <span id="leads-count" class="text-muted" style="font-size:13px"></span>
+    </div>
+</div>
+
+<div class="card" style="margin-top:1rem">
+    <table class="data-table" id="leads-table">
+        <thead>
+            <tr>
+                <th>Ref</th>
+                <th>Name</th>
+                <th>Company</th>
+                <th>Service</th>
+                <th>Received</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td colspan="7" class="table-loading">Loading leads…</td></tr>
+        </tbody>
+    </table>
+</div>

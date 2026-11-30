@@ -1,0 +1,43 @@
+@{
+    ViewData["Title"] = "Terms of Service";
+    ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/terms";
+}
+
+<section class="section" style="padding-top:120px">
+    <div class="container" style="max-width:720px">
+        <h1 class="section-title">Terms of Service</h1>
+        <p style="color:var(--muted)">Last updated: November 2026</p>
+
+        <h2>1. Services</h2>
+        <p>@SiteOptions.Value.LegalName ("M-Tech") provides technology consulting, web development, business systems development and related services. The specific services, deliverables, timeline and price for each engagement are set out in a written proposal accepted by the client before work begins.</p>
+
+        <h2>2. Quotes and proposals</h2>
+        <p>All prices quoted are fixed for the scope described in the proposal. Changes to scope requested by the client after acceptance may require a revised quote. We will advise you of any cost or timeline impact before proceeding with scope changes.</p>
+
+        <h2>3. Payment terms</h2>
+        <p>Projects are invoiced in two stages: 50% on acceptance of the proposal (to book the project slot) and 50% on delivery. Payment is due within 7 days of invoice. Work does not commence until the deposit invoice is settled.</p>
+
+        <h2>4. Intellectual property</h2>
+        <p>Upon receipt of full payment, ownership of custom code and content created specifically for your project transfers to you. We retain the right to use general techniques, frameworks and tools developed during the project in future work.</p>
+        <p>Third-party components (open-source libraries, fonts, icons) remain subject to their own licences, details of which we will provide on request.</p>
+
+        <h2>5. Client responsibilities</h2>
+        <p>You agree to: provide timely feedback at review stages (within 5 business days); supply any required content, branding assets or access credentials; ensure that any content or data you supply does not infringe third-party rights.</p>
+
+        <h2>6. Warranties and liability</h2>
+        <p>We warrant that work will be delivered as described in the proposal and will function as specified at the time of delivery. We do not warrant uninterrupted operation of third-party platforms (Google, GitHub, etc.) that the delivered system relies on.</p>
+        <p>Our liability is limited to the amount paid for the specific project giving rise to the claim. We are not liable for indirect or consequential losses.</p>
+
+        <h2>7. Support and maintenance</h2>
+        <p>All projects include 30 days of complimentary support after delivery. Beyond this period, support is available on a monthly retainer or ad hoc basis as described on our pricing page.</p>
+
+        <h2>8. Confidentiality</h2>
+        <p>Both parties agree to treat the other's confidential business information as confidential and not to disclose it to third parties without consent.</p>
+
+        <h2>9. Governing law</h2>
+        <p>These terms are governed by the laws of the Republic of South Africa. Any disputes will be resolved in the courts of Johannesburg.</p>
+
+        <h2>10. Contact</h2>
+        <p>Questions about these terms: <a href="mailto:@SiteOptions.Value.Email">@SiteOptions.Value.Email</a></p>
+    </div>
+</section>

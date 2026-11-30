@@ -1,0 +1,77 @@
+@{
+    Layout = "~/Views/Portal/_PortalLayout.cshtml";
+    ViewData["Title"] = "Reports";
+}
+@inject Microsoft.Extensions.Options.IOptions<MTechBS.Models.SiteSettings> SiteOptions
+
+@if (SiteOptions.Value.ShowSampleLabels)
+{
+    <div class="alert alert--info" style="margin-bottom:1.5rem">
+        These figures are live from the connected backend. Connect the backend to see real data.
+    </div>
+}
+
+<div class="toolbar" style="margin-bottom:1rem">
+    <div class="toolbar-left">
+        <select id="report-period" class="form-control" style="width:200px">
+            <option value="this_month">This month</option>
+            <option value="last_month">Last month</option>
+            <option value="this_quarter">This quarter</option>
+            <option value="last_quarter">Last quarter</option>
+            <option value="this_year">This year</option>
+        </select>
+        <button class="btn btn--primary btn--sm" id="run-report-btn">Run report</button>
+    </div>
+</div>
+
+<div class="kpi-row" id="report-kpis">
+    <div class="kpi">
+        <div class="kpi-label">Revenue</div>
+        <div class="kpi-value" id="rpt-revenue">—</div>
+        <div class="kpi-sub">incl. VAT</div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-label">Invoices issued</div>
+        <div class="kpi-value" id="rpt-invoices">—</div>
+        <div class="kpi-sub">in period</div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-label">Quotes sent</div>
+        <div class="kpi-value" id="rpt-quotes">—</div>
+        <div class="kpi-sub">in period</div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-label">Conversion rate</div>
+        <div class="kpi-value" id="rpt-conversion">—</div>
+        <div class="kpi-sub">quotes to projects</div>
+    </div>
+</div>
+
+<div class="dashboard-grid" style="margin-top:1.5rem">
+    <div class="card">
+        <div class="card-header"><h2 class="card-title">Revenue by service</h2></div>
+        <table class="data-table" id="rpt-by-service">
+            <thead><tr><th>Service</th><th style="text-align:right">Revenue</th><th style="text-align:right">Projects</th></tr></thead>
+            <tbody><tr><td colspan="3" class="table-loading">Loading…</td></tr></tbody>
+        </table>
+    </div>
+    <div class="card">
+        <div class="card-header"><h2 class="card-title">Leads by source</h2></div>
+        <table class="data-table" id="rpt-leads-source">
+            <thead><tr><th>Source</th><th style="text-align:right">Leads</th><th style="text-align:right">Won</th></tr></thead>
+            <tbody><tr><td colspan="3" class="table-loading">Loading…</td></tr></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card" style="margin-top:1.5rem">
+    <div class="card-header">
+        <h2 class="card-title">Outstanding invoices</h2>
+    </div>
+    <table class="data-table" id="rpt-outstanding">
+        <thead>
+            <tr><th>Client</th><th>Invoice</th><th style="text-align:right">Amount</th><th>Due date</th><th>Status</th></tr>
+        </thead>
+        <tbody><tr><td colspan="5" class="table-loading">Loading…</td></tr></tbody>
+    </table>
+</div>

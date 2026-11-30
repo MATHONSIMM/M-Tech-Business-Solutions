@@ -1,0 +1,78 @@
+@{
+    ViewData["Title"] = "Portfolio";
+    ViewData["MetaDescription"] = "View M-Tech Business Solutions' portfolio — websites, business systems, analytics dashboards and automation tools delivered for South African clients.";
+    ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/portfolio";
+}
+
+<section class="hero" id="hero" style="min-height:420px;">
+    <div class="hero-bg" style="background-image:url('https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1800&q=80&auto=format&fit=crop');"></div>
+    <div class="container" style="position:relative;z-index:1;">
+        <div class="hero-inner">
+            <div class="hero-copy">
+                <p class="hero-eyebrow">Our Portfolio</p>
+                <h1 class="hero-title">Solutions we've delivered<br><em style="font-size:.6em;font-style:normal;opacity:.7;">(Concept Demonstrations)</em></h1>
+                <p class="hero-lead">Every project below represents a real solution built to solve a real business problem. Names and data are illustrative.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Filter Tabs -->
+<section style="padding:48px 24px 0;">
+    <div class="container">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;" id="port-tabs">
+            @foreach(var tab in new[]{"All","Websites","Systems","Automation","Dashboards"}) {
+                <button onclick="filterPort('@tab.ToLower()')" class="btn @(tab=="All"?"btn--primary":"btn--ghost")" style="font-size:.85rem;padding:8px 20px;" id="tab-@tab.ToLower()">@tab</button>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div id="port-grid" class="cards-stagger" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:32px;">
+
+            @foreach(var p in new[]{
+                ("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=70&auto=format&fit=crop","KCM Travel &amp; Tours Website","websites","Full website with tour booking, chat assistant and partner portal for a Mpumalanga-based tour operator.","ASP.NET Core · Google Sheets · GitHub Pages"),
+                ("https://images.unsplash.com/photo-1543286386-713bdd548da4?w=800&q=70&auto=format&fit=crop","Business Management System","systems","Operations centre with leads, clients, quotations, invoices, projects and team management — multi-role.","ASP.NET Core MVC · Google Apps Script"),
+                ("https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&q=70&auto=format&fit=crop","Analytics Dashboard","dashboards","Executive dashboard tracking KPIs across sales, operations and finance — with automated daily refresh.","Power BI · Python · SQL Server"),
+                ("https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&q=70&auto=format&fit=crop","Education Portal","systems","Course management, student progress tracking and quiz engine for a Johannesburg training academy.","ASP.NET Core · Google Sheets"),
+                ("https://images.unsplash.com/photo-1486325212027-8081e485255e?w=800&q=70&auto=format&fit=crop","Construction Job System","systems","Job cards, site-visit scheduling, photo uploads, quotations and invoices for a Johannesburg contractor.","ASP.NET Core · Google Drive"),
+                ("https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=800&q=70&auto=format&fit=crop","Payroll Reconciliation Automation","automation","Automated end-to-end payroll-to-GL reconciliation report — reduced a 3-day manual task to 20 minutes.","Python · SSIS · SQL Server"),
+                ("https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=800&q=70&auto=format&fit=crop","Retail E-commerce Store","websites","Online store with inventory sync, payment gateway and order management for a Johannesburg retailer.","ASP.NET Core · Stripe"),
+                ("https://images.unsplash.com/photo-1432888498266-38ffec3eaf0a?w=800&q=70&auto=format&fit=crop","Digital Strategy Website","websites","Corporate website with SEO content, case studies and lead capture for a Johannesburg consulting firm.","Static HTML · GitHub Pages"),
+                ("https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=800&q=70&auto=format&fit=crop","AI Document Processor","automation","Automated document classification and data extraction using Python ML — integrated with client ERP.","Python · scikit-learn · FastAPI")
+            }) {
+                <div class="service-tile port-card" data-cat="@p.Item3" style="padding:0;overflow:hidden;border-radius:16px;">
+                    <div style="position:relative;overflow:hidden;">
+                        <img src="@p.Item1" alt="@p.Item2" loading="lazy"
+                             style="width:100%;height:220px;object-fit:cover;transition:transform .4s ease;">
+                        <span style="position:absolute;top:16px;right:16px;background:var(--blue);color:#fff;font-size:.75rem;font-weight:700;padding:4px 12px;border-radius:999px;text-transform:capitalize;">@p.Item3</span>
+                    </div>
+                    <div style="padding:28px;">
+                        <h3 style="font-size:1.05rem;font-weight:700;margin-bottom:8px;">@p.Item2</h3>
+                        <p style="font-size:.88rem;color:var(--muted);margin-bottom:12px;">@p.Item4</p>
+                        <p style="font-size:.78rem;color:var(--cyan);font-weight:600;">@p.Item5</p>
+                        <a href="/home/contact" style="display:inline-block;margin-top:16px;font-size:.85rem;font-weight:600;color:var(--blue);">Build something similar &rarr;</a>
+                    </div>
+                </div>
+            }
+
+        </div>
+        <div style="text-align:center;margin-top:48px;">
+            <a href="/home/contact" class="btn btn--primary">Start Your Project</a>
+        </div>
+    </div>
+</section>
+
+<script>
+function filterPort(cat) {
+    document.querySelectorAll('.port-card').forEach(function(c){
+        c.style.display = (cat==='all' || c.dataset.cat===cat) ? '' : 'none';
+    });
+    document.querySelectorAll('#port-tabs .btn').forEach(function(b){
+        b.className = b.id==='tab-'+cat ? 'btn btn--primary' : 'btn btn--ghost';
+        b.style.fontSize='.85rem'; b.style.padding='8px 20px';
+    });
+}
+</script>

@@ -1,0 +1,108 @@
+@inject Microsoft.Extensions.Options.IOptions<MTechBS.Models.SiteSettings> SiteOpts
+@{
+    string currentPath = Context.Request.Path.Value ?? "";
+    string pageTitle = ViewData["Title"]?.ToString() ?? "Portal";
+    var site = SiteOpts.Value;
+}
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@pageTitle — M-Tech Portal</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <a href="/" class="sidebar-brand-word">M-Tech <span>Business</span></a>
+        </div>
+        <nav class="sidebar-nav" aria-label="Portal navigation">
+            <div class="sidebar-group">
+                <div class="sidebar-group-label">Overview</div>
+                <a href="/portal/dashboard" class="@(currentPath == "/portal/dashboard" ? "is-active" : "")">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    Dashboard
+                </a>
+            </div>
+            <div class="sidebar-group">
+                <div class="sidebar-group-label">Pipeline</div>
+                <a href="/portal/leads" class="@(currentPath.StartsWith("/portal/leads") ? "is-active" : "")">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+                    Leads
+                </a>
+                <a href="/portal/clients" class="@(currentPath.StartsWith("/portal/clients") ? "is-active" : "")">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    Clients
+                </a>
+            </div>
+            <div class="sidebar-group">
+                <div class="sidebar-group-label">Finance</div>
+                <a href="/portal/quotations" class="@(currentPath.StartsWith("/portal/quotations") ? "is-active" : "")">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    Quotations
+                </a>
+                <a href="/portal/invoices" class="@(currentPath.StartsWith("/portal/invoices") ? "is-active" : "")">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+                    Invoices
+                </a>
+            </div>
+            <div class="sidebar-group">
+                <div class="sidebar-group-label">Delivery</div>
+                <a href="/portal/projects" class="@(currentPath.StartsWith("/portal/projects") ? "is-active" : "")">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                    Projects
+                </a>
+                <a href="/portal/tasks" class="@(currentPath.StartsWith("/portal/tasks") ? "is-active" : "")">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+                    Tasks
+                </a>
+            </div>
+            <div class="sidebar-group">
+                <div class="sidebar-group-label">Operations</div>
+                <a href="/portal/team" class="@(currentPath == "/portal/team" ? "is-active" : "")">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+                    Team
+                </a>
+                <a href="/portal/reports" class="@(currentPath == "/portal/reports" ? "is-active" : "")">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+                    Reports
+                </a>
+                <a href="/portal/settings" class="@(currentPath == "/portal/settings" ? "is-active" : "")">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+                    Settings
+                </a>
+            </div>
+        </nav>
+        <div class="sidebar-footer">
+            <span id="portal-user">Staff portal</span>
+            <br />
+            <a href="/portal/login?logout=1" style="color:rgba(255,255,255,.45); text-decoration:none; font-size:12px">Sign out</a>
+        </div>
+    </aside>
+
+    <div class="app-main">
+        <header class="app-topbar">
+            <span class="app-topbar-title">@pageTitle</span>
+            <div class="app-topbar-actions">
+                <span id="portal-role" class="badge badge--active" style="font-size:12px">Admin</span>
+            </div>
+        </header>
+        <div class="app-content">
+            @RenderBody()
+        </div>
+    </div>
+</div>
+
+<script>
+    window.MTECH_API_URL = "@Html.Raw(site.ApiUrl)";
+    window.MTECH_DEMO = @(string.IsNullOrWhiteSpace(site.ApiUrl) ? "true" : "false");
+    window.MTECH_SHOW_SAMPLE_LABELS = @(site.ShowSampleLabels ? "true" : "false");
+</script>
+<script src="~/js/site.js" asp-append-version="true" defer></script>
+<script src="~/js/portal.js" asp-append-version="true" defer></script>
+@RenderSection("Scripts", required: false)
+</body>
+</html>

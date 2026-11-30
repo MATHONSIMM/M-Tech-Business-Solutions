@@ -1,0 +1,92 @@
+@{
+    Layout = "~/Views/Portal/_PortalLayout.cshtml";
+    ViewData["Title"] = "Lead";
+}
+
+<div class="detail-header">
+    <a href="/portal/leads" class="btn btn--ghost btn--sm">← Back to leads</a>
+    <div class="detail-actions" id="lead-actions" style="display:none">
+        <select id="lead-status-select" class="form-control" style="width:160px; display:inline-block">
+            <option value="New">New</option>
+            <option value="Contacted">Contacted</option>
+            <option value="Quoted">Quoted</option>
+            <option value="Won">Won</option>
+            <option value="Lost">Lost</option>
+        </select>
+        <button class="btn btn--primary btn--sm" id="update-status-btn">Update status</button>
+        <a id="create-quote-btn" href="#" class="btn btn--cyan btn--sm" style="display:none">Create quotation</a>
+    </div>
+</div>
+
+<div id="lead-loading" class="text-muted" style="padding:2rem 0">Loading…</div>
+
+<div id="lead-detail" style="display:none">
+    <div class="detail-grid">
+        <div class="detail-main">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title" id="lead-name">—</h2>
+                    <span class="badge" id="lead-status-badge">New</span>
+                </div>
+                <div class="detail-fields">
+                    <div class="detail-field">
+                        <div class="detail-field-label">Email</div>
+                        <div class="detail-field-value"><a id="lead-email" href="#">—</a></div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-field-label">Phone</div>
+                        <div class="detail-field-value" id="lead-phone">—</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-field-label">Company</div>
+                        <div class="detail-field-value" id="lead-company">—</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-field-label">Service interest</div>
+                        <div class="detail-field-value" id="lead-service">—</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-field-label">Received</div>
+                        <div class="detail-field-value" id="lead-date">—</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top:1rem">
+                <div class="card-header">
+                    <h3 class="card-title">Message</h3>
+                </div>
+                <p id="lead-message" style="white-space:pre-line; line-height:1.7">—</p>
+            </div>
+
+            <div class="card" style="margin-top:1rem">
+                <div class="card-header">
+                    <h3 class="card-title">Notes</h3>
+                    <button class="btn btn--ghost btn--sm" id="add-note-btn">Add note</button>
+                </div>
+                <div id="notes-list"><p class="text-muted" style="font-size:13px">No notes yet.</p></div>
+                <div id="note-form" style="display:none; margin-top:1rem">
+                    <textarea id="note-text" class="form-control" rows="3" placeholder="Type your note…"></textarea>
+                    <div style="margin-top:.5rem; display:flex; gap:.5rem">
+                        <button class="btn btn--primary btn--sm" id="save-note-btn">Save note</button>
+                        <button class="btn btn--ghost btn--sm" id="cancel-note-btn">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-sidebar">
+            <div class="card">
+                <h3 class="card-title" style="margin-bottom:1rem">Source</h3>
+                <div class="detail-field">
+                    <div class="detail-field-label">Channel</div>
+                    <div class="detail-field-value" id="lead-source">Contact form</div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-field-label">Reference</div>
+                    <div class="detail-field-value" id="lead-ref" style="font-family:monospace; font-size:12px">—</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

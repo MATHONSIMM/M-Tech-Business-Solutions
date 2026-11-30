@@ -1,0 +1,113 @@
+@{
+    Layout = "~/Views/Portal/_PortalLayout.cshtml";
+    ViewData["Title"] = "Project";
+}
+
+<div class="detail-header">
+    <a href="/portal/projects" class="btn btn--ghost btn--sm">← Back to projects</a>
+    <div class="detail-actions" id="project-actions" style="display:none">
+        <select id="project-status-select" class="form-control" style="width:160px; display:inline-block">
+            <option value="Planning">Planning</option>
+            <option value="Active">Active</option>
+            <option value="On Hold">On Hold</option>
+            <option value="Complete">Complete</option>
+        </select>
+        <button class="btn btn--primary btn--sm" id="update-project-btn">Update status</button>
+        <button class="btn btn--cyan btn--sm" id="add-task-btn">Add task</button>
+    </div>
+</div>
+
+<div id="project-loading" class="text-muted" style="padding:2rem 0">Loading…</div>
+
+<div id="project-detail" style="display:none">
+    <div class="detail-grid">
+        <div class="detail-main">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title" id="project-name">—</h2>
+                        <div class="text-muted" id="project-client" style="margin-top:.25rem; font-size:14px">—</div>
+                    </div>
+                    <span class="badge" id="project-status-badge">Planning</span>
+                </div>
+                <div class="detail-fields">
+                    <div class="detail-field">
+                        <div class="detail-field-label">Start date</div>
+                        <div class="detail-field-value" id="project-start">—</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-field-label">Deadline</div>
+                        <div class="detail-field-value" id="project-deadline">—</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-field-label">Progress</div>
+                        <div class="detail-field-value">
+                            <div style="display:flex; align-items:center; gap:.75rem">
+                                <div style="flex:1; height:6px; background:var(--c-border); border-radius:3px; overflow:hidden">
+                                    <div id="project-progress-bar" style="height:100%; background:var(--c-blue); border-radius:3px; width:0%; transition:width .4s"></div>
+                                </div>
+                                <span id="project-progress-pct" style="font-weight:600; font-size:13px">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top:1rem">
+                    <div class="detail-field-label">Description</div>
+                    <p id="project-description" class="text-muted" style="font-size:13px; white-space:pre-line; margin-top:.5rem">—</p>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top:1rem">
+                <div class="card-header">
+                    <h3 class="card-title">Tasks</h3>
+                    <button class="btn btn--ghost btn--sm" id="add-task-btn-2">Add task</button>
+                </div>
+                <table class="data-table" id="project-tasks">
+                    <thead>
+                        <tr><th>Task</th><th>Assigned to</th><th>Due</th><th>Priority</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="5" class="table-loading">Loading…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card" style="margin-top:1rem">
+                <div class="card-header">
+                    <h3 class="card-title">Notes</h3>
+                    <button class="btn btn--ghost btn--sm" id="add-project-note-btn">Add note</button>
+                </div>
+                <div id="project-notes-list">
+                    <p class="text-muted" style="font-size:13px">No notes yet.</p>
+                </div>
+                <div id="project-note-form" style="display:none; margin-top:1rem">
+                    <textarea id="project-note-text" class="form-control" rows="3" placeholder="Type your note…"></textarea>
+                    <div style="margin-top:.5rem; display:flex; gap:.5rem">
+                        <button class="btn btn--primary btn--sm" id="save-project-note-btn">Save note</button>
+                        <button class="btn btn--ghost btn--sm" id="cancel-project-note-btn">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-sidebar">
+            <div class="card">
+                <h3 class="card-title" style="margin-bottom:1rem">Team</h3>
+                <div id="project-team">
+                    <p class="text-muted" style="font-size:13px">No team members assigned.</p>
+                </div>
+            </div>
+            <div class="card" style="margin-top:1rem">
+                <h3 class="card-title" style="margin-bottom:1rem">Finance</h3>
+                <div class="detail-field">
+                    <div class="detail-field-label">Quotation</div>
+                    <div class="detail-field-value"><a id="project-quote-link" href="#">—</a></div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-field-label">Invoice</div>
+                    <div class="detail-field-value"><a id="project-invoice-link" href="#">—</a></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

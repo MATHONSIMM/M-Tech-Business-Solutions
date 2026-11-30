@@ -1,0 +1,101 @@
+@{
+    Layout = "~/Views/Portal/_PortalLayout.cshtml";
+    ViewData["Title"] = "Dashboard";
+}
+@inject Microsoft.Extensions.Options.IOptions<MTechBS.Models.SiteSettings> SiteOptions
+
+@if (SiteOptions.Value.ShowSampleLabels)
+{
+    <div class="alert alert--info" style="margin-bottom:1.5rem">
+        Demo data is shown. Remove <code>ShowSampleLabels</code> and connect the backend to show live figures.
+    </div>
+}
+
+<div class="kpi-row" id="kpi-row">
+    <div class="kpi">
+        <div class="kpi-label">Open leads</div>
+        <div class="kpi-value" id="kpi-leads">—</div>
+        <div class="kpi-sub">awaiting follow-up</div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-label">Active projects</div>
+        <div class="kpi-value" id="kpi-projects">—</div>
+        <div class="kpi-sub">in progress</div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-label">Unpaid invoices</div>
+        <div class="kpi-value" id="kpi-invoices">—</div>
+        <div class="kpi-sub">outstanding</div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-label">Revenue (MTD)</div>
+        <div class="kpi-value" id="kpi-revenue">—</div>
+        <div class="kpi-sub">month to date</div>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Recent leads</h2>
+            <a href="/portal/leads" class="btn btn--ghost btn--sm">View all</a>
+        </div>
+        <div id="recent-leads-wrap">
+            <table class="data-table" id="recent-leads">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Service</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="4" class="table-loading">Loading…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Open tasks</h2>
+            <a href="/portal/tasks" class="btn btn--ghost btn--sm">View all</a>
+        </div>
+        <div id="open-tasks-wrap">
+            <table class="data-table" id="open-tasks">
+                <thead>
+                    <tr>
+                        <th>Task</th>
+                        <th>Project</th>
+                        <th>Due</th>
+                        <th>Priority</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="4" class="table-loading">Loading…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-grid" style="margin-top:1.5rem">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Upcoming milestones</h2>
+        </div>
+        <div id="milestones-wrap">
+            <p class="text-muted table-loading">Loading…</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Recent activity</h2>
+        </div>
+        <div id="activity-wrap">
+            <p class="text-muted table-loading">Loading…</p>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,20 @@
+@model int?
+@{
+    ViewData["Title"] = Model == 404 ? "Page not found" : "Something went wrong";
+    string heading = Model == 404 ? "Page not found" : "Something went wrong";
+    string message = Model == 404
+        ? "The page you are looking for has moved, been renamed or does not exist."
+        : "An unexpected error occurred. If this keeps happening please contact us.";
+}
+
+<section class="section" style="padding-top:140px; min-height:70vh">
+    <div class="container text-center">
+        <p class="hero-eyebrow">Error @(Model?.ToString() ?? "")</p>
+        <h1 class="section-title" style="font-size:clamp(36px,6vw,72px); margin-bottom:20px">@heading</h1>
+        <p class="section-lead" style="margin:0 auto 36px">@message</p>
+        <div class="btn-row" style="justify-content:center">
+            <a href="/" class="btn btn--primary btn--lg">Go home</a>
+            <a href="/contact" class="btn btn--ghost btn--lg">Contact us</a>
+        </div>
+    </div>
+</section>

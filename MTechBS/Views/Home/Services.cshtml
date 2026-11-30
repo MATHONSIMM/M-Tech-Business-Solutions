@@ -1,0 +1,135 @@
+@{
+    ViewData["Title"] = "Services";
+    ViewData["MetaDescription"] = "M-Tech Business Solutions offers website development, business systems, data analytics, automation, IT consulting and strategic planning for South African businesses.";
+    ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/services";
+}
+
+<section class="hero" id="hero" style="min-height:460px;">
+    <div class="hero-bg" style="background-image:url('https://images.unsplash.com/photo-1573164713988-8665fc963095?w=1800&q=80&auto=format&fit=crop');"></div>
+    <div class="container" style="position:relative;z-index:1;">
+        <div class="hero-inner">
+            <div class="hero-copy">
+                <p class="hero-eyebrow">Our Services</p>
+                <h1 class="hero-title">End-to-end digital solutions<br><em>tailored to your needs</em></h1>
+                <p class="hero-lead">From websites and business systems to data intelligence and automation — we deliver technology that actually works for your business.</p>
+                <div class="hero-actions">
+                    <a href="/home/contact" class="btn btn--primary">Get a Quote</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Services Grid -->
+<section class="section">
+    <div class="container">
+        <div class="section-header" style="text-align:center;margin-bottom:56px;" >
+            <p class="eyebrow">What we do</p>
+            <h2 class="section-title">Our Core Service Areas</h2>
+        </div>
+
+        <!-- Web Development -->
+        <div class="reveal" style="display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;margin-bottom:72px;">
+            <img src="https://images.unsplash.com/photo-1547658719-da2b51169166?w=900&q=80&auto=format&fit=crop"
+                 alt="Website Development" style="width:100%;border-radius:16px;box-shadow:var(--shadow);" loading="lazy">
+            <div>
+                <p class="eyebrow">01 — Web</p>
+                <h2 class="section-title" style="font-size:clamp(1.5rem,2.5vw,2.2rem);">Website Development</h2>
+                <p>Fast, modern and SEO-ready websites built to convert visitors into customers. We design and develop sites that look professional, load fast and rank well on Google.</p>
+                <ul style="margin-top:20px;list-style:none;display:flex;flex-direction:column;gap:10px;">
+                    @foreach(var item in new[]{"Corporate websites and landing pages","E-commerce stores","Portfolio and showcase sites","Responsive, mobile-first design","On-page SEO and performance optimisation"}) {
+                        <li style="display:flex;align-items:center;gap:10px;font-size:.95rem;">
+                            <span style="width:8px;height:8px;border-radius:50%;background:var(--cyan);flex-shrink:0;"></span>@item
+                        </li>
+                    }
+                </ul>
+                <a href="/home/contact" class="btn btn--primary" style="margin-top:28px;">Enquire Now</a>
+            </div>
+        </div>
+
+        <!-- Business Systems -->
+        <div class="reveal" style="display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;margin-bottom:72px;">
+            <div>
+                <p class="eyebrow">02 — Systems</p>
+                <h2 class="section-title" style="font-size:clamp(1.5rem,2.5vw,2.2rem);">Software &amp; Business Systems</h2>
+                <p>Custom systems and applications built around your operations — not generic off-the-shelf software that only fits 80% of your needs.</p>
+                <ul style="margin-top:20px;list-style:none;display:flex;flex-direction:column;gap:10px;">
+                    @foreach(var item in new[]{"CRM and lead management systems","Operations and job management portals","Payroll and HR systems","Inventory and stock management","Client and partner portals"}) {
+                        <li style="display:flex;align-items:center;gap:10px;font-size:.95rem;">
+                            <span style="width:8px;height:8px;border-radius:50%;background:var(--cyan);flex-shrink:0;"></span>@item
+                        </li>
+                    }
+                </ul>
+                <a href="/home/contact" class="btn btn--primary" style="margin-top:28px;">Enquire Now</a>
+            </div>
+            <img src="https://images.unsplash.com/photo-1664575602807-e002fc20892a?w=900&q=80&auto=format&fit=crop"
+                 alt="Business Systems" style="width:100%;border-radius:16px;box-shadow:var(--shadow);" loading="lazy">
+        </div>
+
+        <!-- Data & Analytics -->
+        <div class="reveal" style="display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;margin-bottom:72px;">
+            <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=900&q=80&auto=format&fit=crop"
+                 alt="Data Analytics" style="width:100%;border-radius:16px;box-shadow:var(--shadow);" loading="lazy">
+            <div>
+                <p class="eyebrow">03 — Data</p>
+                <h2 class="section-title" style="font-size:clamp(1.5rem,2.5vw,2.2rem);">Data &amp; Business Intelligence</h2>
+                <p>Turn your raw data into dashboards, reports and insights that drive better decisions. We build analytics solutions used at board level and operations level.</p>
+                <ul style="margin-top:20px;list-style:none;display:flex;flex-direction:column;gap:10px;">
+                    @foreach(var item in new[]{"Power BI and custom dashboards","Automated reporting pipelines","GL and payroll reconciliation automation","Data warehouse design","KPI tracking systems"}) {
+                        <li style="display:flex;align-items:center;gap:10px;font-size:.95rem;">
+                            <span style="width:8px;height:8px;border-radius:50%;background:var(--cyan);flex-shrink:0;"></span>@item
+                        </li>
+                    }
+                </ul>
+                <a href="/home/contact" class="btn btn--primary" style="margin-top:28px;">Enquire Now</a>
+            </div>
+        </div>
+
+        <!-- Automation & AI -->
+        <div class="reveal" style="display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;margin-bottom:72px;">
+            <div>
+                <p class="eyebrow">04 — Automation</p>
+                <h2 class="section-title" style="font-size:clamp(1.5rem,2.5vw,2.2rem);">Automation &amp; AI</h2>
+                <p>Eliminate repetitive manual work. We automate the processes that consume your team's time, so they can focus on what actually creates value.</p>
+                <ul style="margin-top:20px;list-style:none;display:flex;flex-direction:column;gap:10px;">
+                    @foreach(var item in new[]{"Workflow automation (Python, SSIS, Power Automate)","Document processing and OCR","AI-powered chat assistants","Automated alerts and notifications","System integration and API connections"}) {
+                        <li style="display:flex;align-items:center;gap:10px;font-size:.95rem;">
+                            <span style="width:8px;height:8px;border-radius:50%;background:var(--cyan);flex-shrink:0;"></span>@item
+                        </li>
+                    }
+                </ul>
+                <a href="/home/contact" class="btn btn--primary" style="margin-top:28px;">Enquire Now</a>
+            </div>
+            <img src="https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=900&q=80&auto=format&fit=crop"
+                 alt="Automation and AI" style="width:100%;border-radius:16px;box-shadow:var(--shadow);" loading="lazy">
+        </div>
+
+        <!-- IT Consulting & Strategy -->
+        <div class="reveal" style="display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;margin-bottom:48px;">
+            <img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=900&q=80&auto=format&fit=crop"
+                 alt="Strategy and Consulting" style="width:100%;border-radius:16px;box-shadow:var(--shadow);" loading="lazy">
+            <div>
+                <p class="eyebrow">05 — Strategy</p>
+                <h2 class="section-title" style="font-size:clamp(1.5rem,2.5vw,2.2rem);">Business Strategy &amp; Blueprints</h2>
+                <p>Not sure where to start with technology? We assess your current state, map your goals, and produce a clear technology roadmap — with costs, priorities and a realistic timeline.</p>
+                <ul style="margin-top:20px;list-style:none;display:flex;flex-direction:column;gap:10px;">
+                    @foreach(var item in new[]{"IT needs assessments","Technology roadmaps","System architecture design","Digital transformation planning","Vendor evaluation and selection"}) {
+                        <li style="display:flex;align-items:center;gap:10px;font-size:.95rem;">
+                            <span style="width:8px;height:8px;border-radius:50%;background:var(--cyan);flex-shrink:0;"></span>@item
+                        </li>
+                    }
+                </ul>
+                <a href="/home/contact" class="btn btn--primary" style="margin-top:28px;">Enquire Now</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Band -->
+<section style="background:var(--navy);padding:72px 24px;text-align:center;">
+    <div class="container">
+        <h2 style="color:#fff;font-size:clamp(1.6rem,3vw,2.4rem);margin-bottom:16px;">Not sure which service fits?</h2>
+        <p style="color:var(--muted);max-width:520px;margin:0 auto 32px;">Tell us about your business and what you are trying to solve. We will recommend the right approach.</p>
+        <a href="/home/contact" class="btn btn--primary">Book a Free Consultation</a>
+    </div>
+</section>

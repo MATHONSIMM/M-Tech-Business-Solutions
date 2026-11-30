@@ -1,0 +1,122 @@
+@{
+    Layout = null;
+    ViewData["Title"] = "My Portal";
+}
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Client Portal — M-Tech Business Solutions</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <a href="/" class="sidebar-brand-word">M-Tech <span>Client Portal</span></a>
+        </div>
+        <nav class="sidebar-nav" aria-label="Client portal navigation">
+            <div class="sidebar-group">
+                <a href="#overview" class="is-active" data-section="overview">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    Overview
+                </a>
+                <a href="#projects" data-section="projects">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                    My projects
+                </a>
+                <a href="#invoices" data-section="invoices">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+                    Invoices
+                </a>
+                <a href="#documents" data-section="documents">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    Documents
+                </a>
+            </div>
+        </nav>
+        <div class="sidebar-footer">
+            <span id="client-name-display">Client</span>
+            <br />
+            <a href="/portal/client-login?logout=1" style="color:rgba(255,255,255,.45); text-decoration:none; font-size:12px">Sign out</a>
+        </div>
+    </aside>
+
+    <div class="app-main">
+        <header class="app-topbar">
+            <span class="app-topbar-title" id="section-title">Overview</span>
+        </header>
+        <div class="app-content">
+
+            <!-- Overview -->
+            <section id="section-overview">
+                <div id="client-loading" class="text-muted">Loading your portal…</div>
+                <div id="client-overview" style="display:none">
+                    <div class="kpi-row">
+                        <div class="kpi">
+                            <div class="kpi-label">Active projects</div>
+                            <div class="kpi-value" id="c-kpi-projects">—</div>
+                        </div>
+                        <div class="kpi">
+                            <div class="kpi-label">Open invoices</div>
+                            <div class="kpi-value" id="c-kpi-invoices">—</div>
+                        </div>
+                        <div class="kpi">
+                            <div class="kpi-label">Balance due</div>
+                            <div class="kpi-value" id="c-kpi-balance">—</div>
+                        </div>
+                    </div>
+                    <div class="card" style="margin-top:1.5rem">
+                        <h2 class="card-title" style="margin-bottom:1rem">Project status</h2>
+                        <div id="c-projects-summary"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Projects -->
+            <section id="section-projects" style="display:none">
+                <div class="card">
+                    <table class="data-table" id="c-projects-table">
+                        <thead>
+                            <tr><th>Project</th><th>Start</th><th>Deadline</th><th>Progress</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="5" class="table-loading">Loading…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Invoices -->
+            <section id="section-invoices" style="display:none">
+                <div class="card">
+                    <table class="data-table" id="c-invoices-table">
+                        <thead>
+                            <tr><th>Invoice</th><th>Amount</th><th>Balance due</th><th>Due date</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="5" class="table-loading">Loading…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Documents -->
+            <section id="section-documents" style="display:none">
+                <div class="card">
+                    <div id="c-docs-list">
+                        <p class="text-muted" style="font-size:13px">No documents shared yet. Your account manager will upload documents here as your project progresses.</p>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+</div>
+
+<script src="~/js/site.js" asp-append-version="true" defer></script>
+<script src="~/js/portal.js" asp-append-version="true" defer></script>
+</body>
+</html>

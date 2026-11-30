@@ -1,0 +1,55 @@
+@{
+    ViewData["Title"] = "Insights & Resources";
+    ViewData["MetaDescription"] = "Business technology insights, guides and resources from M-Tech Business Solutions — practical advice for South African businesses navigating the digital world.";
+    ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/insights";
+}
+
+<section class="hero" id="hero" style="min-height:420px;">
+    <div class="hero-bg" style="background-image:url('https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=1800&q=80&auto=format&fit=crop');"></div>
+    <div class="container" style="position:relative;z-index:1;">
+        <div class="hero-inner">
+            <div class="hero-copy">
+                <p class="hero-eyebrow">Insights &amp; Resources</p>
+                <h1 class="hero-title">Stay informed on the latest<br><em>trends and business tips</em></h1>
+                <p class="hero-lead">Practical guides and insights from our team — written for business owners, not developers.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="cards-stagger" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:36px;">
+
+            @foreach(var post in new[]{
+                ("https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=800&q=70&auto=format&fit=crop","The Power of Business Automation","Nov 20, 2026","5 min read","How South African SMEs are saving hours every week by automating repetitive tasks — and what it costs to get started.","Automation"),
+                ("https://images.unsplash.com/photo-1432888498266-38ffec3eaf0a?w=800&q=70&auto=format&fit=crop","Why Every Business Needs a Website","Nov 13, 2026","5 min read","A website is no longer optional in 2026. Here is why, and what a good one should cost your business.","Digital"),
+                ("https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=800&q=70&auto=format&fit=crop","Building a Digital Strategy for Growth","Nov 5, 2026","7 min read","A step-by-step framework for South African business owners planning their first real technology investment.","Strategy"),
+                ("https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&q=70&auto=format&fit=crop","Turning Data into Business Decisions","Oct 28, 2026","6 min read","Most businesses sit on a goldmine of data they never use. Here is how to change that without a big budget.","Data"),
+                ("https://images.unsplash.com/photo-1573164713988-8665fc963095?w=800&q=70&auto=format&fit=crop","Choosing Between Off-the-shelf and Custom Software","Oct 20, 2026","8 min read","When a generic tool is enough — and when you need something built for you. A practical guide for SMEs.","Systems"),
+                ("https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=800&q=70&auto=format&fit=crop","AI for South African Businesses in 2026","Oct 10, 2026","6 min read","What AI tools are actually useful for local businesses right now — and what is still more hype than help.","AI")
+            }) {
+                <article class="service-tile" style="padding:0;overflow:hidden;border-radius:16px;">
+                    <div style="position:relative;overflow:hidden;">
+                        <img src="@post.Item1" alt="@post.Item2" loading="lazy"
+                             style="width:100%;height:200px;object-fit:cover;transition:transform .4s ease;">
+                        <span style="position:absolute;top:16px;left:16px;background:var(--blue);color:#fff;font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:999px;">@post.Item6</span>
+                    </div>
+                    <div style="padding:28px;">
+                        <div style="display:flex;gap:16px;font-size:.78rem;color:var(--muted);margin-bottom:12px;">
+                            <span>@post.Item3</span><span>·</span><span>@post.Item4</span>
+                        </div>
+                        <h3 style="font-size:1.05rem;font-weight:700;margin-bottom:10px;line-height:1.35;">@post.Item2</h3>
+                        <p style="font-size:.88rem;color:var(--muted);line-height:1.6;">@post.Item5</p>
+                        <a href="/home/contact" style="display:inline-block;margin-top:18px;font-size:.85rem;font-weight:600;color:var(--blue);">Read More &rarr;</a>
+                    </div>
+                </article>
+            }
+
+        </div>
+        <div style="text-align:center;margin-top:56px;">
+            <p style="color:var(--muted);margin-bottom:16px;">Want practical technology advice for your business?</p>
+            <a href="/home/contact" class="btn btn--primary">Talk to Our Team</a>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,31 @@
+@{
+    Layout = "~/Views/Portal/_PortalLayout.cshtml";
+    ViewData["Title"] = "Team";
+}
+
+<div class="toolbar">
+    <div class="toolbar-left">
+        <input type="search" id="team-search" class="form-control" placeholder="Search team members…" style="width:240px" />
+    </div>
+    <div class="toolbar-right">
+        <button class="btn btn--primary btn--sm" id="invite-btn" style="display:none">Invite member</button>
+    </div>
+</div>
+
+<div class="card" style="margin-top:1rem">
+    <table class="data-table" id="team-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Speciality</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td colspan="6" class="table-loading">Loading team…</td></tr>
+        </tbody>
+    </table>
+</div>
