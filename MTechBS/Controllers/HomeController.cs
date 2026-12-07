@@ -2,13 +2,15 @@ using MTechBS.Data;
 using MTechBS.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace MTechBS.Controllers;
 
 public class HomeController : Controller
 {
     private readonly ILeadStore _leads;
-    public HomeController(ILeadStore leads) => _leads = leads;
+    private readonly SiteSettings _site;
+    public HomeController(ILeadStore leads, IOptions<SiteSettings> site) { _leads = leads; _site = site.Value; }
 
     [HttpGet("/")]          public IActionResult Index()    => View();
     [HttpGet("/services")]  public IActionResult Services() => View();
@@ -17,6 +19,14 @@ public class HomeController : Controller
     [HttpGet("/pricing")]   public IActionResult Pricing()  => View();
     [HttpGet("/insights")]  public IActionResult Insights() => View();
     [HttpGet("/about")]     public IActionResult About()    => View();
+    [HttpGet("/careers")]   public IActionResult Careers()  => View();
+
+    [HttpGet("/insights/{slug}")]
+    public IActionResult Insight(string slug)
+    {
+        var post = MTechBS.Data.Content.FindInsight(slug);
+        return post is null ? NotFound() : View(post);
+    }
 
     [HttpGet("/contact")]
     public IActionResult Contact() => View(new ContactEnquiry());
@@ -37,6 +47,20 @@ public class HomeController : Controller
 
     [HttpGet("/terms")]
     public IActionResult Terms() => View();
+
+    [HttpGet("/sitemap.xml")]
+    public IActionResult Sitemap()
+    {
+        var b = _site.BaseUrl.TrimEnd('/');
+        var paths = new[] { "/", "/about", "/services", "/solutions", "/portfolio", "/pricing", "/insights", "/contact", "/careers", "/privacy", "/terms" }
+            .Concat(MTechBS.Data.Content.Insights.Select(i => "/insights/" + i.Slug));
+        var xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">"
+            + string.Concat(paths.Select(p => $"<url><loc>{b}{p}</loc></url>")) + "</urlset>\n";
+        return Content(xml, "application/xml");
+    }
+
+    [HttpGet("/robots.txt")]
+    public IActionResult Robots() => Content($"User-agent: *\nDisallow: /portal\nDisallow: /client\nSitemap: {_site.BaseUrl.TrimEnd('/')}/sitemap.xml\n", "text/plain");
 
     [HttpGet("/error/{code:int?}")]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

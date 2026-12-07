@@ -1,0 +1,35 @@
+@model Content.Insight
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["MetaDescription"] = Model.Excerpt;
+    ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/insights/" + Model.Slug;
+}
+<section class="page-hero page-hero--center">
+    <div class="container page-hero-inner">
+        <div>
+            <p class="eyebrow"><a href="/insights">Insights</a> &nbsp;/&nbsp; @Model.Category</p>
+            <h1>@Model.Title</h1>
+            <p class="lead">@Model.Excerpt</p>
+            <p class="muted" style="margin-top:12px">M-Tech Business Solutions · @Model.Date.ToString("d MMMM yyyy") · @Model.Minutes min read</p>
+        </div>
+    </div>
+</section>
+<section class="section section--tight" style="padding-top:0">
+    <div class="container">
+        <article class="article">
+            <div class="article-hero">@Html.Photo(Model.Image, "", null, "(min-width: 800px) 760px, 100vw", eager: true)</div>
+            @foreach (var p in Model.Body) { <p>@p</p> }
+            <div class="article-cta"><h3>Want help applying this to your business?</h3><a href="/contact" class="btn btn--white">Talk to M-Tech @Html.Icon("arrow")</a></div>
+        </article>
+        <div class="section-head" style="margin-top:72px"><h2>More insights</h2></div>
+        <div class="post-grid">
+            @foreach (var a in Content.Insights.Where(x => x.Slug != Model.Slug).Take(3))
+            {
+                <a class="post-card" href="/insights/@a.Slug">
+                    <div class="post-media">@Html.Photo(a.Image, "", null, "(min-width: 980px) 33vw, 100vw")<span class="tag">@a.Category</span></div>
+                    <div class="post-body"><h3>@a.Title</h3><p>@a.Excerpt</p><span class="link-arrow">Read more @Html.Icon("arrow")</span></div>
+                </a>
+            }
+        </div>
+    </div>
+</section>

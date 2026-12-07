@@ -1,62 +1,28 @@
 @{
-    ViewData["Title"] = "Careers at M-Tech Business Solutions | Johannesburg IT Jobs";
-    ViewData["Description"] = "Join M-Tech Business Solutions in Johannesburg. We are building a team of technology consultants, developers and business analysts.";
-    var roles = new (string Title, string Type, string Place, string Summary, string[] Points)[] {
-        ("Business Technology Consultant", "Full time", "Johannesburg",
-         "Help South African businesses adopt the right technology: assess needs, design solutions and guide implementations from start to finish.",
-         new[] { "Degree or diploma in IT, business or a related field", "2+ years in a consulting or technical advisory role", "Strong communication and presentation skills", "Experience with ERP, CRM or business intelligence platforms" }),
-        ("Software Developer", "Full time", "Johannesburg",
-         "Build and maintain web and mobile solutions for our clients, working in an agile team that ships real products.",
-         new[] { "Proficient in C#, JavaScript or Python", "Experience with ASP.NET Core, React or similar frameworks", "Understands databases: SQL Server, PostgreSQL or similar", "Takes ownership and writes clean, tested code" }),
-        ("Data Analyst", "Full time", "Johannesburg",
-         "Turn client data into actionable insights: dashboards, reports and models that help business owners make confident decisions.",
-         new[] { "Degree in statistics, data science, mathematics or related", "Power BI, Tableau or similar BI tool experience", "Strong SQL and Excel skills", "Clear written and verbal communication" }),
-        ("IT Support Specialist", "Full time / Contract", "Johannesburg",
-         "Keep client technology running: installations, troubleshooting, networks and user support.",
-         new[] { "CompTIA A+, N+ or equivalent certification", "1+ years desktop and network support experience", "Drivers licence", "Calm under pressure, great with people" }),
-    };
+    ViewData["Title"] = "Careers";
+    ViewData["MetaDescription"] = "Work with M-Tech Business Solutions in Johannesburg: developers, data analysts and business technology consultants.";
+    ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/careers";
 }
-
-<partial name="_PageHero" model="@(("Careers", "Grow your career in <em>business technology.</em>", "M-Tech Business Solutions is a Johannesburg-based technology consulting firm. We are looking for driven professionals who want to make a real difference for South African businesses.", "/images/hero-careers.jpg", "Modern office workspace in Johannesburg"))" />
-
-<section class="section">
-    <div class="container two-col">
+<section class="page-hero">
+    <div class="container page-hero-inner">
         <div>
-            <h2 class="section-title reveal" style="font-size: clamp(30px, 3.4vw, 44px)">Why work <em>with M-Tech?</em></h2>
-            <p class="lead reveal">We work directly with business owners and executives across multiple industries. You will see how technology decisions affect real businesses from day one.</p>
+            <p class="eyebrow">Careers</p>
+            <h1>Build what businesses <span class="hl">run on</span></h1>
+            <p class="lead">We're a growing Johannesburg team. When we have openings we list them here; in the meantime we're always happy to hear from talented people.</p>
+            <div class="hero-actions" style="margin-top:24px"><a href="mailto:@SiteOptions.Value.Email?subject=Careers%20at%20M-Tech" class="btn btn--primary">Send us your CV @Html.Icon("arrow")</a></div>
         </div>
-        <ul class="careers-perks reveal">
-            <li><strong>Real client work from day one.</strong> No busywork — you are on the ground with clients, solving problems that matter.</li>
-            <li><strong>Broad exposure.</strong> Finance, retail, logistics, healthcare — South African businesses across every sector need better technology.</li>
-            <li><strong>Keep learning.</strong> We support professional certifications and training for every team member.</li>
-            <li><strong>Johannesburg base, flexible working.</strong> Hybrid setup with client site visits across Gauteng.</li>
-        </ul>
+        <div class="page-hero-media">@Html.Photo("partnership", "Team members joining hands", null, "(min-width: 900px) 45vw, 100vw", eager: true)</div>
     </div>
 </section>
-
-<section class="section section--alt">
+<section class="section">
     <div class="container">
-        <h2 class="section-title text-centre reveal">Open positions</h2>
-        <div class="careers-list">
-            @foreach (var r in roles)
-            {
-                <details class="careers-role reveal">
-                    <summary>
-                        <span class="role-title">@r.Title</span>
-                        <span class="role-meta">@r.Type &nbsp;·&nbsp; @r.Place</span>
-                    </summary>
-                    <div class="role-body">
-                        <p>@r.Summary</p>
-                        <ul>
-                            @foreach (var pt in r.Points)
-                            {
-                                <li>@pt</li>
-                            }
-                        </ul>
-                        <a href="/contact" class="btn btn--primary">Apply via contact form</a>
-                    </div>
-                </details>
-            }
+        <div class="section-head"><p class="eyebrow">Skills we look for</p><h2>Where you could fit in</h2></div>
+        <div class="cards cards-4">
+            <div class="card value-card"><div class="value-icon">@Html.Icon("code")</div><h3>Developers</h3><p>C#, ASP.NET, JavaScript and Python; clean, tested code.</p></div>
+            <div class="card value-card"><div class="value-icon">@Html.Icon("chart")</div><h3>Data analysts</h3><p>SQL, Excel and dashboards that answer real questions.</p></div>
+            <div class="card value-card"><div class="value-icon">@Html.Icon("compass")</div><h3>Consultants</h3><p>People who can map a process and explain technology simply.</p></div>
+            <div class="card value-card"><div class="value-icon">@Html.Icon("monitor")</div><h3>Designers</h3><p>Web and interface design that feels made by people.</p></div>
         </div>
+        <p class="muted" style="text-align:no;text-align:center;margin-top:28px">There are no open positions listed right now.</p>
     </div>
 </section>

@@ -1,51 +1,61 @@
 @{
     Layout = null;
-    ViewData["Title"] = "Client Login";
+    ViewData["Title"] = "Client sign in";
+    var demo = string.IsNullOrWhiteSpace(SiteOptions.Value.ApiUrl);
 }
 <!DOCTYPE html>
-<html lang="en-ZA">
+<html lang="en-ZA" data-theme="light" data-base="">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Client Portal — M-Tech Business Solutions</title>
+    <title>Client sign in | M-Tech Business Solutions</title>
+    <link rel="icon" href="~/images/brand/icon-32.png" type="image/png" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/portal.css" asp-append-version="true" />
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
 </head>
-<body>
-<div class="auth-wrap">
-    <div class="auth-box">
-        <div class="auth-brand">
-            <a href="/" class="auth-brand-word">M-Tech <span>Client Portal</span></a>
+<body data-api-url="@SiteOptions.Value.ApiUrl">
+<div class="auth-split">
+    <section class="auth-art">
+        @Html.Photo("partnership", "", null, "50vw", eager: true)
+        <a href="/"><img class="auth-logo" src="~/images/brand/mtech-logo-full-white.png" alt="M-Tech Business Solutions" width="877" height="369" /></a>
+        <div>
+            <h2>Client Portal</h2>
+            <p>Your projects, quotes and invoices in one place.</p>
+            <svg class="auth-chart" viewBox="0 0 440 170" aria-hidden="true">
+                <defs><linearGradient id="ag" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity=".4"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient></defs>
+                <g fill="#3b82f6" fill-opacity=".55"><rect x="20" y="120" width="26" height="40" rx="4"/><rect x="76" y="100" width="26" height="60" rx="4"/><rect x="132" y="110" width="26" height="50" rx="4"/><rect x="188" y="80" width="26" height="80" rx="4"/><rect x="244" y="70" width="26" height="90" rx="4"/><rect x="300" y="50" width="26" height="110" rx="4"/><rect x="356" y="30" width="26" height="130" rx="4"/></g>
+                <path d="M10 130 L60 112 L120 118 L180 86 L240 80 L300 52 L370 26 L430 12 L430 170 L10 170Z" fill="url(#ag)"/>
+                <path d="M10 130 L60 112 L120 118 L180 86 L240 80 L300 52 L370 26 L430 12" fill="none" stroke="#22d3ee" stroke-width="3"/>
+            </svg>
         </div>
-        <h1 class="auth-heading">Client sign in</h1>
-        <p class="auth-sub">Access your project updates, invoices, and documents.</p>
-
-        @if (TempData["Error"] != null)
-        {
-            <div class="alert alert--error" role="alert">@TempData["Error"]</div>
-        }
-
-        <form id="client-login-form" method="post" novalidate>
-            @Html.AntiForgeryToken()
-            <div class="form-group">
-                <label for="email">Email address</label>
-                <input type="email" id="email" name="email" class="form-control"
-                       autocomplete="username" required placeholder="you@example.com" />
-            </div>
-            <div class="form-group">
-                <label for="password">Password</label>
-                <input type="password" id="password" name="password" class="form-control"
-                       autocomplete="current-password" required placeholder="••••••••••" />
-            </div>
-            <button type="submit" class="btn btn--primary btn--block" id="login-btn">Sign in</button>
-        </form>
-
-        <div class="auth-footer">
-            <a href="/">Back to website</a>
+        <div class="auth-points"><span>@Html.Icon("shield") Role-based access</span><span>@Html.Icon("lock") Encrypted sign-in</span><span>@Html.Icon("chart") Live figures</span></div>
+    </section>
+    <section class="auth-form-side">
+        <div class="auth-box">
+            <h1>Client sign in</h1>
+            <p class="auth-sub">Follow your project, accept quotes and see invoices.</p>
+            @if (demo)
+            {
+                <p class="auth-note">Demo mode: the backend isn't connected yet, so signing in opens the demo workspace with sample data.</p>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert--error" role="alert">@TempData["Error"]</div>
+            }
+            <form id="client-login-form" method="post" novalidate>
+                @Html.AntiForgeryToken()
+                <div class="form-group"><label for="email">Email address</label><input type="email" id="email" name="email" class="form-control" autocomplete="username" required placeholder="you@company.co.za" /></div>
+                <div class="form-group"><label for="password">Password</label><div class="pw-wrap"><input type="password" id="password" name="password" class="form-control" autocomplete="current-password" required /><button type="button" data-showpw>Show</button></div></div>
+                <div class="form-group form-group--inline"><label class="checkbox-label"><input type="checkbox" name="rememberMe" /> Remember me</label><a href="mailto:@SiteOptions.Value.Email?subject=Password%20reset" style="font-size:.88rem">Forgot password?</a></div>
+                <button type="submit" class="btn btn--primary btn--block btn--lg">Sign in @Html.Icon("arrow")</button>
+            </form>
+            <div class="auth-footer"><a href="/">Back to website</a><a href="/portal/login">Staff sign-in</a></div>
+            <p class="text-muted" style="text-align:center;margin-top:28px;font-size:.8rem">Powered by M-Tech</p>
         </div>
-    </div>
+    </section>
 </div>
-<script src="~/js/site.js" asp-append-version="true" defer></script>
 <script src="~/js/portal.js" asp-append-version="true" defer></script>
 </body>
 </html>

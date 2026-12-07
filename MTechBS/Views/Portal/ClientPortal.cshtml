@@ -3,19 +3,22 @@
     ViewData["Title"] = "My Portal";
 }
 <!DOCTYPE html>
-<html lang="en-ZA">
+<html lang="en-ZA" data-theme="light" data-base="">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Client Portal — M-Tech Business Solutions</title>
+    <title>Client Portal | M-Tech Business Solutions</title>
+    <link rel="icon" href="~/images/brand/icon-32.png" type="image/png" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/portal.css" asp-append-version="true" />
 </head>
-<body>
+<body class="portal">
 <div class="app-shell">
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-brand">
-            <a href="/" class="sidebar-brand-word">M-Tech <span>Client Portal</span></a>
+            <a href="/"><img src="~/images/brand/mtech-logo-white.png" alt="M-Tech Business Solutions" width="877" height="313" /></a>
+            <small>Client Portal</small>
         </div>
         <nav class="sidebar-nav" aria-label="Client portal navigation">
             <div class="sidebar-group">
@@ -46,7 +49,7 @@
 
     <div class="app-main">
         <header class="app-topbar">
-            <span class="app-topbar-title" id="section-title">Overview</span>
+            <h1 class="app-topbar-title" id="section-title">Overview</h1>
         </header>
         <div class="app-content">
 

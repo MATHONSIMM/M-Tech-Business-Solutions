@@ -8,10 +8,10 @@ public class ContactEnquiry
     public string Id { get; set; } = string.Empty;
     public DateTime SubmittedAt { get; set; }
 
-    [Required, MaxLength(100)]
+    [Required(ErrorMessage = "Please tell us your name."), MaxLength(100)]
     public string Name { get; set; } = string.Empty;
 
-    [Required, MaxLength(100), EmailAddress]
+    [Required(ErrorMessage = "Please give an email address."), MaxLength(100), EmailAddress(ErrorMessage = "That email address doesn't look right.")]
     public string Email { get; set; } = string.Empty;
 
     [MaxLength(20)]
@@ -23,11 +23,12 @@ public class ContactEnquiry
     [MaxLength(100)]
     public string Service { get; set; } = string.Empty;
 
-    [Required, MaxLength(2000)]
+    [Required(ErrorMessage = "Please add a short message."), MaxLength(2000)]
     public string Message { get; set; } = string.Empty;
 
     /// <summary>Honeypot — bots fill this; humans leave it blank.</summary>
     public string Website { get; set; } = string.Empty;
 
+    [Range(typeof(bool), "true", "true", ErrorMessage = "Please agree so we can reply to you.")]
     public bool PaiaConsent { get; set; }
 }

@@ -1,102 +1,84 @@
 @{
-    ViewData["Title"] = "About";
-    ViewData["MetaDescription"] = "M-Tech Business Solutions is a Johannesburg-based technology and business consulting firm. We build websites, business systems and data tools for South African companies.";
+    ViewData["Title"] = "About M-Tech";
+    ViewData["MetaDescription"] = "M-Tech Business Solutions is a Johannesburg technology company that builds websites, business systems and automation for South African businesses.";
     ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/about";
 }
-
-<section class="hero" id="hero" style="min-height:520px;">
-    <div class="hero-bg" style="background-image:url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1800&q=80&auto=format&fit=crop');"></div>
-    <div class="container" style="position:relative;z-index:1;">
-        <div class="hero-inner">
-            <div class="hero-copy">
-                <p class="hero-eyebrow">About M-Tech</p>
-                <h1 class="hero-title">Your Partner in<br><em>Digital Transformation</em></h1>
-                <p class="hero-lead">We are a technology solutions company committed to helping businesses thrive in the digital age. We combine innovation, expertise and a customer-first approach to deliver solutions that make a real difference.</p>
-                <div class="hero-actions">
-                    <a href="/home/contact" class="btn btn--primary">Our Mission</a>
-                </div>
-            </div>
+<section class="page-hero">
+    <div class="container page-hero-inner">
+        <div>
+            <p class="eyebrow">About M-Tech</p>
+            <h1>Your partner in <span class="hl">digital transformation</span></h1>
+            <p class="lead">We're a technology solutions company helping South African businesses thrive in the digital age. We combine practical business sense, technical skill and a customer-first approach to deliver systems that make a real difference.</p>
+            <div class="hero-actions" style="margin-top:26px"><a href="#mission" class="btn btn--primary">Our mission @Html.Icon("arrow")</a><a href="/portfolio" class="btn btn--outline">See our work</a></div>
         </div>
+        <div class="page-hero-media">@Html.Photo("company-building", "Modern glass office building", null, "(min-width: 900px) 45vw, 100vw", eager: true)</div>
     </div>
 </section>
 
-<!-- Story + Founder -->
-<section class="section reveal">
+<section class="section" id="mission">
     <div class="container">
-        <div class="contact-grid" style="gap:60px;align-items:center;">
-            <div>
-                <p class="eyebrow">Our story</p>
-                <h2 class="section-title">Built from experience, not theory</h2>
-                <p>M-Tech Business Solutions grew out of real work at real companies. Our founder spent years building data pipelines, reconciliation systems and reporting tools inside large South African financial services firms — and consulting for smaller businesses on the side.</p>
-                <p>What we found in both environments was the same: businesses have more data than they know what to do with, more manual processes than they have time for, and more technology options than they can evaluate.</p>
-                <p>They needed someone who could translate between the business and the technology — and deliver something that actually worked. That is what M-Tech does. We are not a software factory. We are a consulting practice that also builds things.</p>
-            </div>
-            <div>
-                <img src="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=800&q=80&auto=format&fit=crop"
-                     alt="M-Tech team meeting" style="width:100%;border-radius:16px;box-shadow:var(--shadow);" loading="lazy">
-            </div>
+        <div class="section-head"><p class="eyebrow">What drives us</p><h2>Mission, vision and promise</h2></div>
+        <div class="mission">
+            <div class="card"><h3>@Html.Icon("target") Our mission</h3><p class="muted">To give small and growing businesses the same quality of systems that large companies enjoy, at a cost that makes sense for them.</p></div>
+            <div class="card"><h3>@Html.Icon("globe") Our vision</h3><p class="muted">South African businesses that run on clear, connected systems, from the first enquiry to the final payment.</p></div>
+            <div class="card"><h3>@Html.Icon("handshake") Our promise</h3><p class="muted">Honest advice, written quotes, small tested steps, and support that continues after launch.</p></div>
         </div>
     </div>
 </section>
 
-<!-- M-Tech on building facade style -->
-<section class="section" style="background:var(--light);padding:0;overflow:hidden;">
-    <div style="display:grid;grid-template-columns:1fr 1fr;min-height:420px;">
-        <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?w=900&q=80&auto=format&fit=crop"
-             alt="M-Tech office" style="width:100%;height:100%;object-fit:cover;" loading="lazy">
-        <div style="padding:60px 48px;display:flex;flex-direction:column;justify-content:center;">
-            <p class="eyebrow">The founder</p>
-            <h2 class="section-title" style="font-size:clamp(1.4rem,2.5vw,2rem);">Mphikeleli Mathonsi</h2>
-            <p><strong>Finance IT Systems Developer &amp; Data Scientist</strong></p>
-            <p style="margin-top:12px;">With a background at Hollard Insurance and an MCom in Quantitative Management from UNISA, Mphikeleli brings rare depth — combining financial domain expertise with software engineering and data science skills.</p>
-            <p style="margin-top:12px;">He founded M-Tech to give South African businesses access to the same calibre of systems and thinking that large corporates benefit from, without the enterprise price tag.</p>
-        </div>
-    </div>
-</section>
-
-<!-- Our Values -->
-<section class="section reveal">
+<section class="section section--alt">
     <div class="container">
-        <div class="section-header" style="text-align:center;margin-bottom:48px;">
-            <p class="eyebrow">Our Values</p>
-            <h2 class="section-title">What drives everything we do</h2>
-        </div>
-        <div class="cards-stagger" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:32px;text-align:center;">
-            @foreach (var val in new[]{
-                ("💡","Innovation","We explore new approaches and challenge conventions."),
-                ("🤝","Integrity","We are honest about what we can deliver — and we deliver it."),
-                ("⭐","Excellence","Good enough is not good enough. Every project gets our best."),
-                ("🤲","Partnership","Your success is our metric. We work alongside you, not just for you."),
-                ("🚀","Growth","We build systems that grow with your business, not against it.")
-            }) {
-                <div class="service-tile" style="padding:36px 24px;">
-                    <div style="font-size:2.4rem;margin-bottom:16px;">@val.Item1</div>
-                    <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:8px;">@val.Item2</h3>
-                    <p style="font-size:.9rem;color:var(--muted);">@val.Item3</p>
-                </div>
-            }
+        <div class="section-head"><p class="eyebrow">Our values</p><h2>The way we work</h2></div>
+        <div class="cards cards-5">
+            <div class="card value-card"><div class="value-icon">@Html.Icon("bulb")</div><h3>Innovation</h3><p>Modern tools, used where they genuinely help.</p></div>
+            <div class="card value-card"><div class="value-icon">@Html.Icon("shield")</div><h3>Integrity</h3><p>Clear prices, honest timelines, no hidden costs.</p></div>
+            <div class="card value-card"><div class="value-icon">@Html.Icon("star")</div><h3>Excellence</h3><p>Every feature tested before we call it done.</p></div>
+            <div class="card value-card"><div class="value-icon">@Html.Icon("handshake")</div><h3>Partnership</h3><p>We grow when our clients grow.</p></div>
+            <div class="card value-card"><div class="value-icon">@Html.Icon("growth")</div><h3>Growth</h3><p>Systems that scale with your business.</p></div>
         </div>
     </div>
 </section>
 
-<!-- Team photo -->
-<section class="section" style="background:var(--light);">
+<section class="section">
+    <div class="container split">
+        <div class="split-media media-stack">
+            <div class="media-frame">@Html.Photo("consulting-meeting", "Business consultants in a meeting", null, "(min-width: 900px) 45vw, 100vw")</div>
+            <div class="media-frame">@Html.Photo("africa-connectivity", "Digital map of Africa", null, "25vw")</div>
+        </div>
+        <div>
+            <p class="eyebrow">Who we are</p>
+            <h2>Business thinking and technical skill in one team</h2>
+            <p class="muted" style="font-size:1.05rem">M-Tech was founded in Johannesburg by people who work at the meeting point of finance, data and software. We understand both the numbers and the code, which means we build systems that solve business problems rather than just look modern.</p>
+            <ul class="ticks" style="margin:18px 0 26px">
+                <li>@Html.Icon("check") <span>Websites and online shops</span></li>
+                <li>@Html.Icon("check") <span>Operations systems with roles, approvals and audit trails</span></li>
+                <li>@Html.Icon("check") <span>Dashboards, reporting and data analysis</span></li>
+                <li>@Html.Icon("check") <span>Automation that removes repetitive admin</span></li>
+            </ul>
+            <a href="/services" class="btn btn--primary">Our services @Html.Icon("arrow")</a>
+        </div>
+    </div>
+</section>
+
+<section class="section section--dark">
+    @Html.Photo("global-network", "", null, "100vw")
+    <div class="container" style="position:relative">
+        <div class="section-head"><p class="eyebrow">Built on experience</p><h2>What our clients get</h2></div>
+        <div class="stat-band">
+            <div class="stat"><b>One partner</b><span>Website, system and reporting from one team</span></div>
+            <div class="stat"><b>Written quotes</b><span>Scope, cost and timeline agreed upfront</span></div>
+            <div class="stat"><b>Tested</b><span>Every feature checked on phone and desktop</span></div>
+            <div class="stat"><b>Handover</b><span>User guide, training and support</span></div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
     <div class="container">
-        <div class="reveal-group" style="display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;">
-            <div>
-                <p class="eyebrow">Our approach</p>
-                <h2 class="section-title">We start with your problem, not our solution</h2>
-                <p>Many technology firms lead with what they build. We lead with listening. Every engagement starts with understanding your operations, your data, your team and your goals — before a single line of code is written.</p>
-                <p style="margin-top:16px;">That means you get a system that fits, not a system you have to fit around.</p>
-                <div style="margin-top:28px;">
-                    <a href="/home/services" class="btn btn--primary">See Our Services</a>
-                    <a href="/home/contact" class="btn btn--ghost" style="margin-left:12px;">Get in Touch</a>
-                </div>
-            </div>
-            <div>
-                <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?w=800&q=80&auto=format&fit=crop"
-                     alt="Strategy session" style="width:100%;border-radius:16px;box-shadow:var(--shadow);" loading="lazy">
-            </div>
+        <div class="cta-band">
+            @Html.Photo("corporate-architecture", "", null, "100vw")
+            <div><h2>Let's talk about your business</h2><p>Tell us what you'd like to improve. We'll reply with practical next steps.</p></div>
+            <a href="/contact" class="btn btn--white btn--lg">Request a consultation @Html.Icon("arrow")</a>
         </div>
     </div>
 </section>

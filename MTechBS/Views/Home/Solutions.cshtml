@@ -1,85 +1,55 @@
 @{
     ViewData["Title"] = "Industry Solutions";
-    ViewData["MetaDescription"] = "M-Tech Business Solutions delivers tailored technology solutions for construction, travel, retail, healthcare, professional services and small businesses across South Africa.";
+    ViewData["MetaDescription"] = "Websites and business systems for construction, travel and tourism, retail, hospitality, professional services, healthcare and small businesses in South Africa.";
     ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/solutions";
 }
-
-<section class="hero" id="hero" style="min-height:460px;">
-    <div class="hero-bg" style="background-image:url('https://images.unsplash.com/photo-1486325212027-8081e485255e?w=1800&q=80&auto=format&fit=crop');"></div>
-    <div class="container" style="position:relative;z-index:1;">
-        <div class="hero-inner">
-            <div class="hero-copy">
-                <p class="hero-eyebrow">Industry Solutions</p>
-                <h1 class="hero-title">Tailored solutions for<br><em>every industry</em></h1>
-                <p class="hero-lead">Every industry has its own language, workflows and pain points. We know them — and we build systems designed around how your industry actually works.</p>
-                <div class="hero-actions">
-                    <a href="/home/contact" class="btn btn--primary">Talk to Us</a>
-                </div>
-            </div>
+<section class="page-hero">
+    <div class="container page-hero-inner">
+        <div>
+            <p class="eyebrow">Industry solutions</p>
+            <h1>Tailored solutions for <span class="hl">every industry</span></h1>
+            <p class="lead">Every industry has its own way of working. We've built systems for construction and travel businesses, and we bring the same approach to yours.</p>
         </div>
+        <div class="page-hero-media">@Html.Photo("construction", "Construction site with cranes at sunset", null, "(min-width: 900px) 45vw, 100vw", eager: true)</div>
     </div>
 </section>
 
-<!-- Industry Cards Grid -->
-<section class="section">
+<section class="section section--tight">
     <div class="container">
-        <div class="section-header" style="text-align:center;margin-bottom:56px;">
-            <p class="eyebrow">Industries we serve</p>
-            <h2 class="section-title">Solutions built for your world</h2>
+        <div class="industry-grid" style="margin-bottom:56px">
+            @foreach (var i in Content.Industries)
+            {
+                <a class="industry-tile" href="#@i.Slug">@Html.Photo(i.Image, i.Name, null, "(min-width: 900px) 25vw, 50vw")<span>@i.Name @Html.Icon("arrow")</span></a>
+            }
+            <a class="industry-tile industry-tile--more" href="/contact"><span>@Html.Icon("bulb") More solutions<small style="font:500 .85rem var(--body);opacity:.85">Tell us about your business</small></span></a>
         </div>
-
-        <div class="cards-stagger" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px;">
-
-            @foreach(var ind in new[]{
-                ("https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&q=80&auto=format&fit=crop","Construction","Job cards, site visit tracking, quotations, invoices and progress photo uploads — all in one system. No more WhatsApp chaos."),
-                ("https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=800&q=80&auto=format&fit=crop","Travel &amp; Tourism","Booking systems, itinerary builders, partner portals and customer-facing websites for tour operators and travel agents."),
-                ("https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?w=800&q=80&auto=format&fit=crop","Retail","Inventory management, point-of-sale integration, e-commerce and customer loyalty systems for retail businesses."),
-                ("https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&q=80&auto=format&fit=crop","Healthcare","Patient scheduling, clinical records, billing and compliance reporting for private practices and clinics."),
-                ("https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&q=80&auto=format&fit=crop","Professional Services","CRM, proposal tracking, time-and-billing and client portals for law firms, accountants and consultants."),
-                ("https://images.unsplash.com/photo-1556745757-8d76bdb6984b?w=800&q=80&auto=format&fit=crop","Small Business","Affordable, right-sized digital solutions — websites, booking forms and simple operations tools — for growing SMEs."),
-                ("https://images.unsplash.com/photo-1562774053-701939374585?w=800&q=80&auto=format&fit=crop","Education","Course management, enrolment systems, student progress tracking and learning portals for schools and academies."),
-                ("https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?w=800&q=80&auto=format&fit=crop","Hospitality","Reservation management, staff scheduling, supplier ordering and guest communication systems for hotels and restaurants.")
-            }) {
-                <div class="service-tile" style="padding:0;overflow:hidden;border-radius:16px;">
-                    <img src="@ind.Item1" alt="@ind.Item2" style="width:100%;height:200px;object-fit:cover;" loading="lazy">
-                    <div style="padding:28px;">
-                        <h3 style="font-size:1.15rem;font-weight:700;margin-bottom:10px;">@ind.Item2</h3>
-                        <p style="font-size:.9rem;color:var(--muted);">@ind.Item3</p>
-                        <a href="/home/contact" style="display:inline-block;margin-top:16px;font-size:.88rem;color:var(--cyan);font-weight:600;">Get a Solution &rarr;</a>
+        <div class="ind-list">
+            @foreach (var i in Content.Industries)
+            {
+                <article class="ind-card" id="@i.Slug">
+                    <div class="ind-media">@Html.Photo(i.Image, i.Name, null, "(min-width: 1000px) 22vw, (min-width: 640px) 45vw, 100vw")<b>@i.Name</b></div>
+                    <div class="ind-body">
+                        <p class="ind-problem">@i.Problem</p>
+                        <ul class="ticks">
+                            @foreach (var s in i.Solutions) { <li>@Html.Icon("check") <span>@s</span></li> }
+                        </ul>
+                        @if (i.CaseStudy == "kcm") { <a class="ind-case" href="/portfolio#kcm-travel">@Html.Icon("star") Case study: KCM Travel &amp; Tours</a> }
+                        @if (i.CaseStudy == "wimva") { <a class="ind-case" href="/portfolio#wimva-website">@Html.Icon("star") Case study: WIMVA Projects</a> }
                     </div>
-                </div>
-            }
-
-        </div>
-    </div>
-</section>
-
-<!-- Process -->
-<section class="section reveal" style="background:var(--light);">
-    <div class="container">
-        <div class="section-header" style="text-align:center;margin-bottom:48px;">
-            <p class="eyebrow">How it works</p>
-            <h2 class="section-title">Our delivery process</h2>
-        </div>
-        <div class="reveal-group" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:32px;text-align:center;">
-            @{int step = 0;}
-            @foreach(var s in new[]{("Discover","We learn your business, processes and goals."),("Design","We map the solution and agree on scope and cost."),("Build","We develop and test in iterations with your feedback."),("Launch","We deploy, train your team and stay on call.")}){
-                step++;
-                <div>
-                    <div style="width:52px;height:52px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.1rem;margin:0 auto 16px;">@step</div>
-                    <h4 style="font-weight:700;margin-bottom:8px;">@s.Item1</h4>
-                    <p style="font-size:.9rem;color:var(--muted);">@s.Item2</p>
-                </div>
+                </article>
             }
         </div>
     </div>
 </section>
 
-<!-- CTA -->
-<section style="background:var(--navy);padding:72px 24px;text-align:center;">
-    <div class="container">
-        <h2 style="color:#fff;font-size:clamp(1.6rem,3vw,2.4rem);margin-bottom:16px;">Don't see your industry?</h2>
-        <p style="color:var(--muted);max-width:480px;margin:0 auto 32px;">We work across all sectors. Tell us what you need and we will tell you exactly how we can help.</p>
-        <a href="/home/contact" class="btn btn--primary">Get in Touch</a>
+<section class="section section--alt">
+    <div class="container split">
+        <div class="split-media"><div class="media-frame">@Html.Photo("growth-analytics", "Business growth chart", null, "(min-width: 900px) 45vw, 100vw")</div></div>
+        <div>
+            <p class="eyebrow">Same foundation, your workflow</p>
+            <h2>Proven building blocks, shaped to your business</h2>
+            <p class="muted" style="font-size:1.05rem">Most businesses need the same core pieces: a website that brings enquiries, a place to track them, quotations and invoices, and a view of how things are going. We reuse what's proven and tailor the rest, so you get a solid system sooner and at lower cost.</p>
+            <a href="/contact" class="btn btn--primary" style="margin-top:10px">Discuss your industry @Html.Icon("arrow")</a>
+        </div>
     </div>
 </section>

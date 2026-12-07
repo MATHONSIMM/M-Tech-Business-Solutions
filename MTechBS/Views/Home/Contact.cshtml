@@ -1,116 +1,80 @@
+@model ContactEnquiry
 @{
-    ViewData["Title"] = "Contact";
-    ViewData["MetaDescription"] = "Get in touch with M-Tech Business Solutions, Johannesburg. Request a quote, book a consultation or ask about our digital solutions for your business.";
+    ViewData["Title"] = "Contact Us";
+    ViewData["MetaDescription"] = "Talk to M-Tech Business Solutions about a website, business system, dashboard or automation project. Johannesburg, South Africa.";
     ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/contact";
+    var site = SiteOptions.Value;
+    var sent = TempData["EnquirySent"] as string;
+    var preset = Context.Request.Query["service"].ToString();
+    if (string.IsNullOrEmpty(Model.Service) && !string.IsNullOrEmpty(preset)) { Model.Service = preset; }
+    var options = Content.Services.Select(s => s.Name).Concat(Content.Packages.Select(p => p.Name)).Append("Something else").Distinct().ToList();
+    if (!string.IsNullOrEmpty(Model.Service) && !options.Contains(Model.Service)) { options.Insert(0, Model.Service); }
 }
+<section class="page-hero">
+    <div class="container page-hero-inner">
+        <div>
+            <p class="eyebrow">Contact us</p>
+            <h1>Let's discuss <span class="hl">your project</span></h1>
+            <p class="lead">Tell us what you'd like to build or improve. We'll come back to you with questions, ideas and next steps.</p>
+        </div>
+        <div class="page-hero-media">@Html.Photo("consulting-meeting", "M-Tech consultants meeting with a client", null, "(min-width: 900px) 45vw, 100vw", eager: true)</div>
+    </div>
+</section>
 
-<section class="hero" id="hero" style="min-height:420px;">
-    <div class="hero-bg" style="background-image:url('https://images.unsplash.com/photo-1423666639041-f56000c27a9a?w=1800&q=80&auto=format&fit=crop');"></div>
-    <div class="container" style="position:relative;z-index:1;">
-        <div class="hero-inner">
-            <div class="hero-copy">
-                <p class="hero-eyebrow">Contact Us</p>
-                <h1 class="hero-title">Let's discuss<br><em>your project</em></h1>
-                <p class="hero-lead">Tell us what you are building and we will tell you exactly how we can help — with a clear plan and a straight price.</p>
-            </div>
+<section class="section section--tight">
+    <div class="container contact-wrap">
+        <aside class="contact-info">
+            <h2>Get in touch</h2>
+            <p>Prefer to talk first? Use any of these.</p>
+            <div class="c-item"><span class="ci">@Html.Icon("pin")</span><div><small>Our location</small><b>@site.Area</b></div></div>
+            <div class="c-item"><span class="ci">@Html.Icon("mail")</span><div><small>Email us</small><a href="mailto:@site.Email">@site.Email</a></div></div>
+            @if (site.HasPhone) { <div class="c-item"><span class="ci">@Html.Icon("phone")</span><div><small>Call us</small><a href="tel:@site.Phone">@site.PhoneDisplay</a></div></div> }
+            @if (site.HasWhatsApp) { <div class="c-item"><span class="ci">@Html.Icon("whatsapp")</span><div><small>WhatsApp</small><a href="@site.WhatsAppLink("Hi M-Tech, I'd like to talk about a project.")">Chat with us</a></div></div> }
+            <div class="c-item"><span class="ci">@Html.Icon("clock")</span><div><small>Office hours</small><b>@site.Hours</b></div></div>
+            <div class="contact-photo">@Html.Photo("africa-connectivity", "Map of Africa made of connected lights", null, "(min-width: 900px) 35vw, 100vw")</div>
+        </aside>
+
+        <div class="form-card">
+            <h2>Send a message</h2>
+            @if (!string.IsNullOrEmpty(sent))
+            {
+                <div class="alert alert--success" role="status">Thank you, @sent. Your message has been received and we'll be in touch soon.</div>
+            }
+            <form method="post" action="/contact" data-email="@site.Email" novalidate>
+                @Html.AntiForgeryToken()
+                <div class="form-grid">
+                    <div class="field"><label asp-for="Name">Name</label><input asp-for="Name" class="form-control" autocomplete="name" required /><span asp-validation-for="Name" class="field-error"></span></div>
+                    <div class="field"><label asp-for="Email">Email</label><input asp-for="Email" class="form-control" type="email" autocomplete="email" required /><span asp-validation-for="Email" class="field-error"></span></div>
+                    <div class="field"><label asp-for="Phone">Phone <i>(optional)</i></label><input asp-for="Phone" class="form-control" type="tel" autocomplete="tel" /></div>
+                    <div class="field"><label asp-for="Company">Company <i>(optional)</i></label><input asp-for="Company" class="form-control" autocomplete="organization" /></div>
+                    <div class="field full">
+                        <label asp-for="Service">Service needed</label>
+                        <select asp-for="Service" class="form-control">
+                            <option value="">Choose a service</option>
+                            @foreach (var o in options) { <option value="@o" selected="@(o == Model.Service)">@o</option> }
+                        </select>
+                    </div>
+                    <div class="field full"><label asp-for="Message">Your message</label><textarea asp-for="Message" class="form-control" placeholder="What would you like to build or improve?" required></textarea><span asp-validation-for="Message" class="field-error"></span></div>
+                    <input asp-for="Website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+                    <label class="consent full"><input asp-for="PaiaConsent" type="checkbox" /> <span>I agree that M-Tech may use these details to reply to my enquiry, as described in the <a href="/privacy">privacy policy</a>.</span></label>
+                    <span asp-validation-for="PaiaConsent" class="field-error full"></span>
+                    <p class="alert alert--info full" id="static-note" hidden>Your email app should have opened with your message. Press send there, or email us at <a href="mailto:@site.Email">@site.Email</a>.</p>
+                    <div class="full"><button type="submit" class="btn btn--primary btn--lg">Send message @Html.Icon("arrow")</button></div>
+                </div>
+            </form>
         </div>
     </div>
 </section>
 
-<section class="section">
+<section class="section section--tight" style="padding-top:0">
     <div class="container">
-        <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:64px;align-items:start;">
-
-            <!-- Contact Details -->
-            <div class="reveal">
-                <p class="eyebrow">Get in touch</p>
-                <h2 class="section-title" style="font-size:clamp(1.4rem,2.5vw,2rem);margin-bottom:32px;">We respond within 24 hours</h2>
-
-                <div style="display:flex;flex-direction:column;gap:28px;">
-                    <div style="display:flex;align-items:flex-start;gap:16px;">
-                        <div style="width:44px;height:44px;border-radius:12px;background:var(--light);display:grid;place-items:center;flex-shrink:0;">
-                            <svg width="20" height="20" fill="none" stroke="var(--cyan)" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                        </div>
-                        <div>
-                            <div style="font-weight:700;margin-bottom:4px;">Our Location</div>
-                            <div style="color:var(--muted);font-size:.93rem;">Johannesburg, South Africa</div>
-                        </div>
-                    </div>
-
-                    <div style="display:flex;align-items:flex-start;gap:16px;">
-                        <div style="width:44px;height:44px;border-radius:12px;background:var(--light);display:grid;place-items:center;flex-shrink:0;">
-                            <svg width="20" height="20" fill="none" stroke="var(--cyan)" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.8 19.79 19.79 0 013 1.18 2 2 0 014 1h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 8.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
-                        </div>
-                        <div>
-                            <div style="font-weight:700;margin-bottom:4px;">Call Us</div>
-                            <div style="color:var(--muted);font-size:.93rem;">+27 11 123 4567</div>
-                        </div>
-                    </div>
-
-                    <div style="display:flex;align-items:flex-start;gap:16px;">
-                        <div style="width:44px;height:44px;border-radius:12px;background:var(--light);display:grid;place-items:center;flex-shrink:0;">
-                            <svg width="20" height="20" fill="none" stroke="var(--cyan)" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-                        </div>
-                        <div>
-                            <div style="font-weight:700;margin-bottom:4px;">Email Us</div>
-                            <div style="color:var(--muted);font-size:.93rem;">info@@m-tech.co.za</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Social links -->
-                <div style="margin-top:40px;">
-                    <div style="font-weight:700;margin-bottom:16px;">Follow Us</div>
-                    <div style="display:flex;gap:12px;">
-                        @foreach(var soc in new[]{
-                            ("LinkedIn","M","#0077b5"),("Facebook","f","#1877f2"),("YouTube","▶","#ff0000"),("Email","✉","var(--blue)")
-                        }) {
-                            <a href="#" title="@soc.Item1" aria-label="@soc.Item1"
-                               style="width:40px;height:40px;border-radius:50%;background:var(--light);display:grid;place-items:center;font-size:.8rem;font-weight:700;color:@soc.Item3;text-decoration:none;transition:transform .2s;">@soc.Item2</a>
-                        }
-                    </div>
-                </div>
+        <div class="map-band">
+            @Html.Photo("city-network", "", null, "100vw")
+            <div class="map-band-inner">
+                <p class="eyebrow" style="color:#67e8f9">Johannesburg based</p>
+                <h3>Working with businesses across South Africa</h3>
+                <p>Most projects run by video call, with on-site visits in Gauteng.</p>
             </div>
-
-            <!-- Contact Form -->
-            <div class="service-tile reveal" style="padding:48px 44px;border-radius:20px;">
-                <h3 style="font-size:1.3rem;font-weight:700;margin-bottom:8px;">Send a Message</h3>
-                <p style="color:var(--muted);font-size:.9rem;margin-bottom:32px;">Fill in the form and we will get back to you within 24 hours.</p>
-
-                <form style="display:flex;flex-direction:column;gap:20px;">
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
-                        <div>
-                            <label style="font-size:.82rem;font-weight:600;display:block;margin-bottom:6px;">Name</label>
-                            <input type="text" placeholder="Your Name" style="width:100%;padding:12px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--paper);color:var(--ink);font-size:.93rem;outline:none;box-sizing:border-box;">
-                        </div>
-                        <div>
-                            <label style="font-size:.82rem;font-weight:600;display:block;margin-bottom:6px;">Email</label>
-                            <input type="email" placeholder="your@email.com" style="width:100%;padding:12px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--paper);color:var(--ink);font-size:.93rem;outline:none;box-sizing:border-box;">
-                        </div>
-                    </div>
-                    <div>
-                        <label style="font-size:.82rem;font-weight:600;display:block;margin-bottom:6px;">Service Needed</label>
-                        <select style="width:100%;padding:12px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--paper);color:var(--ink);font-size:.93rem;outline:none;">
-                            <option value="">Select a service...</option>
-                            <option>Website Development</option>
-                            <option>Business System</option>
-                            <option>Data Analytics Dashboard</option>
-                            <option>Automation Project</option>
-                            <option>IT Strategy Consulting</option>
-                            <option>Other</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label style="font-size:.82rem;font-weight:600;display:block;margin-bottom:6px;">Your Message</label>
-                        <textarea rows="5" placeholder="Tell us about your project — what you need, your timeline and any budget you have in mind." style="width:100%;padding:12px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--paper);color:var(--ink);font-size:.93rem;outline:none;resize:vertical;box-sizing:border-box;"></textarea>
-                    </div>
-                    <p style="font-size:.78rem;color:var(--muted);">By submitting this form you agree to our <a href="/home/privacy" style="color:var(--blue);">Privacy Policy</a>. We will not share your details with third parties.</p>
-                    <button type="submit" class="btn btn--primary" style="justify-content:center;font-size:1rem;">
-                        Send Message &rarr;
-                    </button>
-                </form>
-            </div>
-
         </div>
     </div>
 </section>

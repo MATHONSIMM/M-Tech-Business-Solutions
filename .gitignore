@@ -1,33 +1,5 @@
-## .NET / ASP.NET Core
 bin/
 obj/
-*.user
 .vs/
-App_Data/
-*.suo
-*.ncrunch*
-*.DotSettings.user
-launchSettings.json
-
-## Secrets — NEVER commit these
-appsettings.Production.json
-appsettings.Secrets.json
-*.pfx
-*.p12
-secrets.json
-
-## OS
-.DS_Store
-Thumbs.db
-desktop.ini
-
-## Editor
-.idea/
-*.swp
-*~
-
-## Build outputs
-publish/
-dist/
-_site/
-static_export/
+*.user
+MTechBS/App_Data/

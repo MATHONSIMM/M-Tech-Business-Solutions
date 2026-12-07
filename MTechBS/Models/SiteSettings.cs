@@ -3,10 +3,10 @@ namespace MTechBS.Models;
 /// <summary>Bound from the "Site" section of appsettings.json — edit contact details there.</summary>
 public class SiteSettings
 {
-    public string Name { get; set; } = "KCM Travel & Tours";
-    public string LegalName { get; set; } = "KCM Travel Tours (Pty) Ltd";
+    public string Name { get; set; } = "M-Tech Business Solutions";
+    public string LegalName { get; set; } = "M-Tech Business Solutions (Pty) Ltd";
     public string RegistrationNumber { get; set; } = "";
-    public string BaseUrl { get; set; } = "https://www.kcmtravel.co.za";
+    public string BaseUrl { get; set; } = "https://mathonsimm.github.io/MTech-Business-Solutions";
     public string Phone { get; set; } = "";
     public string PhoneDisplay { get; set; } = "";
     public string WhatsApp { get; set; } = "";
@@ -25,6 +25,10 @@ public class SiteSettings
     public string ApiUrl { get; set; } = "";
     /// <summary>Google OAuth Client ID for "Sign in with Google". Optional: the email code sign-in works without it.</summary>
     public string GoogleClientId { get; set; } = "";
+
+    /// <summary>False while the phone number in appsettings is still the 000 placeholder.</summary>
+    public bool HasPhone => !string.IsNullOrWhiteSpace(Phone) && !Phone.Contains("0000000");
+    public bool HasWhatsApp => !string.IsNullOrWhiteSpace(WhatsApp) && !WhatsApp.Contains("0000000");
 
     public string WhatsAppLink(string text) =>
         $"https://wa.me/{WhatsApp}?text={Uri.EscapeDataString(text)}";

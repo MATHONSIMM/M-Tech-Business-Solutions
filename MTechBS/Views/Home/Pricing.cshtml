@@ -1,135 +1,91 @@
 @{
     ViewData["Title"] = "Pricing";
-    ViewData["MetaDescription"] = "Transparent, flexible pricing for websites, business systems, data analytics and automation from M-Tech Business Solutions, Johannesburg.";
+    ViewData["MetaDescription"] = "Website packages from R7 500, plus business systems, dashboards, automation and strategy from M-Tech Business Solutions. Transparent starting prices.";
     ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/pricing";
+    var icons = new[] { "monitor", "rocket", "layers" };
 }
-
-<section class="hero" id="hero" style="min-height:420px;">
-    <div class="hero-bg" style="background-image:url('https://images.unsplash.com/photo-1563986768609-322da13575f3?w=1800&q=80&auto=format&fit=crop');"></div>
-    <div class="container" style="position:relative;z-index:1;">
-        <div class="hero-inner">
-            <div class="hero-copy">
-                <p class="hero-eyebrow">Our Pricing</p>
-                <h1 class="hero-title">Transparent, flexible<br><em>and competitive</em></h1>
-                <p class="hero-lead">No surprises. Every engagement starts with a clear quote. The prices below are starting points — final quotes depend on your specific requirements.</p>
-            </div>
+<section class="page-hero page-hero--center">
+    <div class="container page-hero-inner">
+        <div>
+            <p class="eyebrow">Our pricing</p>
+            <h1>Transparent, flexible <span class="hl">and competitive</span></h1>
+            <p class="lead">Starting prices for typical projects. Every client gets a written quote once we understand exactly what's needed.</p>
         </div>
     </div>
 </section>
 
-<!-- Pricing Cards -->
-<section class="section">
+<section class="section section--tight" style="padding-top:20px">
     <div class="container">
-        <div class="section-header" style="text-align:center;margin-bottom:56px;">
-            <p class="eyebrow">Website packages</p>
-            <h2 class="section-title">Pick the right size for your business</h2>
-        </div>
-
-        <div class="cards-stagger" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:32px;align-items:start;">
-
-            <!-- Starter -->
-            <div class="service-tile" style="padding:40px 36px;border-radius:20px;text-align:center;">
-                <p style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px;">Starter Website</p>
-                <div style="font-size:2.8rem;font-weight:800;color:var(--blue);line-height:1;">R7 500</div>
-                <p style="font-size:.8rem;color:var(--muted);margin:4px 0 28px;">From</p>
-                <ul style="list-style:none;text-align:left;display:flex;flex-direction:column;gap:12px;margin-bottom:36px;">
-                    @foreach(var f in new[]{"Modern Design","Mobile Responsive","Up to 5 Pages","Contact Form","Basic SEO","1 Month Support"}) {
-                        <li style="display:flex;align-items:center;gap:10px;font-size:.9rem;">
-                            <svg width="16" height="16" fill="none" stroke="var(--cyan)" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>@f
-                        </li>
-                    }
-                </ul>
-                <a href="/home/contact" class="btn btn--ghost" style="width:100%;justify-content:center;">Get Started &rarr;</a>
-            </div>
-
-            <!-- Professional — highlighted -->
-            <div class="service-tile" style="padding:40px 36px;border-radius:20px;text-align:center;border:2px solid var(--blue);position:relative;">
-                <div style="position:absolute;top:-16px;left:50%;transform:translateX(-50%);background:var(--blue);color:#fff;font-size:.75rem;font-weight:700;padding:5px 18px;border-radius:999px;white-space:nowrap;">Most Popular</div>
-                <p style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px;">Professional Website</p>
-                <div style="font-size:2.8rem;font-weight:800;color:var(--blue);line-height:1;">R15 000</div>
-                <p style="font-size:.8rem;color:var(--muted);margin:4px 0 28px;">From</p>
-                <ul style="list-style:none;text-align:left;display:flex;flex-direction:column;gap:12px;margin-bottom:36px;">
-                    @foreach(var f in new[]{"Advanced Features","Blog / News Section","Up to 12 Pages","Analytics Integration","Full SEO Package","Portfolio Gallery","3 Months Support","Custom Forms"}) {
-                        <li style="display:flex;align-items:center;gap:10px;font-size:.9rem;">
-                            <svg width="16" height="16" fill="none" stroke="var(--cyan)" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>@f
-                        </li>
-                    }
-                </ul>
-                <a href="/home/contact" class="btn btn--primary" style="width:100%;justify-content:center;">Get Started &rarr;</a>
-            </div>
-
-            <!-- E-commerce -->
-            <div class="service-tile" style="padding:40px 36px;border-radius:20px;text-align:center;">
-                <p style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px;">E-commerce Website</p>
-                <div style="font-size:2.8rem;font-weight:800;color:var(--blue);line-height:1;">R25 000</div>
-                <p style="font-size:.8rem;color:var(--muted);margin:4px 0 28px;">From</p>
-                <ul style="list-style:none;text-align:left;display:flex;flex-direction:column;gap:12px;margin-bottom:36px;">
-                    @foreach(var f in new[]{"Online Store","Product Management","Secure Payments","Order Management","Stock Tracking","Customer Accounts","Priority Support","Custom Integrations"}) {
-                        <li style="display:flex;align-items:center;gap:10px;font-size:.9rem;">
-                            <svg width="16" height="16" fill="none" stroke="var(--cyan)" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>@f
-                        </li>
-                    }
-                </ul>
-                <a href="/home/contact" class="btn btn--ghost" style="width:100%;justify-content:center;">Get Started &rarr;</a>
-            </div>
-
-        </div>
-    </div>
-</section>
-
-<!-- Other services pricing -->
-<section class="section reveal" style="background:var(--light);">
-    <div class="container">
-        <div class="section-header" style="text-align:center;margin-bottom:48px;">
-            <p class="eyebrow">Other services</p>
-            <h2 class="section-title">Systems, data and automation</h2>
-        </div>
-        <div class="reveal-group" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px;">
-            @foreach(var s in new[]{
-                ("Business System","From R20 000","Custom operations portal with multi-role access, ticket management, quotations and invoices."),
-                ("Data Dashboard","From R12 000","Executive KPI dashboard connected to your data sources with automated refresh."),
-                ("Automation Project","From R8 000","Identify, design and implement one automation that eliminates a manual process."),
-                ("IT Strategy Consulting","From R4 500","Technology roadmap assessment — 2-day engagement with written blueprint and cost plan.")
-            }) {
-                <div class="service-tile" style="padding:32px;">
-                    <h3 style="font-weight:700;margin-bottom:6px;">@s.Item1</h3>
-                    <div style="font-size:1.5rem;font-weight:800;color:var(--blue);margin-bottom:12px;">@s.Item2</div>
-                    <p style="font-size:.9rem;color:var(--muted);">@s.Item3</p>
-                    <a href="/home/contact" style="display:inline-block;margin-top:16px;font-size:.85rem;font-weight:600;color:var(--blue);">Get a Quote &rarr;</a>
+        <div class="price-grid">
+            @for (var i = 0; i < Content.Packages.Length; i++)
+            {
+                var p = Content.Packages[i];
+                <div class="price-card @(p.Popular ? "price-card--popular" : "")">
+                    @if (p.Popular) { <span class="price-ribbon">Most popular</span> }
+                    <span class="price-icon">@Html.Icon(icons[i])</span>
+                    <h3>@p.Name</h3>
+                    <p class="price-for">@p.For</p>
+                    <div class="price"><small>From</small><b>@Content.Rand(p.Price)</b></div>
+                    <ul class="ticks">@foreach (var f in p.Features) { <li>@Html.Icon("check") <span>@f</span></li> }</ul>
+                    <a href="/contact?service=@Uri.EscapeDataString(p.Name)" class="btn @(p.Popular ? "btn--primary" : "btn--outline") btn--block">Get started @Html.Icon("arrow")</a>
                 </div>
+            }
+        </div>
+        <p class="muted" style="text-align:center;margin-top:26px;font-size:.92rem">Starting prices exclude third-party costs such as domains, paid plugins and payment gateway fees.</p>
+    </div>
+</section>
+
+<section class="section section--alt">
+    <div class="container">
+        <div class="section-head"><p class="eyebrow">Systems, data and automation</p><h2>Beyond websites</h2><p>Typical starting prices for our other services.</p></div>
+        <div class="extras">
+            @foreach (var e in Content.Extras)
+            {
+                <div class="extra"><span class="price-icon">@Html.Icon(e.Icon)</span><h3>@e.Name</h3><small class="muted">From</small><b>@Content.Rand(e.Price)</b><p>@e.Summary</p></div>
             }
         </div>
     </div>
 </section>
 
-<!-- FAQ -->
-<section class="section reveal">
-    <div class="container" style="max-width:720px;">
-        <div class="section-header" style="text-align:center;margin-bottom:48px;">
-            <p class="eyebrow">Common questions</p>
-            <h2 class="section-title">What you need to know</h2>
+<section class="section">
+    <div class="container">
+        <div class="section-head"><p class="eyebrow">Compare packages</p><h2>What's included</h2></div>
+        <div class="table-wrap">
+            <table class="compare">
+                <thead><tr><th>Feature</th><th>Starter</th><th class="pop">Professional</th><th>E-commerce</th></tr></thead>
+                <tbody>
+                    @foreach (var row in new (string F, bool A, bool B, bool C)[] {
+                        ("Mobile-friendly design", true, true, true), ("Contact form to WhatsApp or email", true, true, true), ("Search engine set-up", true, true, true),
+                        ("Blog or news section", false, true, true), ("Project or product gallery", false, true, true), ("Analytics", false, true, true),
+                        ("Online store and cart", false, false, true), ("Customer accounts", false, false, true), ("Order management", false, false, true) })
+                    {
+                        <tr><td>@row.F</td>
+                            @foreach (var on in new[] { row.A, row.B, row.C }) { <td>@if (on) { @Html.Icon("check") } else { <span class="no">&ndash;</span> }</td> }
+                        </tr>
+                    }
+                    <tr><td>Pages</td><td>Up to 5</td><td>Up to 12</td><td>Custom</td></tr>
+                    <tr><td>Support after launch</td><td>1 month</td><td>3 months</td><td>Priority</td></tr>
+                </tbody>
+            </table>
         </div>
-        @foreach(var qa in new[]{
-            ("Are these prices fixed?","No — the prices above are starting points for typical projects. Every engagement gets a custom quote after we understand your specific requirements. Some projects are simpler and cost less; some are more complex."),
-            ("Do you require a deposit?","Yes. We require 50% upfront before work begins, 25% at the midpoint review, and 25% on delivery."),
-            ("What is included in support?","Support hours cover bug fixes, minor content updates and technical questions. Major new features are quoted separately."),
-            ("Do you work with businesses outside Johannesburg?","Yes. We work with clients across South Africa. Most communication is via video call, with on-site visits available in Gauteng at no extra charge."),
-            ("How long does a typical project take?","A starter website takes 2–3 weeks. A professional site takes 3–5 weeks. A business system takes 6–12 weeks depending on complexity.")
-        }) {
-            <details style="border-bottom:1px solid var(--border);padding:20px 0;cursor:pointer;">
-                <summary style="font-weight:700;font-size:1rem;list-style:none;display:flex;justify-content:space-between;align-items:center;">
-                    @qa.Item1 <span style="color:var(--cyan);font-size:1.3rem;">+</span>
-                </summary>
-                <p style="margin-top:14px;color:var(--muted);font-size:.93rem;line-height:1.65;">@qa.Item2</p>
-            </details>
-        }
     </div>
 </section>
 
-<section style="background:var(--navy);padding:72px 24px;text-align:center;">
+<section class="section section--alt">
     <div class="container">
-        <h2 style="color:#fff;font-size:clamp(1.6rem,3vw,2.4rem);margin-bottom:16px;">Ready to get a proper quote?</h2>
-        <p style="color:var(--muted);max-width:480px;margin:0 auto 32px;">Tell us what you need. We will come back within 24 hours with a clear, itemised quote — no surprises.</p>
-        <a href="/home/contact" class="btn btn--primary">Request a Quote</a>
+        <div class="section-head"><p class="eyebrow">Common questions</p><h2>What you need to know</h2></div>
+        <div class="faq">
+            @foreach (var f in Content.PricingFaq) { <details><summary>@f.Q</summary><p>@f.A</p></details> }
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="cta-band">
+            @Html.Photo("growth-analytics", "", null, "100vw")
+            <div><h2>Ready for a proper quote?</h2><p>Share a few details and we'll send a written quote.</p></div>
+            <a href="/contact" class="btn btn--white btn--lg">Request a quote @Html.Icon("arrow")</a>
+        </div>
     </div>
 </section>
