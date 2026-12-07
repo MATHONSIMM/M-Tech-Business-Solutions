@@ -496,3 +496,24 @@ textarea.form-control{min-height:140px;resize:vertical}
 .install-help h2{font-size:1.3rem}
 .install-help ol{list-style:decimal;padding-left:20px;color:var(--text-2);margin-bottom:18px}
 .install-help li{margin:6px 0}
+
+/* Mobile header: menu button at the far right, clearly visible */
+@media (max-width:1060px){
+  .header-actions{margin-left:auto}
+  .nav-toggle{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 8px 18px -8px rgba(29,78,216,.8)}
+  .nav-toggle:hover{color:#fff}
+  .nav-toggle .ic{width:22px;height:22px}
+}
+/* Smaller type on narrow screens */
+@media (max-width:600px){
+  body{font-size:15.5px}
+  h2{font-size:1.65rem}
+  .eyebrow{font-size:.7rem;letter-spacing:.1em;line-height:1.4}
+  .hero h1{font-size:clamp(2rem,8.6vw,2.5rem)}
+  .hero-lead,.page-hero .lead{font-size:1rem}
+  .page-hero h1{font-size:clamp(1.8rem,7.6vw,2.2rem)}
+  .btn--lg{padding:15px 22px;font-size:.95rem}
+  .section-head p{font-size:1rem}
+  .hp-head b{font-size:.9rem}
+}
+@media (max-width:380px){.brand img{height:38px}.icon-btn{width:40px;height:40px}}
