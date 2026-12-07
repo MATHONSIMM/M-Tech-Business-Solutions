@@ -23,6 +23,9 @@ public class HomeController : Controller
         return s is null ? NotFound() : View(s);
     }
 
+    /// <summary>Print layout of the pricing brochure (rendered to PDF by scripts/make_pdfs.sh; not in the sitemap).</summary>
+    [HttpGet("/brochure")] public IActionResult Brochure() => View();
+
     [HttpGet("/solutions/{slug}")]
     public IActionResult Industry(string slug)
     {

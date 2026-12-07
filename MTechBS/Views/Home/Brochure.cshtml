@@ -1,0 +1,238 @@
+@{
+    Layout = null;
+    var S = SiteOptions.Value;
+    var termsUrl = S.BaseUrl + "/terms";
+    var pricingUrl = S.BaseUrl + "/pricing";
+    var pageNo = 1;
+    string Short(string url) => url.Replace("https://", "");
+}
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>M-Tech Business Solutions | Pricing &amp; Packages</title>
+    <link rel="stylesheet" href="~/css/brochure.css" asp-append-version="true" />
+</head>
+<body>
+
+@* ================= 1. Cover ================= *@
+<section class="page cover">
+    <div class="cover-bg">@Html.Photo("city-network", "", null, "210mm", eager: true)</div>
+    <div class="cover-top"><img src="~/images/brand/mtech-logo-full-white.png" alt="M-Tech Business Solutions" class="cover-logo" /></div>
+    <div class="cover-main">
+        <p class="kicker">Pricing &amp; packages &middot; 2026 / 2027</p>
+        <h1>Website packages <span>&amp; monthly subscription plans</span></h1>
+        <p class="cover-lead">Professional websites and practical business systems for South African businesses. Pay once, spread the cost over 24 months, or let us look after the website you already have.</p>
+        <div class="cover-models">
+            <div><b>Once-off</b><span>From @Content.Rand(Content.Packages.Min(p => p.Price))</span></div>
+            <div><b>Monthly subscription</b><span>From @Content.Rand(Content.Plans.Min(p => p.Monthly)) / month</span></div>
+            <div><b>Website care</b><span>From @Content.Rand(Content.CarePlans.Min(p => p.Monthly)) / month</span></div>
+        </div>
+    </div>
+    <div class="cover-foot">
+        <span>@S.Email</span>@if (S.HasPhone) { <span>@S.PhoneDisplay</span> }<span>@Short(S.BaseUrl)</span>
+        <span class="cover-tc">All prices in ZAR. Terms and conditions apply.</span>
+    </div>
+</section>
+
+@* ================= 2. How to work with us ================= *@
+<section class="page">
+    <header class="ph"><img src="~/images/brand/mtech-logo-full.png" alt="" /><span>Pricing &amp; Packages</span></header>
+    <p class="kicker">01 &middot; Choose how you work with us</p>
+    <h2>Three ways to get your website</h2>
+    <p class="intro">We design and develop professional digital experiences and practical business solutions. Choose a once-off project or a managed monthly arrangement, depending on your needs and budget.</p>
+    <div class="models">
+        <div class="model">
+            <span class="model-ic">1</span>
+            <h3>Once-off development</h3>
+            <p class="model-how">Pay the project price in three milestones. Hosting, domain and third-party services are separate.</p>
+            <p class="model-own"><b>Ownership:</b> agreed website deliverables and source files are handed over after full payment.</p>
+            <p class="model-best">Best for clients with budget upfront who want to host and manage the website themselves.</p>
+        </div>
+        <div class="model model--hl">
+            <span class="model-ic">2</span>
+            <h3>24-month managed subscription</h3>
+            <p class="model-how">A once-off onboarding fee plus a fixed monthly fee for 24 months. Includes the agreed website and its care.</p>
+            <p class="model-own"><b>Ownership:</b> handed over after all 24 months are paid and the agreement is met.</p>
+            <p class="model-best">Best for clients who prefer a low upfront cost and want us to manage the platform.</p>
+        </div>
+        <div class="model">
+            <span class="model-ic">3</span>
+            <h3>Monthly care only</h3>
+            <p class="model-how">For clients who already own a website and want maintenance and support.</p>
+            <p class="model-own"><b>Ownership:</b> you keep ownership; we provide the contracted care.</p>
+            <p class="model-best">Best for clients who host their own website but still need technical help.</p>
+        </div>
+    </div>
+    <div class="compare-box">
+        <h3>At a glance</h3>
+        <table>
+            <thead><tr><th></th><th>Once-off</th><th>24-month subscription</th><th>Care only</th></tr></thead>
+            <tbody>
+                <tr><td>Upfront cost</td><td>Full price in milestones</td><td>Onboarding fee only</td><td>None</td></tr>
+                <tr><td>Monthly cost</td><td>None (optional care plan)</td><td>Fixed for 24 months</td><td>Month to month</td></tr>
+                <tr><td>Hosting</td><td>Arranged by you</td><td>Included as agreed</td><td>Arranged by you</td></tr>
+                <tr><td>Maintenance &amp; support</td><td>Optional care plan</td><td>Included</td><td>Included</td></tr>
+                <tr><td>You own the website</td><td>After full payment</td><td>After 24 months</td><td>Already yours</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="note">All prices are indicative starting prices. A written proposal confirms the final scope, timeline, deliverables and project-specific costs.</div>
+    <footer class="pf"><span>M-Tech Business Solutions &middot; Pricing &amp; Packages</span><span>@(++pageNo)</span></footer>
+</section>
+
+@* ================= 3. Once-off ================= *@
+<section class="page">
+    <header class="ph"><img src="~/images/brand/mtech-logo-full.png" alt="" /><span>Pricing &amp; Packages</span></header>
+    <p class="kicker">02 &middot; Once-off website development</p>
+    <h2>Pay once, own it at handover</h2>
+    <p class="intro">For startups and established SMEs. Package prices cover the website scope described. Complex backend applications are assessed and quoted separately.</p>
+    <div class="cards cards--2">
+        @foreach (var p in Content.Packages)
+        {
+            <div class="card @(p.Popular ? "card--hl" : "")">
+                @if (p.Popular) { <span class="ribbon">Most popular</span> }
+                <div class="card-head"><h3>@p.Name</h3><div class="amt"><small>@(p.From ? "From" : "Once-off")</small><b>@Content.Rand(p.Price)</b></div></div>
+                <p class="for">@p.For</p>
+                <ul>@foreach (var f in p.Features) { <li>@f</li> }</ul>
+                <p class="best"><b>Best for:</b> @p.BestFor</p>
+            </div>
+        }
+    </div>
+    <div class="milestones">
+        <b class="ms-title">Payment milestones</b>
+        <div class="ms-bar"><div style="flex:50"><b>50%</b> deposit to book and start work</div><div style="flex:30"><b>30%</b> at the agreed milestone</div><div style="flex:20"><b>20%</b> before handover</div></div>
+        <p>Work starts once the deposit and required project information are received.</p>
+    </div>
+    <footer class="pf"><span>M-Tech Business Solutions &middot; Pricing &amp; Packages</span><span>@(++pageNo)</span></footer>
+</section>
+
+@* ================= 4. Subscriptions ================= *@
+<section class="page">
+    <header class="ph"><img src="~/images/brand/mtech-logo-full.png" alt="" /><span>Pricing &amp; Packages</span></header>
+    <p class="kicker">03 &middot; Managed monthly subscriptions</p>
+    <h2>24 months, lease-to-own</h2>
+    <p class="intro">Spread the cost of your website and receive an agreed level of hosting, maintenance and support. <b>After all 24 months are paid and the agreement is met, the website deliverables made for you become yours.</b></p>
+    <div class="cards cards--2">
+        @foreach (var p in Content.Plans)
+        {
+            <div class="card @(p.Popular ? "card--hl" : "")">
+                @if (p.Popular) { <span class="ribbon">Most popular</span> }
+                <div class="card-head"><h3>@p.Name</h3><div class="amt"><small>@(p.From ? "From" : "Per month")</small><b>@Content.Rand(p.Monthly)<i>/mo</i></b></div></div>
+                <p class="facts"><span>Onboarding <b>@(p.Onboarding is int o ? Content.Rand(o) : "Custom")</b></span><span>Total 24 months <b>@(p.Total is int t ? Content.Rand(t) : "Custom")</b></span></p>
+                <ul class="ul-2">@foreach (var f in p.Features) { <li>@f</li> }</ul>
+            </div>
+        }
+    </div>
+    <table class="sum">
+        <thead><tr><th>Package</th><th>Monthly</th><th>Onboarding</th><th>24 monthly payments</th><th>Total commitment</th></tr></thead>
+        <tbody>
+            @foreach (var p in Content.Plans)
+            {
+                <tr><td>@p.Name.Replace("M-Tech ", "")</td><td>@Content.Price(p.Monthly, p.From)</td><td>@(p.Onboarding is int o ? Content.Rand(o) : "Custom")</td><td>@(p.TermFees is int f ? Content.Rand(f) : "Custom")</td><td><b>@(p.Total is int t ? Content.Rand(t) : "Custom")</b></td></tr>
+            }
+        </tbody>
+    </table>
+    <p class="small">Total commitment includes the onboarding fee. Enterprise is scoped after discovery; its starting price is not an unlimited-development commitment. M-Tech reusable components, pre-existing intellectual property and third-party licensed assets stay under their own ownership and licence terms.</p>
+    <footer class="pf"><span>M-Tech Business Solutions &middot; Pricing &amp; Packages</span><span>@(++pageNo)</span></footer>
+</section>
+
+@* ================= 5. Care + add-ons ================= *@
+<section class="page">
+    <header class="ph"><img src="~/images/brand/mtech-logo-full.png" alt="" /><span>Pricing &amp; Packages</span></header>
+    <p class="kicker">04 &middot; Website care plans</p>
+    <h2>Keep your website healthy</h2>
+    <p class="intro">For clients who buy a once-off website, or who already own one. Existing websites may be accepted after an initial technical review. Separate from the 24-month subscriptions.</p>
+    <div class="cards cards--4">
+        @foreach (var c in Content.CarePlans)
+        {
+            <div class="card card--sm">
+                <h3>@c.Name</h3>
+                <div class="amt amt--left"><small>@(c.From ? "From" : "Per month")</small><b>@Content.Rand(c.Monthly)<i>/mo</i></b></div>
+                <ul>@foreach (var f in c.Features) { <li>@f</li> }</ul>
+            </div>
+        }
+    </div>
+    <p class="small"><b>Care-plan boundaries:</b> monthly change allowances are capped and do not accumulate or roll over. New features, redesigns, extra pages, integrations, substantial content creation and development work are quoted separately. Support hours and response times are confirmed in the support agreement.</p>
+
+    <p class="kicker" style="margin-top:9mm">05 &middot; Optional add-ons</p>
+    <h2 class="h2-sm">Extras, quoted to your needs</h2>
+    <div class="addons">
+        @foreach (var a in Content.AddOns)
+        {
+            <div><span>@a.Name</span><b>@(a.Max is int mx ? Content.Rand(a.Min) + " – " + Content.Rand(mx) : "From " + Content.Rand(a.Min) + a.Unit)</b></div>
+        }
+        <div class="dark"><span>Custom business system</span><b>Individually scoped</b></div>
+    </div>
+    <p class="small">Indicative once-off ranges, confirmed after requirements discovery. Third-party subscription, messaging, payment transaction and AI usage fees are disclosed separately and normally paid by the client.</p>
+    <footer class="pf"><span>M-Tech Business Solutions &middot; Pricing &amp; Packages</span><span>@(++pageNo)</span></footer>
+</section>
+
+@* ================= 6. Backend + exclusions ================= *@
+<section class="page">
+    <header class="ph"><img src="~/images/brand/mtech-logo-full.png" alt="" /><span>Pricing &amp; Packages</span></header>
+    <p class="kicker">06 &middot; Business systems</p>
+    <h2>Backend work is quoted separately</h2>
+    <p class="intro">Website packages include only the forms, content sections and integrations listed in their scope. They do not automatically include a business application or custom backend. These need discovery, a technical assessment and a separate quotation:</p>
+    <div class="backend">
+        @foreach (var b in Content.BackendWork) { <div><b>@b.Name</b><span>@b.Detail</span></div> }
+    </div>
+
+    <p class="kicker" style="margin-top:8mm">07 &middot; Exclusions and third-party costs</p>
+    <h2 class="h2-sm">Not included unless your proposal says so</h2>
+    <table class="excl">
+        <tbody>@foreach (var e in Content.Exclusions) { <tr><td>@e.Item</td><td>@e.Treatment</td></tr> }</tbody>
+    </table>
+    <footer class="pf"><span>M-Tech Business Solutions &middot; Pricing &amp; Packages</span><span>@(++pageNo)</span></footer>
+</section>
+
+@* ================= 7. Terms + contact ================= *@
+<section class="page">
+    <header class="ph"><img src="~/images/brand/mtech-logo-full.png" alt="" /><span>Pricing &amp; Packages</span></header>
+    <p class="kicker">08 &middot; How it works and what you agree to</p>
+    <h2>From proposal to handover</h2>
+    <div class="steps">
+        <div><b>1</b><span><strong>Discovery</strong>We learn your goals, processes and budget.</span></div>
+        <div><b>2</b><span><strong>Written proposal</strong>Scope, timeline and price for you to approve.</span></div>
+        <div><b>3</b><span><strong>Deposit or onboarding</strong>Work starts once it and your information are received.</span></div>
+        <div><b>4</b><span><strong>Build and review</strong>You review milestones as we go.</span></div>
+        <div><b>5</b><span><strong>Launch and handover</strong>Go-live, training and agreed handover.</span></div>
+    </div>
+
+    <h3 class="h3">Key terms at a glance</h3>
+    <div class="terms-grid">
+        <div><b>Proposals</b><span>A written proposal defines final scope, pages, functionality, revisions, milestones, timeline and acceptance. Quotations are valid for 30 days.</span></div>
+        <div><b>Your input</b><span>You supply accurate information, approved content, images, brand assets and feedback on time. Delays may move delivery dates.</span></div>
+        <div><b>Changes</b><span>Out-of-scope changes may affect price and delivery date and are quoted before work proceeds.</span></div>
+        <div><b>Payments</b><span>Invoices are due within 7 days. Subscription and care fees are billed monthly in advance, preferably by debit order.</span></div>
+        <div><b>Late payment</b><span>Reminder, a 7-day grace period, then at least 7 days' written notice before any suspension. Your data is never deleted to collect a debt.</span></div>
+        <div><b>Cancellation</b><span>In writing. Consumers protected by the CPA may cancel a subscription on 20 business days' notice; a reasonable cancellation charge may apply.</span></div>
+        <div><b>Ownership</b><span>Once-off: after full payment. Subscription: after the full 24-month term. Third-party licences and M-Tech's reusable tools follow their own terms.</span></div>
+        <div><b>VAT</b><span>Prices are in South African rand. VAT, where applicable, is shown on the formal quotation and invoice.</span></div>
+    </div>
+
+    <div class="tc-box">
+        <div>
+            <b>All terms and conditions apply.</b>
+            <p>This brochure is a pricing guide, not a quotation or signed agreement. Prices may change. Read the full Terms, Policies and Agreements, including subscriptions, cancellation, ownership, hosting, support and privacy, at:</p>
+            <a href="@termsUrl">@Short(termsUrl)</a>
+        </div>
+        <img src="~/images/brand/terms-qr.svg" alt="QR code linking to the terms and conditions" />
+    </div>
+
+    <div class="contact">
+        <div>
+            <b>Ready for a written proposal?</b>
+            <span>Tell us what you need and we'll confirm scope, timeline and price.</span>
+        </div>
+        <div class="contact-lines">
+            <span>@S.Email</span>
+            @if (S.HasPhone) { <span>@S.PhoneDisplay</span> }
+            <a href="@pricingUrl">@Short(pricingUrl)</a>
+        </div>
+    </div>
+    <footer class="pf"><span>M-Tech Business Solutions &middot; Pricing &amp; Packages</span><span>@(++pageNo)</span></footer>
+</section>
+</body>
+</html>

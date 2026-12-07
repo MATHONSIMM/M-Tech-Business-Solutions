@@ -71,6 +71,30 @@
     }
   })();
 
+
+  // Pricing model tabs (once-off / monthly / care); #monthly etc. opens a tab directly
+  var tabs = document.querySelectorAll('.model-tab');
+  if (tabs.length) {
+    var show = function (id, focus) {
+      tabs.forEach(function (t) {
+        var on = t.getAttribute('data-tab') === id;
+        t.classList.toggle('is-on', on); t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1;
+        var panel = document.getElementById(t.getAttribute('data-tab'));
+        if (panel) { panel.hidden = !on; panel.classList.toggle('is-on', on); }
+        if (on && focus) t.focus();
+      });
+    };
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { show(t.getAttribute('data-tab')); history.replaceState(null, '', '#' + t.getAttribute('data-tab')); });
+      t.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; show(n.getAttribute('data-tab'), true);
+      });
+    });
+    var h = location.hash.slice(1);
+    if (document.getElementById(h) && document.querySelector('.model-tab[data-tab="' + h + '"]')) show(h);
+  }
+
   // Header shadow once the page scrolls
   var header = document.getElementById('site-header');
   if (header) {

@@ -9,7 +9,18 @@ public static class Content
     public record Service(string Slug, string Name, string Short, string Intro, string Image, string Icon, string[] Includes, string Outcome);
     public record Industry(string Slug, string Name, string Image, string Problem, string[] Solutions, string? CaseStudy = null);
     public record Project(string Slug, string Name, string Client, string Category, string Summary, string ImageDesktop, string? ImageMobile, string[] Features, string Link, string Year);
-    public record Package(string Name, int Price, string For, string[] Features, bool Popular = false);
+    /// <summary>Once-off website package. Price is the starting price in rand; From = shown as "From R…".</summary>
+    public record Package(string Name, int Price, bool From, string For, string[] Features, string BestFor, string Icon, bool Popular = false);
+    /// <summary>24-month managed lease-to-own plan. Onboarding null = custom.</summary>
+    public record Plan(string Name, int Monthly, bool From, int? Onboarding, string For, string[] Features, string Icon, bool Popular = false)
+    {
+        public const int Term = 24;
+        public int? TermFees => From ? null : Monthly * Term;
+        public int? Total => From || Onboarding is null ? null : Monthly * Term + Onboarding;
+    }
+    public record CarePlan(string Name, int Monthly, bool From, string Summary, string[] Features);
+    public record AddOn(string Name, int Min, int? Max, string Unit = "");
+    public record Exclusion(string Item, string Treatment);
     public record Extra(string Name, int Price, string Summary, string Icon);
     public record Insight(string Slug, string Title, string Category, string Image, DateTime Date, int Minutes, string Excerpt, string[] Body);
     public record Faq(string Q, string A);
@@ -97,15 +108,92 @@ public static class Content
             "/portal/login", "2026"),
     };
 
+    // Pricing source: "M-Tech Business Solutions Pricing & Packages" (Dec 2026). Add-ons and hosting-only from the
+    // Commercial & Pricing Framework. All prices are indicative starting prices in ZAR.
     public static readonly Package[] Packages =
     {
-        new("Starter Website", 7500, "New businesses that need a professional presence",
-            new[] { "Modern design", "Mobile responsive", "Up to 5 pages", "Contact form to WhatsApp or email", "Basic search engine set-up", "1 month support" }),
-        new("Professional Website", 15000, "Growing businesses that want leads from Google",
-            new[] { "Everything in Starter", "Up to 12 pages", "Blog or news section", "Project or product gallery", "Analytics and full SEO set-up", "3 months support" }, true),
-        new("E-commerce Website", 25000, "Businesses selling online",
-            new[] { "Online store and cart", "Product and stock management", "Customer accounts", "Order management", "Payment gateway set-up", "Priority support" }),
+        new("M-Tech Starter", 6500, false, "Startups, sole proprietors and small businesses establishing a professional online presence.",
+            new[] { "Up to 5 pages: Home, About, Services, Contact and one more", "Professional mobile-responsive design", "WhatsApp integration and contact/enquiry form",
+                    "Google Maps and social media links", "Basic on-page SEO", "Basic performance and security checks", "Cross-device testing, launch assistance and handover" },
+            "Businesses needing a credible online presence without complex functionality.", "monitor"),
+        new("M-Tech Professional", 11500, false, "Growing businesses needing a stronger digital presence and more ways to generate enquiries.",
+            new[] { "Up to 10 pages with customised design and user experience", "Services or product showcase", "Advanced enquiry and quote-request forms",
+                    "Testimonials and portfolio sections", "WhatsApp, Google Maps and social media integration", "Google Analytics and Search Console set-up",
+                    "Basic SEO and performance optimisation", "Security and cross-device testing, handover and documentation" },
+            "Established small businesses and SMEs seeking more enquiries.", "rocket", true),
+        new("M-Tech Premium", 18500, false, "Established businesses seeking a distinctive, polished digital experience.",
+            new[] { "Up to 15 pages with premium custom UI/UX design", "Advanced service and product presentation", "Custom interactive website sections",
+                    "Advanced enquiry and lead-capture forms", "Booking or quotation request interface", "Portfolio and case-study sections",
+                    "Enhanced SEO and performance optimisation", "Analytics and Search Console set-up", "Enhanced security and deployment testing, handover and documentation" },
+            "Established SMEs, professional firms and businesses investing in their brand.", "star"),
+        new("M-Tech Custom Solutions", 25000, true, "Businesses requiring a website with specialised functionality or integrations.",
+            new[] { "Custom-designed website and tailored user journeys", "Custom front-end components and interactive experiences", "Agreed external platform or service integrations",
+                    "Complex enquiry or booking interfaces", "Technical architecture and deployment planning", "Testing, documentation and handover" },
+            "Tailored projects. Full backend applications and business systems are assessed and quoted separately.", "layers"),
     };
+
+    public static readonly Plan[] Plans =
+    {
+        new("M-Tech Launch", 699, false, 1500, "Startups and small businesses needing a professional website with managed basics.",
+            new[] { "Up to 5 pages and responsive design", "WhatsApp, contact and enquiry forms", "Basic SEO", "Managed hosting and SSL as specified in the agreement",
+                    "Backups and security monitoring", "Basic support", "Up to 30 minutes of minor content changes per month" }, "rocket"),
+        new("M-Tech Business", 1299, false, 2500, "Growing SMEs needing a more capable website and structured enquiry handling.",
+            new[] { "Everything in Launch", "Up to 10 pages and customised UI/UX", "Advanced enquiry and quote-request forms", "Basic lead and enquiry admin view",
+                    "Analytics and Search Console set-up", "Email notifications", "Monthly maintenance and priority support", "Up to 1 hour of minor changes per month" }, "briefcase", true),
+        new("M-Tech Growth", 2299, false, 4500, "Businesses needing a website plus a first layer of operational functionality.",
+            new[] { "Everything in Business", "Up to 15 pages", "Custom admin portal within agreed scope", "Lead tracking", "One booking or quotation workflow",
+                    "Admin and staff access", "Business activity dashboard", "Basic reporting and exports", "Enhanced backups and security", "Up to 2 hours of minor changes per month" }, "growth"),
+        new("M-Tech Enterprise", 3999, true, null, "Larger or more complex requirements, confirmed in a tailored proposal.",
+            new[] { "Custom website and backend application", "Job, ticket or project management workflows", "Staff roles and permissions", "Quotation and approval workflows",
+                    "Finance and payment tracking", "Dashboards and automated reporting", "Third-party integrations", "Scoped AI assistant integration" }, "layers"),
+    };
+
+    public static readonly CarePlan[] CarePlans =
+    {
+        new("Basic Care", 349, false, "Essential upkeep for a simple website.",
+            new[] { "Routine health checks", "Basic maintenance and security checks", "Backups where supported by hosting", "Up to 30 minutes of minor content changes monthly" }),
+        new("Professional Care", 699, false, "More frequent care and faster help.",
+            new[] { "Everything in Basic Care", "More frequent maintenance checks", "Up to 1 hour of minor changes monthly", "Basic performance monitoring", "Priority over Basic Care" }),
+        new("Business Care", 1199, false, "Full care with a monthly health summary.",
+            new[] { "Everything in Professional Care", "Up to 2 hours of minor changes monthly", "Comprehensive maintenance checks", "Priority assistance", "Monthly website health summary" }),
+        new("Advanced Systems Care", 1999, true, "For separately developed backend applications.",
+            new[] { "Agreed monitoring and maintenance", "Backup and recovery checks", "Technical support allocation", "Service levels agreed per system" }),
+    };
+
+    public static readonly AddOn[] AddOns =
+    {
+        new("Additional website page", 450, 750), new("Business email configuration", 500, 1000), new("Online booking integration", 2500, 6000),
+        new("Payment gateway integration", 2500, 5000), new("Advanced quotation system", 4000, 8000), new("WhatsApp automation", 4000, 10000),
+        new("Customer portal", 5000, 12000), new("AI chatbot integration", 5000, 12000), new("Advanced reporting dashboard", 6000, 15000),
+        new("Managed hosting only (website you already own)", 249, null, "/month"),
+    };
+
+    public static readonly (string Name, string Detail, string Icon)[] BackendWork =
+    {
+        ("Customer management", "Customer profiles, enquiry records and customer history.", "users"),
+        ("Booking management", "Live availability, reservations, scheduling and administration.", "calendar"),
+        ("Operations Centre", "Jobs, tickets, staff assignments, task lists and operational tracking.", "grid"),
+        ("Quotation workflows", "Quote creation, approval, revisions and tracking.", "file"),
+        ("Finance workflows", "Payment verification, tracking and reconciliation features.", "money"),
+        ("Reporting automation", "Dashboards, scheduled reports, PDF and email summaries, exports.", "chart"),
+        ("User management", "Sign-in, roles, permissions and audit trails.", "lock"),
+        ("AI and automation", "AI assistants, WhatsApp automation and external API integrations.", "cpu"),
+    };
+
+    public static readonly Exclusion[] Exclusions =
+    {
+        new("Domain registration", "Paid separately by the client, ideally registered in the client's name."),
+        new("Hosting and servers", "Excluded from once-off packages. Managed subscriptions include only the hosting described in the agreement."),
+        new("Business email", "Mailbox subscriptions and provider charges are separate."),
+        new("Premium software and licences", "Plugins, themes, fonts, stock assets and other licences are charged separately where required."),
+        new("Third-party API usage", "AI, maps, messaging, payment or other API usage charges are paid separately unless agreed otherwise."),
+        new("Payment gateway fees", "Charged by the payment provider; not included in M-Tech development fees."),
+        new("Content and brand services", "Professional photography, video, extensive copywriting, translation and logo or brand identity, unless quoted."),
+        new("Advanced backend systems", "Assessed and quoted separately; not automatically included in website packages."),
+        new("Ongoing maintenance", "Not included in once-off development unless a monthly care plan is selected."),
+    };
+
+    public static string Price(int amount, bool from) => (from ? "From " : "") + Rand(amount);
 
     public static readonly Extra[] Extras =
     {
@@ -117,11 +205,14 @@ public static class Content
 
     public static readonly Faq[] PricingFaq =
     {
-        new("Are these prices fixed?", "They're starting prices for a typical project. You get a written quote once we understand what you need; some projects cost less, some more."),
-        new("How do payments work?", "Work starts after a deposit. The rest is split over agreed milestones, so you only pay as you see progress."),
-        new("What does support include?", "Fixes, small content updates and help with questions. New features are quoted separately."),
-        new("Do you work outside Johannesburg?", "Yes. We work with clients across South Africa, mostly by video call, with site visits in Gauteng."),
-        new("How long does a project take?", "A starter website usually takes 2 to 3 weeks, a professional site 3 to 5 weeks, and a business system 6 to 12 weeks."),
+        new("Once-off or monthly: which should I choose?", "Choose once-off if you have the budget upfront and want to own the website from handover. Choose a 24-month managed subscription if you prefer a small onboarding fee and a fixed monthly amount, with hosting, backups and support handled by us."),
+        new("When do I own a subscription website?", "The website deliverables made for you transfer to you once all 24 monthly payments are made and the agreement is met. Our reusable components and third-party licences stay under their own terms."),
+        new("Are these the final prices?", "They are starting prices. Your written proposal confirms the final scope, timeline, deliverables and price before any work starts. VAT, where applicable, is shown on the formal quotation."),
+        new("How do once-off payments work?", "50% deposit to book and start, 30% at the agreed development milestone and 20% before final handover. Work starts once the deposit and your project information are received."),
+        new("What isn't included?", "Domains, business email, paid plugins or licences, payment gateway fees, API usage, and photography or copywriting are separate unless your proposal includes them. Hosting is included only in managed subscriptions."),
+        new("Do unused change hours roll over?", "No. Monthly change allowances are capped and do not accumulate. New features, redesigns, extra pages and integrations are quoted separately."),
+        new("Can I cancel a subscription early?", "Yes, in writing. Early cancellation is settled as set out in our terms and your agreement, and in line with the Consumer Protection Act where it applies."),
+        new("How long does a project take?", "A Starter website usually takes 2 to 3 weeks, Professional 3 to 5 weeks, and Premium or Growth 5 to 8 weeks, depending on how quickly content and feedback come in."),
     };
 
     public static readonly Insight[] Insights =

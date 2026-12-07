@@ -1,72 +1,179 @@
 @{
-    ViewData["Title"] = "Pricing";
-    ViewData["MetaDescription"] = "Website packages from R7 500, plus business systems, dashboards, automation and strategy from M-Tech Business Solutions. Transparent starting prices.";
+    ViewData["Title"] = "Pricing & Packages";
+    ViewData["MetaDescription"] = "Website packages from R6 500 once-off, or a managed 24-month website subscription from R699 a month. Care plans from R349 a month. Prices in ZAR from M-Tech Business Solutions.";
     ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/pricing";
-    var icons = new[] { "monitor", "rocket", "layers" };
 }
-<section class="page-hero page-hero--center">
+<section class="page-hero page-hero--center pricing-hero">
     <div class="container page-hero-inner">
         <div>
-            <p class="eyebrow">Our pricing</p>
-            <h1>Transparent, flexible <span class="hl">and competitive</span></h1>
-            <p class="lead">Starting prices for typical projects. Every client gets a written quote once we understand exactly what's needed.</p>
+            <p class="eyebrow">Pricing &amp; packages</p>
+            <h1>Pay once, or spread it <span class="hl">over 24 months</span></h1>
+            <p class="lead">Buy your website outright, choose a managed monthly subscription that becomes yours at the end of the term, or keep the website you have and let us look after it.</p>
+            <div class="hero-actions" style="justify-content:center">
+                <a href="/files/M-Tech-Pricing-Brochure.pdf" class="btn btn--outline" download>@Html.Icon("file") Download the pricing brochure</a>
+                <a href="/terms" class="btn btn--ghost-link">Terms and conditions @Html.Icon("arrow")</a>
+            </div>
         </div>
     </div>
 </section>
 
-<section class="section section--tight" style="padding-top:20px">
+<section class="section section--tight pricing-switch-wrap">
     <div class="container">
-        <div class="price-grid">
-            @for (var i = 0; i < Content.Packages.Length; i++)
-            {
-                var p = Content.Packages[i];
-                <div class="price-card @(p.Popular ? "price-card--popular" : "")">
-                    @if (p.Popular) { <span class="price-ribbon">Most popular</span> }
-                    <span class="price-icon">@Html.Icon(icons[i])</span>
-                    <h3>@p.Name</h3>
-                    <p class="price-for">@p.For</p>
-                    <div class="price"><small>From</small><b>@Content.Rand(p.Price)</b></div>
-                    <ul class="ticks">@foreach (var f in p.Features) { <li>@Html.Icon("check") <span>@f</span></li> }</ul>
-                    <a href="/contact?service=@Uri.EscapeDataString(p.Name)" class="btn @(p.Popular ? "btn--primary" : "btn--outline") btn--block">Get started @Html.Icon("arrow")</a>
-                </div>
-            }
+        <div class="model-tabs" role="tablist" aria-label="How you can work with us">
+            <button role="tab" id="tab-once" aria-controls="once-off" aria-selected="true" class="model-tab is-on" data-tab="once-off">
+                <span class="model-tab-ic">@Html.Icon("receipt")</span>
+                <span><b>Once-off website</b><small>Pay in milestones, own it at handover</small></span>
+            </button>
+            <button role="tab" id="tab-monthly" aria-controls="monthly" aria-selected="false" class="model-tab" data-tab="monthly">
+                <span class="model-tab-ic">@Html.Icon("calendar")</span>
+                <span><b>Monthly subscription</b><small>24 months, lease-to-own, fully managed</small></span>
+                <em class="model-new">New</em>
+            </button>
+            <button role="tab" id="tab-care" aria-controls="care" aria-selected="false" class="model-tab" data-tab="care">
+                <span class="model-tab-ic">@Html.Icon("shield")</span>
+                <span><b>Website care</b><small>For a website you already own</small></span>
+            </button>
         </div>
-        <p class="muted" style="text-align:center;margin-top:26px;font-size:.92rem">Starting prices exclude third-party costs such as domains, paid plugins and payment gateway fees.</p>
+
+        @* ---------- Once-off ---------- *@
+        <div class="model-panel is-on" id="once-off" role="tabpanel" aria-labelledby="tab-once">
+            <div class="panel-intro">
+                <p>Pay for the build in three milestones. After full payment you receive the agreed website files, access and documentation. Hosting, domain and third-party services are arranged separately.</p>
+            </div>
+            <div class="price-grid price-grid--4">
+                @foreach (var p in Content.Packages)
+                {
+                    <article class="price-card @(p.Popular ? "price-card--popular" : "")">
+                        @if (p.Popular) { <span class="price-ribbon">Most popular</span> }
+                        <span class="price-icon">@Html.Icon(p.Icon)</span>
+                        <h3>@p.Name</h3>
+                        <p class="price-for">@p.For</p>
+                        <div class="price"><small>@(p.From ? "From" : "Starting at") &middot; once-off</small><b>@Content.Rand(p.Price)</b></div>
+                        <ul class="ticks">@foreach (var f in p.Features) { <li>@Html.Icon("check") <span>@f</span></li> }</ul>
+                        <p class="best-for"><b>Best for:</b> @p.BestFor</p>
+                        <a href="/contact?service=@Uri.EscapeDataString(p.Name)" class="btn @(p.Popular ? "btn--primary" : "btn--outline") btn--block">Get a quote @Html.Icon("arrow")</a>
+                    </article>
+                }
+            </div>
+            <div class="milestones">
+                <div class="milestones-head"><b>How once-off payments work</b><span>Work starts once the deposit and your project information are received.</span></div>
+                <div class="milestone-bar">
+                    <div style="flex:50"><b>50%</b><span>Deposit to book and start work</span></div>
+                    <div style="flex:30"><b>30%</b><span>At the agreed development milestone</span></div>
+                    <div style="flex:20"><b>20%</b><span>Before final handover</span></div>
+                </div>
+            </div>
+        </div>
+
+        @* ---------- Monthly subscription ---------- *@
+        <div class="model-panel" id="monthly" role="tabpanel" aria-labelledby="tab-monthly" hidden>
+            <div class="panel-intro">
+                <p>A once-off onboarding fee, then a fixed monthly amount for 24 months. We build your website and look after hosting, backups, security and support during the term. <strong>When all 24 months are paid, the website deliverables made for you become yours.</strong></p>
+            </div>
+            <div class="price-grid price-grid--4">
+                @foreach (var p in Content.Plans)
+                {
+                    <article class="price-card @(p.Popular ? "price-card--popular" : "")">
+                        @if (p.Popular) { <span class="price-ribbon">Most popular</span> }
+                        <span class="price-icon">@Html.Icon(p.Icon)</span>
+                        <h3>@p.Name</h3>
+                        <p class="price-for">@p.For</p>
+                        <div class="price"><small>@(p.From ? "From" : "Per month") &middot; 24 months</small><b>@Content.Rand(p.Monthly)<i>/mo</i></b></div>
+                        <dl class="plan-facts">
+                            <div><dt>Onboarding</dt><dd>@(p.Onboarding is int o ? Content.Rand(o) : "Custom")</dd></div>
+                            <div><dt>Total over 24 months</dt><dd>@(p.Total is int t ? Content.Rand(t) : "Custom")</dd></div>
+                        </dl>
+                        <ul class="ticks">@foreach (var f in p.Features) { <li>@Html.Icon("check") <span>@f</span></li> }</ul>
+                        <a href="/contact?service=@Uri.EscapeDataString(p.Name)" class="btn @(p.Popular ? "btn--primary" : "btn--outline") btn--block">@(p.From ? "Book a discovery call" : "Start with " + p.Name.Replace("M-Tech ", "")) @Html.Icon("arrow")</a>
+                    </article>
+                }
+            </div>
+            <div class="table-wrap">
+                <table class="compare compare--sum">
+                    <caption>Subscription pricing summary</caption>
+                    <thead><tr><th>Package</th><th>Monthly</th><th>Onboarding</th><th>24 monthly payments</th><th>Total commitment</th></tr></thead>
+                    <tbody>
+                        @foreach (var p in Content.Plans)
+                        {
+                            <tr class="@(p.Popular ? "is-pop" : "")"><td>@p.Name.Replace("M-Tech ", "")</td><td>@Content.Price(p.Monthly, p.From)</td><td>@(p.Onboarding is int o ? Content.Rand(o) : "Custom")</td><td>@(p.TermFees is int f ? Content.Rand(f) : "Custom")</td><td><b>@(p.Total is int t ? Content.Rand(t) : "Custom")</b></td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="fine">Total commitment = onboarding fee plus 24 monthly payments. Enterprise scope, onboarding, term and total are confirmed in a tailored proposal; its starting price is not an unlimited-development commitment. M-Tech reusable components, pre-existing intellectual property and third-party licensed assets stay under their own ownership and licence terms.</p>
+        </div>
+
+        @* ---------- Care ---------- *@
+        <div class="model-panel" id="care" role="tabpanel" aria-labelledby="tab-care" hidden>
+            <div class="panel-intro">
+                <p>For clients who bought a once-off website, or who already own one. Existing websites may be accepted after an initial technical review. These plans are separate from the 24-month subscriptions.</p>
+            </div>
+            <div class="care-grid">
+                @foreach (var c in Content.CarePlans)
+                {
+                    <article class="care-card">
+                        <h3>@c.Name</h3>
+                        <p class="price-for">@c.Summary</p>
+                        <div class="price"><small>@(c.From ? "From" : "Per month")</small><b>@Content.Rand(c.Monthly)<i>/mo</i></b></div>
+                        <ul class="ticks">@foreach (var f in c.Features) { <li>@Html.Icon("check") <span>@f</span></li> }</ul>
+                        <a href="/contact?service=@Uri.EscapeDataString(c.Name)" class="btn btn--outline btn--block">Choose @c.Name @Html.Icon("arrow")</a>
+                    </article>
+                }
+            </div>
+            <p class="fine"><b>Care-plan boundaries:</b> monthly change allowances are capped and do not accumulate or roll over. New features, redesigns, extra pages, integrations, substantial content creation and development work are quoted separately. Support hours and response times are confirmed in your support agreement.</p>
+        </div>
+
+        <p class="tc-note">@Html.Icon("info") <span>All prices are indicative starting prices in South African rand (ZAR). A written proposal confirms your final scope, timeline and price. VAT, where applicable, is shown on the formal quotation. <a href="/terms">Terms and conditions apply.</a></span></p>
     </div>
 </section>
 
 <section class="section section--alt">
     <div class="container">
-        <div class="section-head"><p class="eyebrow">Systems, data and automation</p><h2>Beyond websites</h2><p>Typical starting prices for our other services.</p></div>
-        <div class="extras">
-            @foreach (var e in Content.Extras)
+        <div class="section-head"><p class="eyebrow">Add-ons</p><h2>Optional extras</h2><p>Indicative once-off ranges, confirmed after we understand your requirements.</p></div>
+        <div class="addon-grid">
+            @foreach (var a in Content.AddOns)
             {
-                <div class="extra"><span class="price-icon">@Html.Icon(e.Icon)</span><h3>@e.Name</h3><small class="muted">From</small><b>@Content.Rand(e.Price)</b><p>@e.Summary</p></div>
+                <div class="addon"><span>@a.Name</span><b>@(a.Max is int mx ? Content.Rand(a.Min) + " – " + Content.Rand(mx) : "From " + Content.Rand(a.Min) + a.Unit)</b></div>
             }
+            <div class="addon addon--dark"><span>Custom business system</span><b>Individually scoped</b></div>
         </div>
+        <p class="fine" style="text-align:center">Third-party subscription, messaging, payment transaction and AI usage fees are disclosed separately and normally paid by the client. Hosting-only depends on the provider, storage, traffic, email and backups required.</p>
     </div>
 </section>
 
 <section class="section">
     <div class="container">
-        <div class="section-head"><p class="eyebrow">Compare packages</p><h2>What's included</h2></div>
-        <div class="table-wrap">
-            <table class="compare">
-                <thead><tr><th>Feature</th><th>Starter</th><th class="pop">Professional</th><th>E-commerce</th></tr></thead>
-                <tbody>
-                    @foreach (var row in new (string F, bool A, bool B, bool C)[] {
-                        ("Mobile-friendly design", true, true, true), ("Contact form to WhatsApp or email", true, true, true), ("Search engine set-up", true, true, true),
-                        ("Blog or news section", false, true, true), ("Project or product gallery", false, true, true), ("Analytics", false, true, true),
-                        ("Online store and cart", false, false, true), ("Customer accounts", false, false, true), ("Order management", false, false, true) })
-                    {
-                        <tr><td>@row.F</td>
-                            @foreach (var on in new[] { row.A, row.B, row.C }) { <td>@if (on) { @Html.Icon("check") } else { <span class="no">&ndash;</span> }</td> }
-                        </tr>
-                    }
-                    <tr><td>Pages</td><td>Up to 5</td><td>Up to 12</td><td>Custom</td></tr>
-                    <tr><td>Support after launch</td><td>1 month</td><td>3 months</td><td>Priority</td></tr>
-                </tbody>
-            </table>
+        <div class="section-head"><p class="eyebrow">Business systems</p><h2>Backend work is scoped and quoted separately</h2><p>Website packages include only the forms, sections and integrations listed in their scope. These capabilities need discovery and a technical assessment first.</p></div>
+        <div class="backend-grid">
+            @foreach (var b in Content.BackendWork)
+            {
+                <div class="backend-item"><span class="mega-ic">@Html.Icon(b.Icon)</span><div><b>@b.Name</b><p>@b.Detail</p></div></div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section section--dark">
+    <div class="container split split--top">
+        <div>
+            <p class="eyebrow">Ownership explained</p>
+            <h2>Who owns what, and when</h2>
+            <div class="own-list">
+                <div><span>@Html.Icon("receipt")</span><p><b>Once-off:</b> agreed website deliverables and source files are handed over after full payment. Credentials are transferred securely.</p></div>
+                <div><span>@Html.Icon("calendar")</span><p><b>24-month subscription:</b> ownership is handed over after the full term and all payments are completed.</p></div>
+                <div><span>@Html.Icon("shield")</span><p><b>Care only:</b> you keep ownership of your website; we provide the care you contract.</p></div>
+                <div><span>@Html.Icon("layers")</span><p><b>Always:</b> third-party products and licences follow their own terms, and our reusable tools and frameworks stay ours unless agreed in writing.</p></div>
+            </div>
+        </div>
+        <div>
+            <p class="eyebrow">Not included unless quoted</p>
+            <h2>Third-party costs</h2>
+            <div class="excl-list">
+                @foreach (var e in Content.Exclusions)
+                {
+                    <details><summary>@e.Item</summary><p>@e.Treatment</p></details>
+                }
+            </div>
         </div>
     </div>
 </section>
@@ -77,6 +184,7 @@
         <div class="faq">
             @foreach (var f in Content.PricingFaq) { <details><summary>@f.Q</summary><p>@f.A</p></details> }
         </div>
+        <p class="tc-note" style="margin-top:28px">@Html.Icon("info") <span>All terms and conditions apply. Read our full <a href="/terms">Terms, Policies and Agreements</a> and <a href="/privacy">Privacy Policy</a>.</span></p>
     </div>
 </section>
 
@@ -84,8 +192,8 @@
     <div class="container">
         <div class="cta-band">
             @Html.Photo("growth-analytics", "", null, "100vw")
-            <div><h2>Ready for a proper quote?</h2><p>Share a few details and we'll send a written quote.</p></div>
-            <a href="/contact" class="btn btn--white btn--lg">Request a quote @Html.Icon("arrow")</a>
+            <div><h2>Ready for a written proposal?</h2><p>Tell us what you need and we'll confirm scope, timeline and price, with no obligation.</p></div>
+            <a href="/contact" class="btn btn--white btn--lg">Request a proposal @Html.Icon("arrow")</a>
         </div>
     </div>
 </section>

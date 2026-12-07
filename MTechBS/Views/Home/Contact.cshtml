@@ -7,7 +7,7 @@
     var sent = TempData["EnquirySent"] as string;
     var preset = Context.Request.Query["service"].ToString();
     if (string.IsNullOrEmpty(Model.Service) && !string.IsNullOrEmpty(preset)) { Model.Service = preset; }
-    var options = Content.Services.Select(s => s.Name).Concat(Content.Packages.Select(p => p.Name)).Append("Something else").Distinct().ToList();
+    var options = Content.Services.Select(s => s.Name).Concat(Content.Packages.Select(p => p.Name).Concat(Content.Plans.Select(p => p.Name)).Concat(Content.CarePlans.Select(p => p.Name))).Append("Something else").Distinct().ToList();
     if (!string.IsNullOrEmpty(Model.Service) && !options.Contains(Model.Service)) { options.Insert(0, Model.Service); }
 }
 <section class="page-hero">

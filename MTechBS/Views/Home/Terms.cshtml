@@ -1,45 +1,231 @@
 @{
-    ViewData["Title"] = "Terms of Service";
+    ViewData["Title"] = "Terms, Policies and Agreements";
+    ViewData["MetaDescription"] = "M-Tech Business Solutions terms and conditions: once-off projects, 24-month managed subscriptions, website care plans, payments, cancellation, ownership, hosting, support and privacy.";
     ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/terms";
+    var S = SiteOptions.Value;
+    var toc = new (string Id, string Title)[] {
+        ("about", "About these terms"), ("quotes", "Quotations, proposals and prices"), ("once-off", "Once-off development projects"),
+        ("subscription", "24-month managed subscriptions"), ("care", "Website care plans"), ("payments", "Payments and late payment"),
+        ("cancellation", "Cancellation, refunds and termination"), ("ownership", "Ownership and intellectual property"),
+        ("hosting", "Hosting, domains and third parties"), ("client", "Your responsibilities and content"), ("support", "Support and changes"),
+        ("warranty", "Defects and warranties"), ("liability", "Limitation of liability"), ("privacy", "Privacy, data and confidentiality"),
+        ("use", "Acceptable use"), ("website", "Using this website"), ("disputes", "Disputes and governing law"), ("changes", "Changes and contact")
+    };
+    var n = 0;
 }
-
-<section class="page-hero page-hero--center">
-    <div class="container page-hero-inner"><div><p class="eyebrow">Legal</p><h1>Terms of Service</h1></div></div>
+<section class="page-hero page-hero--center legal-hero">
+    <div class="container page-hero-inner">
+        <div>
+            <p class="eyebrow">Legal</p>
+            <h1>Terms, Policies <span class="hl">and Agreements</span></h1>
+            <p class="lead">The rules that apply to every M-Tech quotation, project, subscription and care plan, written in plain language.</p>
+            <p class="legal-meta">Effective 7 December 2026 &middot; Version 1.0</p>
+        </div>
+    </div>
 </section>
+
 <section class="section section--tight">
-    <div class="container prose">
-        <p style="color:var(--muted)">Last updated: November 2026</p>
+    <div class="container legal-layout">
+        <aside class="legal-toc" aria-label="Contents">
+            <p class="mega-label">Contents</p>
+            <ol>@foreach (var t in toc) { <li><a href="#@t.Id">@t.Title</a></li> }</ol>
+            <a class="btn btn--outline btn--block legal-pdf" href="/files/M-Tech-Terms-and-Policies.pdf" download>@Html.Icon("file") Download PDF</a>
+        </aside>
 
-        <h2>1. Services</h2>
-        <p>@SiteOptions.Value.LegalName ("M-Tech") provides technology consulting, web development, business systems development and related services. The specific services, deliverables, timeline and price for each engagement are set out in a written proposal accepted by the client before work begins.</p>
+        <article class="legal-body">
+            <div class="legal-summary">
+                <b>In short</b>
+                <ul>
+                    <li>Your signed proposal or agreement sets the final scope and price. These terms apply alongside it.</li>
+                    <li>Once-off websites are paid 50% / 30% / 20% and become yours after full payment.</li>
+                    <li>Managed subscriptions run for 24 months; the website deliverables made for you become yours when all payments are made.</li>
+                    <li>Hosting, domains, licences and other third-party costs are separate unless your agreement includes them.</li>
+                    <li>Nothing here takes away rights you have under the Consumer Protection Act or POPIA.</li>
+                </ul>
+            </div>
 
-        <h2>2. Quotes and proposals</h2>
-        <p>All prices quoted are fixed for the scope described in the proposal. Changes to scope requested by the client after acceptance may require a revised quote. We will advise you of any cost or timeline impact before proceeding with scope changes.</p>
+            <section id="about">
+                <h2>@(++n). About these terms</h2>
+                <p>These terms apply to all services provided by @S.LegalName@(string.IsNullOrWhiteSpace(S.RegistrationNumber) ? "" : $" (registration number {S.RegistrationNumber})") ("M-Tech", "we", "us"), based in @S.Area, to you, the client ("you").</p>
+                <p>They form part of every quotation, proposal, statement of work, subscription agreement and support agreement we issue (together, "your agreement"). If your agreement says something different from these terms, your agreement applies to that point.</p>
+                <p>You accept these terms when you sign or accept a proposal in writing (including by email), pay a deposit or onboarding fee, or ask us to start work.</p>
+                <p>If you are a consumer, or a business protected by the Consumer Protection Act 68 of 2008 ("CPA"), nothing in these terms limits rights the CPA gives you. Where a term conflicts with the CPA, the CPA applies.</p>
+            </section>
 
-        <h2>3. Payment terms</h2>
-        <p>Projects are invoiced in two stages: 50% on acceptance of the proposal (to book the project slot) and 50% on delivery. Payment is due within 7 days of invoice. Work does not commence until the deposit invoice is settled.</p>
+            <section id="quotes">
+                <h2>@(++n). Quotations, proposals and prices</h2>
+                <ul>
+                    <li>Prices on our website and brochure are indicative starting prices in South African rand (ZAR). They are not a final quotation.</li>
+                    <li>A written proposal or statement of work confirms the final scope, page count, functionality, revisions, milestones, delivery timeline, acceptance process and price.</li>
+                    <li>Quotations are valid for 30 days from the date issued unless the quotation states otherwise.</li>
+                    <li>VAT, where applicable, is shown on the formal quotation and invoice. We only charge VAT if we are registered to do so.</li>
+                    <li>Website packages include only the pages, forms, sections and integrations listed in their scope. Backend systems, customer portals, booking engines, payment workflows, automation and AI integrations are assessed and quoted separately.</li>
+                </ul>
+            </section>
 
-        <h2>4. Intellectual property</h2>
-        <p>Upon receipt of full payment, ownership of custom code and content created specifically for your project transfers to you. We retain the right to use general techniques, frameworks and tools developed during the project in future work.</p>
-        <p>Third-party components (open-source libraries, fonts, icons) remain subject to their own licences, details of which we will provide on request.</p>
+            <section id="once-off">
+                <h2>@(++n). Once-off development projects</h2>
+                <p><b>Payment milestones.</b> 50% deposit to book and start work; 30% at the agreed development milestone (normally design approval or agreed progress); 20% after testing and before final handover or launch.</p>
+                <p><b>Start date.</b> Work starts once the deposit and the project information we ask for are received. Delivery dates in your proposal are estimates that depend on you supplying content, feedback and approvals on time.</p>
+                <p><b>Revisions and acceptance.</b> Your proposal states the number of revision rounds included. When we tell you a milestone is ready, please review it within 5 business days. If we hear nothing within 10 business days, the milestone is treated as accepted.</p>
+                <p><b>Handover.</b> After full payment we hand over the agreed website deliverables: source files or code, a database export where applicable, admin access, deployment notes, and domain and DNS guidance. Credentials are transferred securely.</p>
+                <p><b>What is not included.</b> Hosting, domain registration and renewals, business email, paid plugins or licences, and third-party API usage are separate unless your proposal includes them. Ongoing maintenance is not included unless you choose a care plan.</p>
+            </section>
 
-        <h2>5. Client responsibilities</h2>
-        <p>You agree to: provide timely feedback at review stages (within 5 business days); supply any required content, branding assets or access credentials; ensure that any content or data you supply does not infringe third-party rights.</p>
+            <section id="subscription">
+                <h2>@(++n). 24-month managed subscriptions (lease-to-own)</h2>
+                <p><b>How it works.</b> You pay a once-off onboarding fee and then a fixed monthly fee for 24 months. We build the website in the agreed package and manage it during the term.</p>
+                <p><b>Onboarding fee.</b> Payable before discovery, design and development start. It covers onboarding and initial implementation work as described in your agreement.</p>
+                <p><b>Term and billing.</b> The 24-month term and monthly billing start on the service activation date stated in your agreement, normally the date your website goes live. Monthly fees are billed in advance on the agreed date, preferably by debit order or another recurring payment method.</p>
+                <p><b>Current packages.</b></p>
+                <div class="table-wrap">
+                    <table class="compare compare--legal">
+                        <thead><tr><th>Package</th><th>Monthly</th><th>Onboarding</th><th>Total over 24 months</th></tr></thead>
+                        <tbody>
+                            @foreach (var p in Content.Plans)
+                            {
+                                <tr><td>@p.Name</td><td>@Content.Price(p.Monthly, p.From)</td><td>@(p.Onboarding is int o ? Content.Rand(o) : "Custom")</td><td>@(p.Total is int t ? Content.Rand(t) : "Custom")</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p><b>What is included.</b> The pages, features, hosting arrangement, backups, security monitoring, support level and monthly change allowance described for your package and in your agreement. Hosting is limited to the storage, traffic and services stated in the agreement; it is not unlimited.</p>
+                <p><b>Change allowance.</b> Each package includes a capped number of minutes or hours of minor content changes per month. Unused time does not roll over.</p>
+                <p><b>Ownership at the end of the term.</b> When all 24 monthly payments and other amounts due are paid and the agreement is met, the website deliverables made specifically for you transfer to you, with the handover described in section @(Array.FindIndex(toc, t => t.Id == "ownership") + 1). Until then, M-Tech owns and manages the website and licenses it to you for use.</p>
+                <p><b>After the term.</b> Hosting and support do not continue automatically after ownership transfer. You can move the website to your own host, or sign up for a care plan or hosting service under a new agreement. We will remind you in writing between 40 and 80 business days before the term ends, as the CPA requires for fixed-term agreements, and explain your options.</p>
+                <p><b>Enterprise.</b> Enterprise scope, onboarding, term and total commitment are set in a tailored proposal. Its starting price is not a commitment to unlimited development.</p>
+            </section>
 
-        <h2>6. Warranties and liability</h2>
-        <p>We warrant that work will be delivered as described in the proposal and will function as specified at the time of delivery. We do not warrant uninterrupted operation of third-party platforms (Google, GitHub, etc.) that the delivered system relies on.</p>
-        <p>Our liability is limited to the amount paid for the specific project giving rise to the claim. We are not liable for indirect or consequential losses.</p>
+            <section id="care">
+                <h2>@(++n). Website care plans</h2>
+                <ul>
+                    <li>Care plans are for websites you own: ones we built for you once-off, or existing websites we accept after an initial technical review. They are separate from the 24-month subscriptions.</li>
+                    <li>Plans: @string.Join("; ", Content.CarePlans.Select(c => $"{c.Name} {Content.Price(c.Monthly, c.From)} per month")). Inclusions are listed on our pricing page and in your support agreement.</li>
+                    <li>Care plans run month to month and are billed in advance. Either party may cancel with one calendar month's written notice.</li>
+                    <li>You pay your hosting provider, domain registrar and other vendors directly unless we agree otherwise. We need suitable access to the website, hosting and related services before support starts.</li>
+                    <li>We support only the agreed website or system and its documented technology. Monthly allowances do not roll over.</li>
+                    <li>New features, redesigns, extra pages, integrations, major repairs, malware recovery and urgent work outside scope are quoted separately.</li>
+                </ul>
+            </section>
 
-        <h2>7. Support and maintenance</h2>
-        <p>All projects include 30 days of complimentary support after delivery. Beyond this period, support is available on a monthly retainer or ad hoc basis as described on our pricing page.</p>
+            <section id="payments">
+                <h2>@(++n). Payments and late payment</h2>
+                <ul>
+                    <li>Invoices are payable by the due date shown on the invoice, which is 7 days from the invoice date unless stated otherwise. Recurring fees are payable in advance.</li>
+                    <li>Payment is by EFT, debit order or another method we agree. Please use your invoice number as the payment reference. Bank charges on your side are for your account.</li>
+                    <li>If a payment is late, we will send a reminder. You then have a 7-day grace period. If the amount is still unpaid, we will give you at least 7 days' written notice before suspending any service.</li>
+                    <li>During suspension we may pause work, support and changes, and for subscriptions we may take the website offline. We will not delete your data or content as a way of collecting a debt.</li>
+                    <li>We restore services within 2 business days of receiving the overdue amount.</li>
+                    <li>For once-off projects, we may pause work while a milestone payment is overdue, and delivery dates move by the length of the pause.</li>
+                </ul>
+            </section>
 
-        <h2>8. Confidentiality</h2>
-        <p>Both parties agree to treat the other's confidential business information as confidential and not to disclose it to third parties without consent.</p>
+            <section id="cancellation">
+                <h2>@(++n). Cancellation, refunds and termination</h2>
+                <p><b>Cooling-off.</b> Where the law gives you a cooling-off right (for example after direct marketing under the CPA, or for certain online transactions under the Electronic Communications and Transactions Act), you may use it as the law allows.</p>
+                <p><b>Once-off projects.</b> You may cancel in writing at any time. You pay for work completed and costs committed up to the cancellation date. The deposit is not refundable to the extent that it covers work already done or costs already incurred; any balance is refunded within 14 days. Work completed and paid for is handed over.</p>
+                <p><b>Subscriptions, if the CPA applies to you.</b> You may cancel the fixed-term agreement at any time by giving 20 business days' written notice. We may charge a reasonable cancellation penalty, calculated as the CPA and its regulations allow, taking into account the development work delivered and not yet paid for, the time left in the term, and costs we cannot recover.</p>
+                <p><b>Subscriptions, other clients.</b> You may cancel in writing at any time. The early-settlement amount is calculated as set out in your agreement and is reasonable: it covers the unrecovered value of the development delivered and costs committed. It is not simply all remaining monthly payments.</p>
+                <p><b>Ownership on early cancellation.</b> Ownership does not transfer on early cancellation unless we agree in writing that the settlement includes a buy-out of the website.</p>
+                <p><b>Onboarding fee.</b> The onboarding fee covers work done at the start and is not refundable once discovery has started, except where the law requires a refund.</p>
+                <p><b>Our right to end an agreement.</b> We may end an agreement on written notice if you seriously breach it and do not fix the breach within 14 days of our written notice, or if you use our services unlawfully.</p>
+                <p><b>Your data when an agreement ends.</b> We provide an export of your website content and data in a standard format on request, and keep it for 30 days after the agreement ends before deleting it securely, unless the law requires us to keep it longer.</p>
+            </section>
 
-        <h2>9. Governing law</h2>
-        <p>These terms are governed by the laws of the Republic of South Africa. Any disputes will be resolved in the courts of Johannesburg.</p>
+            <section id="ownership">
+                <h2>@(++n). Ownership and intellectual property</h2>
+                <ul>
+                    <li><b>Once-off:</b> the website deliverables made specifically for you transfer to you after full payment.</li>
+                    <li><b>Subscription:</b> they transfer after the full 24-month term and all payments and obligations are complete.</li>
+                    <li><b>Care plans:</b> you keep ownership of your website.</li>
+                    <li>Our reusable components, frameworks, tools, templates and pre-existing intellectual property stay ours. Where they form part of your website, you receive a permanent, non-exclusive licence to use them for that website.</li>
+                    <li>Third-party software, themes, plugins, fonts, stock images and APIs stay under their own licence terms, and some may not be transferable.</li>
+                    <li>Content you supply (text, images, logos and data) stays yours. You give us permission to use it to deliver the services.</li>
+                    <li>Unless you ask us not to, we may show your completed website in our portfolio, without confidential information.</li>
+                </ul>
+            </section>
 
-        <h2>10. Contact</h2>
-        <p>Questions about these terms: <a href="mailto:@SiteOptions.Value.Email">@SiteOptions.Value.Email</a></p>
+            <section id="hosting">
+                <h2>@(++n). Hosting, domains and third-party services</h2>
+                <ul>
+                    <li>Domains should be registered in your name. Where we register one for you, we do so on your behalf, and you remain responsible for renewals unless your agreement says otherwise.</li>
+                    <li>Managed subscriptions include only the hosting arrangement expressly described in your agreement. Once-off projects do not include hosting.</li>
+                    <li>Third-party services, such as hosting providers, payment gateways, email, maps, messaging and AI services, are governed by their own terms and fees. We are not responsible for their outages, price changes or policy changes.</li>
+                    <li>We take reasonable steps to keep managed websites available and backed up, but we do not guarantee uninterrupted availability.</li>
+                </ul>
+            </section>
+
+            <section id="client">
+                <h2>@(++n). Your responsibilities and content</h2>
+                <ul>
+                    <li>Supply accurate business information, approved content, images, brand assets and feedback within agreed timeframes, unless content services are included.</li>
+                    <li>Make sure you have the rights to all content you give us, and that it is lawful and does not infringe anyone else's rights.</li>
+                    <li>Review and approve content before it is published. You are responsible for the accuracy of your published information, prices and legal notices.</li>
+                    <li>Keep login details safe and tell us promptly about any suspected unauthorised access.</li>
+                    <li>Delays in supplying content, feedback or approvals may move delivery dates. If a project is on hold for more than 60 days because we are waiting for you, we may invoice for work completed and reschedule.</li>
+                </ul>
+            </section>
+
+            <section id="support">
+                <h2>@(++n). Support and changes</h2>
+                <ul>
+                    <li>Support is provided during business hours (@S.Hours, excluding South African public holidays) by email or the channel in your agreement. Response targets are set in your support agreement.</li>
+                    <li>"Minor changes" means small updates to existing content: text, images, prices or contact details. New pages, features, redesigns, integrations and substantial content creation are not minor changes.</li>
+                    <li>Out-of-scope requests are quoted in writing, and the work only goes ahead once you approve the cost and its effect on the timeline.</li>
+                </ul>
+            </section>
+
+            <section id="warranty">
+                <h2>@(++n). Defects and warranties</h2>
+                <ul>
+                    <li>We deliver the services with reasonable care and skill and in line with your agreement.</li>
+                    <li>If you find a defect in our work, meaning it does not work as agreed, within 30 days of launch or handover, we fix it at no charge.</li>
+                    <li>This does not cover problems caused by changes made by you or someone else, third-party services, hosting you control, or new browsers and devices released after launch.</li>
+                    <li>We do not promise specific search-engine rankings, traffic or sales results.</li>
+                    <li>This does not limit any warranty the CPA gives you.</li>
+                </ul>
+            </section>
+
+            <section id="liability">
+                <h2>@(++n). Limitation of liability</h2>
+                <p>To the extent the law allows, our total liability for any claim relating to a project or agreement is limited to the fees you paid us for that project, or for subscriptions and care plans, the fees paid in the 12 months before the claim arose. We are not liable for indirect or consequential loss, such as lost profits, revenue or data, or for losses caused by third-party services, events outside our reasonable control, or your instructions or content. This does not limit liability for gross negligence or fraud, or anything that cannot legally be limited, including under the CPA.</p>
+            </section>
+
+            <section id="privacy">
+                <h2>@(++n). Privacy, data and confidentiality</h2>
+                <ul>
+                    <li>We process personal information in line with the Protection of Personal Information Act 4 of 2013 (POPIA) and our <a href="/privacy">Privacy Policy</a>.</li>
+                    <li>When we host or manage a website or system that holds your customers' information, you are the responsible party and we act as your operator. We process that information only on your instructions and to deliver the services, keep it secure, and tell you without delay if we suspect a security compromise.</li>
+                    <li>Backups are kept for the period in your agreement. Data exports and secure deletion are handled as set out in section @(Array.FindIndex(toc, t => t.Id == "cancellation") + 1).</li>
+                    <li>Both parties keep each other's confidential information private and use it only for the agreement, except where disclosure is required by law.</li>
+                </ul>
+            </section>
+
+            <section id="use">
+                <h2>@(++n). Acceptable use</h2>
+                <p>You may not use a website or service we host or manage to publish unlawful, defamatory, fraudulent or infringing content, to send spam, to collect personal information unlawfully, or to spread malware. If this happens we may remove the content or suspend the service, and will tell you why.</p>
+            </section>
+
+            <section id="website">
+                <h2>@(++n). Using this website</h2>
+                <ul>
+                    <li>The information on this website, including prices, is general and may change. It is not an offer that becomes binding without a written proposal.</li>
+                    <li>Demonstration screens, such as the Operations Centre demo, use sample data marked as such. They do not show real customer or financial records.</li>
+                    <li>Website content and design belong to M-Tech or its licensors. Please do not copy them without permission.</li>
+                    <li>Links to other websites are for convenience; we are not responsible for their content.</li>
+                </ul>
+            </section>
+
+            <section id="disputes">
+                <h2>@(++n). Disputes and governing law</h2>
+                <p>These terms are governed by the laws of the Republic of South Africa. If a dispute arises, please contact us first so we can try to resolve it within 20 business days. If it is not resolved, either party may refer it to mediation or to a court with jurisdiction. Consumers may also approach the National Consumer Commission or another body the CPA provides for.</p>
+            </section>
+
+            <section id="changes">
+                <h2>@(++n). Changes and contact</h2>
+                <p>We may update these terms from time to time. Changes do not affect a signed agreement during its term unless both parties agree in writing. The version and effective date are shown at the top of this page.</p>
+                <p>Questions about these terms: <a href="mailto:@S.Email">@S.Email</a>@if (S.HasPhone) { <text> or <a href="tel:@S.Phone">@S.PhoneDisplay</a></text> }.</p>
+            </section>
+        </article>
     </div>
 </section>
