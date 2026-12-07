@@ -254,3 +254,51 @@ body.modal-open{overflow:hidden}
 .card--empty .card-header{margin:0}
 .card--empty .card-header .text-muted{margin-left:auto;margin-right:10px;font-size:.86rem}
 @media (max-width:560px){.kpi-grid{grid-template-columns:1fr 1fr;gap:10px}.kpi-grid .kpi{min-height:0;padding:14px}.kpi-grid .kpi-icon{width:34px;height:34px;margin-bottom:8px}.kpi-grid .kpi-value{font-size:1.4rem}.kpi-grid .kpi-sub{display:none}.kpi-grid .kpi-label{font-size:.8rem}}
+
+/* ===== Dark mode for the Operations Centre =====
+   site.css colours every link cyan in dark mode; app cards and menus that are links keep their own colours. */
+:root[data-theme="dark"]{color-scheme:dark}
+:root[data-theme="dark"] .sidebar-nav a{color:var(--side-text)}
+:root[data-theme="dark"] .sidebar-nav a:hover,:root[data-theme="dark"] .sidebar-nav a.is-active{color:#fff}
+:root[data-theme="dark"] .sidebar-footer a{color:#cbd5e1}
+:root[data-theme="dark"] .kpi-grid .kpi,:root[data-theme="dark"] .kpi-grid .kpi:hover{color:#fff}
+:root[data-theme="dark"] .attn a,:root[data-theme="dark"] .sys-card,:root[data-theme="dark"] .board-card,:root[data-theme="dark"] .mytasks a,
+:root[data-theme="dark"] .milestones a,:root[data-theme="dark"] .search-results a,:root[data-theme="dark"] .user-chip,:root[data-theme="dark"] .back{color:var(--text)}
+:root[data-theme="dark"] .attn a:hover,:root[data-theme="dark"] .sys-card:hover,:root[data-theme="dark"] .board-card:hover,:root[data-theme="dark"] .mytasks a:hover{color:#fff}
+:root[data-theme="dark"] .back{color:var(--text-3)}
+:root[data-theme="dark"] .back:hover{color:var(--cyan-400)}
+:root[data-theme="dark"] .ops .card,:root[data-theme="dark"] .modal{background:#0b1730;border-color:rgba(255,255,255,.08)}
+:root[data-theme="dark"] .board-col{background:rgba(255,255,255,.035)}
+:root[data-theme="dark"] .board-card{background:#0f1f3d;border-color:rgba(255,255,255,.08)}
+:root[data-theme="dark"] .sys-card{background:#0f1f3d;border-color:rgba(255,255,255,.08)}
+:root[data-theme="dark"] .data-table th{background:rgba(255,255,255,.04)}
+:root[data-theme="dark"] .data-table tbody tr:hover{background:rgba(255,255,255,.035)}
+:root[data-theme="dark"] .ops .form-control{background:#0a1428;border-color:rgba(255,255,255,.14);color:var(--text)}
+:root[data-theme="dark"] .ops .form-control:focus{border-color:var(--cyan-400);box-shadow:0 0 0 3px rgba(34,211,238,.18)}
+:root[data-theme="dark"] .lines{border-color:rgba(255,255,255,.12)}
+:root[data-theme="dark"] .choice{border-color:rgba(255,255,255,.12)}
+:root[data-theme="dark"] .choice:has(input:checked){background:rgba(37,99,235,.18);border-color:#3b82f6}
+:root[data-theme="dark"] .choice em,:root[data-theme="dark"] .tag{background:rgba(59,130,246,.18);color:#93c5fd}
+:root[data-theme="dark"] .choice em.act,:root[data-theme="dark"] .tag--act{background:rgba(34,211,238,.14);color:#67e8f9}
+:root[data-theme="dark"] .badge--violet{background:rgba(139,92,246,.22);color:#c4b5fd}
+:root[data-theme="dark"] .note-card,:root[data-theme="dark"] .tc-note{background:rgba(37,99,235,.14)}
+:root[data-theme="dark"] .attn-ic{background:rgba(217,119,6,.18)}
+:root[data-theme="dark"] .attn-invoice,:root[data-theme="dark"] .attn-system{background:rgba(220,38,38,.2)}
+:root[data-theme="dark"] .attn-lead{background:rgba(37,99,235,.22)}
+:root[data-theme="dark"] .seg{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)}
+:root[data-theme="dark"] .seg-btn.on{background:#1e3a8a;color:#fff}
+:root[data-theme="dark"] .count-pill{background:rgba(255,255,255,.08);color:#cbd5e1}
+:root[data-theme="dark"] .stage-track span{background:#0f1f3d;border-color:rgba(255,255,255,.15)}
+:root[data-theme="dark"] .stage-track li::before{background:rgba(255,255,255,.12)}
+:root[data-theme="dark"] .prog,:root[data-theme="dark"] .hbar div,:root[data-theme="dark"] .rbar{background:rgba(255,255,255,.08)}
+:root[data-theme="dark"] .mfa-setup,:root[data-theme="dark"] .recovery-list{background:rgba(255,255,255,.05)}
+:root[data-theme="dark"] .search-results{background:#0b1730;border-color:rgba(255,255,255,.1)}
+:root[data-theme="dark"] .search-results a:hover{background:rgba(255,255,255,.05)}
+:root[data-theme="dark"] .toast{background:#1e293b}
+:root[data-theme="dark"] .timeline-list li::before{border-color:#0b1730}
+:root[data-theme="dark"] .data-table tfoot .grand td{border-top-color:rgba(255,255,255,.6)}
+:root[data-theme="dark"] .dot--unknown{background:#64748b}
+:root[data-theme="dark"] .empty .ic{color:var(--cyan-400)}
+:root[data-theme="dark"] .alert--error{background:rgba(220,38,38,.15);color:#fca5a5;border-color:rgba(220,38,38,.35)}
+:root[data-theme="dark"] .auth-note{background:rgba(37,99,235,.14);color:#cbd5e1}
+.auth-form-side{position:relative}.auth-theme{position:absolute;top:18px;right:18px}

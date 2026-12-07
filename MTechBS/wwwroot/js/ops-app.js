@@ -800,7 +800,7 @@
   document.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr[data-href]'); if (tr && e.key === 'Enter') location.hash = tr.getAttribute('data-href'); });
   $('#side-toggle').addEventListener('click', function () { document.body.classList.toggle('side-open'); });
   $('#side-scrim').addEventListener('click', function () { document.body.classList.remove('side-open'); });
-  $('#theme-toggle').addEventListener('click', function () { var d = document.documentElement, n = d.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; d.setAttribute('data-theme', n); try { localStorage.setItem('theme', n); } catch (x) { } });
+  // light/dark switch is handled by js/theme-init.js (shared with the website)
 
   if (!A.token()) { location.href = BASE + '/portal/login/?next=' + encodeURIComponent(location.hash || ''); return; }
   Promise.all([api('me'), api('settings')]).then(function (res) {
