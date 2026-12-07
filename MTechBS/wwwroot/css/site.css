@@ -486,3 +486,13 @@ textarea.form-control{min-height:140px;resize:vertical}
 
 .industry-tile--more .ic{width:30px;height:30px}
 @media (max-width:560px){.page-hero h1{font-size:2.1rem}.section-head-row{margin-bottom:28px}.work-stage{min-height:200px;padding:18px 18px 0}.price-card--popular{transform:none}}
+
+/* Install app */
+[data-install][hidden]{display:none!important}
+.nav-install{display:none}
+@media (max-width:1060px){.header-actions .install-btn{display:none!important}.nav-install:not([hidden]){display:inline-flex}}
+.install-help{border:0;border-top:4px solid var(--blue);border-radius:16px;background:var(--surface);color:var(--text);padding:28px;max-width:380px;width:calc(100vw - 32px);box-shadow:var(--shadow-lg)}
+.install-help::backdrop{background:rgba(6,16,42,.6)}
+.install-help h2{font-size:1.3rem}
+.install-help ol{list-style:decimal;padding-left:20px;color:var(--text-2);margin-bottom:18px}
+.install-help li{margin:6px 0}

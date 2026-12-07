@@ -19,6 +19,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <title>@pageTitle | M-Tech Operations Centre</title>
+    <link rel="apple-touch-icon" href="~/images/brand/icon-180.png" />
+    <link rel="manifest" href="~/site.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="M-Tech" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="icon" href="~/images/brand/icon-32.png" type="image/png" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/portal.css" asp-append-version="true" />
@@ -57,6 +63,7 @@
             @if (path == "/portal/dashboard") { <span class="app-topbar-title">@pageTitle</span> } else { <h1 class="app-topbar-title">@pageTitle</h1> }
             <label class="top-search">@Html.Icon("search")<span class="sr-only">Search</span><input type="search" id="portal-search" placeholder="Search leads, clients, invoices" /></label>
             <div class="app-topbar-actions">
+                <button class="icon-btn" type="button" data-install hidden aria-label="Install the M-Tech app" title="Install the M-Tech app">@Html.Icon("install")</button>
                 <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch between light and dark mode">@Html.Icon("moon", "ic icon-moon")@Html.Icon("sun", "ic icon-sun")</button>
                 <a class="icon-btn bell" href="/portal/tasks" aria-label="Notifications">@Html.Icon("bell")@if (demo) { <span class="dot">3</span> }</a>
                 <span class="user-chip"><span class="avatar" id="portal-avatar">AD</span><span><b id="portal-name">Admin</b><small id="portal-role">Super Admin</small></span></span>
@@ -74,5 +81,7 @@
 
 <script src="~/js/portal.js" asp-append-version="true" defer></script>
 @RenderSection("Scripts", required: false)
+<partial name="~/Views/Shared/_InstallHelp.cshtml" />
+<script src="~/js/pwa.js" asp-append-version="true" defer></script>
 </body>
 </html>

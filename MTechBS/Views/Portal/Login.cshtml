@@ -10,6 +10,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Staff sign in | M-Tech Business Solutions</title>
+    <link rel="apple-touch-icon" href="~/images/brand/icon-180.png" />
+    <link rel="manifest" href="~/site.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="M-Tech" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="icon" href="~/images/brand/icon-32.png" type="image/png" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/portal.css" asp-append-version="true" />
@@ -51,11 +57,14 @@
                 <div class="form-group form-group--inline"><label class="checkbox-label"><input type="checkbox" name="rememberMe" /> Remember me</label><a href="mailto:@SiteOptions.Value.Email?subject=Password%20reset" style="font-size:.88rem">Forgot password?</a></div>
                 <button type="submit" class="btn btn--primary btn--block btn--lg">Sign in @Html.Icon("arrow")</button>
             </form>
+            <button class="btn btn--outline btn--block" type="button" data-install hidden style="margin-top:12px">@Html.Icon("install") Install the M-Tech app</button>
             <div class="auth-footer"><a href="/">Back to website</a><a href="/client/login">Client portal</a></div>
             <p class="text-muted" style="text-align:center;margin-top:28px;font-size:.8rem">Powered by M-Tech</p>
         </div>
     </section>
 </div>
 <script src="~/js/portal.js" asp-append-version="true" defer></script>
+<partial name="~/Views/Shared/_InstallHelp.cshtml" />
+<script src="~/js/pwa.js" asp-append-version="true" defer></script>
 </body>
 </html>

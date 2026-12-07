@@ -1,0 +1,24 @@
+{
+  "name": "M-Tech Business Solutions",
+  "short_name": "M-Tech",
+  "description": "Websites, business systems, dashboards and automation for South African businesses.",
+  "id": "./",
+  "start_url": "./?source=app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#06102a",
+  "theme_color": "#0b1a3a",
+  "lang": "en-ZA",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "images/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "images/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "images/brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Operations Centre", "url": "./portal/login", "icons": [{ "src": "images/brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Request a consultation", "url": "./contact", "icons": [{ "src": "images/brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Client portal", "url": "./client/login", "icons": [{ "src": "images/brand/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

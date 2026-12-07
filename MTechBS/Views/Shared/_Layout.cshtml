@@ -23,6 +23,11 @@
     <meta property="og:title" content="@ViewData["Title"] | @site.Name" />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="@(site.BaseUrl)/images/brand/og-image.jpg" />
+    <link rel="manifest" href="~/site.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="M-Tech" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="icon" href="~/images/brand/icon-32.png" type="image/png" />
     <link rel="apple-touch-icon" href="~/images/brand/icon-180.png" />
     <link rel="preload" href="~/fonts/plus-jakarta-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
@@ -64,8 +69,10 @@
                     <li><a href="/contact" class="@Active("Contact")">Contact</a></li>
                 </ul>
                 <a href="/contact" class="btn btn--primary nav-cta">Request a Consultation</a>
+                <button class="btn btn--outline nav-install" type="button" data-install hidden>@Html.Icon("install") Install the M-Tech app</button>
             </nav>
             <div class="header-actions">
+                <button class="icon-btn install-btn" type="button" data-install hidden aria-label="Install the M-Tech app" title="Install the M-Tech app">@Html.Icon("install")</button>
                 <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch between light and dark mode">
                     @Html.Icon("moon", "ic icon-moon")@Html.Icon("sun", "ic icon-sun")
                 </button>
@@ -139,5 +146,7 @@
 
     <script src="~/js/site.js" asp-append-version="true" defer></script>
     @RenderSection("Scripts", required: false)
+<partial name="~/Views/Shared/_InstallHelp.cshtml" />
+<script src="~/js/pwa.js" asp-append-version="true" defer></script>
 </body>
 </html>
