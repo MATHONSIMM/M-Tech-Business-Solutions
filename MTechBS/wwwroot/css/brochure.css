@@ -156,3 +156,13 @@ h2{font-size:19pt;margin-bottom:2mm}
 .backend{gap:2.4mm}
 .backend div{padding:2.4mm 3.5mm}
 .excl td{padding:1.7mm 3mm;font-size:8.1pt}
+/* what we do */
+.services{display:grid;gap:3.2mm}
+.service{display:grid;grid-template-columns:42mm 1fr;gap:4.5mm;border:.3mm solid var(--line);border-radius:3.5mm;overflow:hidden;background:#fff}
+.service-img{height:100%;min-height:32mm;background:var(--navy)}
+.service-img img{width:100%;height:100%;object-fit:cover;display:block}
+.service-body{padding:3mm 4mm 3mm 0}
+.service-body h3{font-size:11pt}
+.service-short{font:700 7.4pt var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--cyan);margin:.6mm 0 1.2mm}
+.service-body p{font-size:8.2pt;color:var(--ink2)}
+.service-tags{margin-top:1.4mm;font-size:7.6pt !important;color:var(--blue) !important;font-weight:600}

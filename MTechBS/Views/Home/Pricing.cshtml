@@ -1,6 +1,6 @@
 @{
     ViewData["Title"] = "Pricing & Packages";
-    ViewData["MetaDescription"] = "Website packages from R6 500 once-off, or a managed 24-month website subscription from R699 a month. Care plans from R349 a month. Prices in ZAR from M-Tech Business Solutions.";
+    ViewData["MetaDescription"] = "Pricing for websites, business systems, automation and support: once-off projects from R6 500, 24-month managed subscriptions from R699 a month, support and care from R349 a month. Prices in ZAR.";
     ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/pricing";
 }
 <section class="page-hero page-hero--center pricing-hero">
@@ -8,7 +8,7 @@
         <div>
             <p class="eyebrow">Pricing &amp; packages</p>
             <h1>Pay once, or spread it <span class="hl">over 24 months</span></h1>
-            <p class="lead">Buy your website outright, choose a managed monthly subscription that becomes yours at the end of the term, or keep the website you have and let us look after it.</p>
+            <p class="lead">Websites, business systems, automation and ongoing support. Buy a solution outright, choose a managed monthly subscription that becomes yours at the end of the term, or retain us to look after what you already have.</p>
             <div class="hero-actions" style="justify-content:center">
                 <a href="/files/M-Tech-Pricing-Brochure.pdf" class="btn btn--outline" download>@Html.Icon("file") Download the pricing brochure</a>
                 <a href="/terms" class="btn btn--ghost-link">Terms and conditions @Html.Icon("arrow")</a>
@@ -22,7 +22,7 @@
         <div class="model-tabs" role="tablist" aria-label="How you can work with us">
             <button role="tab" id="tab-once" aria-controls="once-off" aria-selected="true" class="model-tab is-on" data-tab="once-off">
                 <span class="model-tab-ic">@Html.Icon("receipt")</span>
-                <span><b>Once-off website</b><small>Pay in milestones, own it at handover</small></span>
+                <span><b>Once-off project</b><small>Pay in milestones, own it at handover</small></span>
             </button>
             <button role="tab" id="tab-monthly" aria-controls="monthly" aria-selected="false" class="model-tab" data-tab="monthly">
                 <span class="model-tab-ic">@Html.Icon("calendar")</span>
@@ -31,7 +31,7 @@
             </button>
             <button role="tab" id="tab-care" aria-controls="care" aria-selected="false" class="model-tab" data-tab="care">
                 <span class="model-tab-ic">@Html.Icon("shield")</span>
-                <span><b>Website care</b><small>For a website you already own</small></span>
+                <span><b>Support &amp; care</b><small>For a website or system you own</small></span>
             </button>
         </div>
 
@@ -129,7 +129,7 @@
 
 <section class="section section--alt">
     <div class="container">
-        <div class="section-head"><p class="eyebrow">Add-ons</p><h2>Optional extras</h2><p>Indicative once-off ranges, confirmed after we understand your requirements.</p></div>
+        <div class="section-head"><p class="eyebrow">Add-ons</p><h2>Add-ons and system modules</h2><p>Indicative once-off ranges, confirmed after we understand your requirements.</p></div>
         <div class="addon-grid">
             @foreach (var a in Content.AddOns)
             {
@@ -143,7 +143,7 @@
 
 <section class="section">
     <div class="container">
-        <div class="section-head"><p class="eyebrow">Business systems</p><h2>Backend work is scoped and quoted separately</h2><p>Website packages include only the forms, sections and integrations listed in their scope. These capabilities need discovery and a technical assessment first.</p></div>
+        <div class="section-head"><p class="eyebrow">Business systems, automation &amp; AI</p><h2>Systems that run your operations</h2><p>Scoped and quoted to your requirements after discovery and a technical assessment. Available once-off or on the Growth and Enterprise subscriptions. Website packages include only the forms, sections and integrations listed in their scope.</p></div>
         <div class="backend-grid">
             @foreach (var b in Content.BackendWork)
             {
