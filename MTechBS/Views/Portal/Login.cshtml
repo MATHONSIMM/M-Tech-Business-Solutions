@@ -19,6 +19,7 @@
     <link rel="icon" href="~/images/brand/icon-32.png" type="image/png" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/portal.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ops.css" asp-append-version="true" />
     <script src="~/js/theme-init.js" asp-append-version="true"></script>
 </head>
 <body data-api-url="@SiteOptions.Value.ApiUrl">
@@ -28,7 +29,7 @@
         <a href="/"><img class="auth-logo" src="~/images/brand/mtech-logo-full-white.png" alt="M-Tech Business Solutions" width="877" height="369" /></a>
         <div>
             <h2>Operations Centre</h2>
-            <p>Secure. Powerful. Efficient.</p>
+            <p>Leads, projects, systems, money and reports in one place.</p>
             <svg class="auth-chart" viewBox="0 0 440 170" aria-hidden="true">
                 <defs><linearGradient id="ag" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity=".4"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient></defs>
                 <g fill="#3b82f6" fill-opacity=".55"><rect x="20" y="120" width="26" height="40" rx="4"/><rect x="76" y="100" width="26" height="60" rx="4"/><rect x="132" y="110" width="26" height="50" rx="4"/><rect x="188" y="80" width="26" height="80" rx="4"/><rect x="244" y="70" width="26" height="90" rx="4"/><rect x="300" y="50" width="26" height="110" rx="4"/><rect x="356" y="30" width="26" height="130" rx="4"/></g>
@@ -39,31 +40,94 @@
         <div class="auth-points"><span>@Html.Icon("shield") Role-based access</span><span>@Html.Icon("lock") Encrypted sign-in</span><span>@Html.Icon("chart") Live figures</span></div>
     </section>
     <section class="auth-form-side">
-        <div class="auth-box">
-            <h1>Staff sign in</h1>
-            <p class="auth-sub">Access your business operations centre.</p>
-            @if (demo)
-            {
-                <p class="auth-note">Demo mode: the backend isn't connected yet, so signing in opens the demo workspace with sample data.</p>
-            }
-            @if (TempData["Error"] != null)
-            {
-                <div class="alert alert--error" role="alert">@TempData["Error"]</div>
-            }
-            <form id="login-form" method="post" novalidate>
-                @Html.AntiForgeryToken()
-                <div class="form-group"><label for="email">Email address</label><input type="email" id="email" name="email" class="form-control" autocomplete="username" required placeholder="you@company.co.za" /></div>
-                <div class="form-group"><label for="password">Password</label><div class="pw-wrap"><input type="password" id="password" name="password" class="form-control" autocomplete="current-password" required /><button type="button" data-showpw>Show</button></div></div>
-                <div class="form-group form-group--inline"><label class="checkbox-label"><input type="checkbox" name="rememberMe" /> Remember me</label><a href="mailto:@SiteOptions.Value.Email?subject=Password%20reset" style="font-size:.88rem">Forgot password?</a></div>
-                <button type="submit" class="btn btn--primary btn--block btn--lg">Sign in @Html.Icon("arrow")</button>
-            </form>
+        <div class="auth-box" id="auth-steps">
+            <div data-step="login">
+                <h1>Staff sign in</h1>
+                <p class="auth-sub">Access the M-Tech Operations Centre.</p>
+                @if (demo)
+                {
+                    <div class="auth-note"><b>Demo workspace.</b> The Google backend isn't connected yet, so this runs in your browser with our current projects plus sample records marked "(demo)". Nothing you enter leaves this browser.
+                        <div class="auth-demo-actions"><button type="button" class="btn btn--primary btn--sm" id="demo-fill">Open the demo</button><button type="button" class="btn btn--ghost btn--sm" id="demo-reset">Reset demo data</button></div></div>
+                }
+                <form id="f-login" novalidate>
+                    <p class="auth-error alert alert--error" role="alert" hidden></p>
+                    <div class="form-group"><label for="login-id">Email or username</label><input id="login-id" class="form-control" autocomplete="username" required /></div>
+                    <div class="form-group"><label for="login-pw">Password</label><div class="pw-wrap"><input type="password" id="login-pw" class="form-control" autocomplete="current-password" required /><button type="button" data-showpw>Show</button></div></div>
+                    <div class="form-group form-group--inline"><label class="checkbox-label"><input type="checkbox" id="remember" /> Keep me signed in on this device</label><a href="#" data-go="forgot" style="font-size:.88rem">Forgot or set password</a></div>
+                    <button type="submit" class="btn btn--primary btn--block btn--lg">Sign in @Html.Icon("arrow")</button>
+                </form>
+            </div>
+
+            <div data-step="first" hidden>
+                <h1>Choose your password<span id="first-name"></span></h1>
+                <p class="auth-sub">You signed in with a temporary password. Choose your own to continue: at least 10 characters with letters and a number.</p>
+                <form id="f-first" novalidate>
+                    <p class="auth-error alert alert--error" role="alert" hidden></p>
+                    <div class="form-group"><label for="first-pw">New password</label><div class="pw-wrap"><input type="password" id="first-pw" class="form-control" autocomplete="new-password" required minlength="10" /><button type="button" data-showpw>Show</button></div></div>
+                    <div class="form-group"><label for="first-pw2">Type it again</label><input type="password" id="first-pw2" class="form-control" autocomplete="new-password" required /></div>
+                    <button type="submit" class="btn btn--primary btn--block btn--lg">Save and continue @Html.Icon("arrow")</button>
+                </form>
+            </div>
+
+            <div data-step="mfa-setup" hidden>
+                <h1>Protect your account</h1>
+                <p class="auth-sub">Your access needs an authenticator app (Google Authenticator, Microsoft Authenticator or similar). Scan the code, then enter the 6-digit number it shows.</p>
+                <form id="f-mfa-setup" novalidate>
+                    <p class="auth-error alert alert--error" role="alert" hidden></p>
+                    <div class="mfa-setup"><div id="mfa-qr" class="mfa-qr" aria-label="QR code for your authenticator app"></div><div><small>Can't scan? Enter this key:</small><code id="mfa-secret"></code></div></div>
+                    <div class="form-group"><label for="mfa-setup-code">6-digit code</label><input id="mfa-setup-code" class="form-control" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required /></div>
+                    <button type="submit" class="btn btn--primary btn--block btn--lg">Confirm @Html.Icon("arrow")</button>
+                </form>
+            </div>
+
+            <div data-step="mfa" hidden>
+                <h1>Enter your code</h1>
+                <p class="auth-sub">Open your authenticator app and enter the 6-digit code for M-Tech. Lost your phone? Enter one of your recovery codes instead.</p>
+                <form id="f-mfa" novalidate>
+                    <p class="auth-error alert alert--error" role="alert" hidden></p>
+                    <div class="form-group"><label for="mfa-code">Code</label><input id="mfa-code" class="form-control" autocomplete="one-time-code" maxlength="11" required /></div>
+                    <button type="submit" class="btn btn--primary btn--block btn--lg">Sign in @Html.Icon("arrow")</button>
+                    <p style="margin-top:14px"><a href="#" data-go="login">Back</a></p>
+                </form>
+            </div>
+
+            <div data-step="recovery" hidden>
+                <h1>Save your recovery codes</h1>
+                <p class="auth-sub">Each code works once if you lose your phone. Write them down or store them in a password manager. They won't be shown again.</p>
+                <ol class="recovery-list" id="recovery-list"></ol>
+                <button type="button" class="btn btn--primary btn--block btn--lg" id="recovery-done">I've saved them @Html.Icon("arrow")</button>
+            </div>
+
+            <div data-step="forgot" hidden>
+                <h1>Forgot or set password</h1>
+                <p class="auth-sub">Enter the email address of your staff account. We'll email you a 6-digit code.</p>
+                <form id="f-forgot" novalidate>
+                    <p class="auth-error alert alert--error" role="alert" hidden></p>
+                    <div class="form-group"><label for="forgot-email">Email address</label><input type="email" id="forgot-email" class="form-control" autocomplete="email" required /></div>
+                    <button type="submit" class="btn btn--primary btn--block btn--lg">Email me a code @Html.Icon("arrow")</button>
+                    <p style="margin-top:14px"><a href="#" data-go="login">Back to sign in</a></p>
+                </form>
+            </div>
+
+            <div data-step="reset" hidden>
+                <h1>Check your email</h1>
+                <p class="auth-sub">We sent a code to <b id="reset-to"></b>. It expires in 15 minutes.</p>
+                <form id="f-reset" novalidate>
+                    <p class="auth-error alert alert--error" role="alert" hidden></p>
+                    <div class="form-group"><label for="reset-code">6-digit code</label><input id="reset-code" class="form-control" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required /></div>
+                    <div class="form-group"><label for="reset-pw">New password</label><div class="pw-wrap"><input type="password" id="reset-pw" class="form-control" autocomplete="new-password" required minlength="10" /><button type="button" data-showpw>Show</button></div></div>
+                    <div class="form-group"><label for="reset-pw2">Type it again</label><input type="password" id="reset-pw2" class="form-control" autocomplete="new-password" required /></div>
+                    <button type="submit" class="btn btn--primary btn--block btn--lg">Save password and sign in @Html.Icon("arrow")</button>
+                </form>
+            </div>
+
             <button class="btn btn--outline btn--block" type="button" data-install hidden style="margin-top:12px">@Html.Icon("install") Install the M-Tech app</button>
             <div class="auth-footer"><a href="/">Back to website</a><a href="/client/login">Client portal</a></div>
-            <p class="text-muted" style="text-align:center;margin-top:28px;font-size:.8rem">Powered by M-Tech</p>
         </div>
     </section>
 </div>
-<script src="~/js/portal.js" asp-append-version="true" defer></script>
+<script src="~/js/ops-api.js" asp-append-version="true" defer></script>
+<script src="~/js/ops-login.js" asp-append-version="true" defer></script>
 <partial name="~/Views/Shared/_InstallHelp.cshtml" />
 <script src="~/js/pwa.js" asp-append-version="true" defer></script>
 </body>

@@ -1,0 +1,63 @@
+@{
+    Layout = null;
+    var site = SiteOptions.Value;
+    bool demo = string.IsNullOrWhiteSpace(site.ApiUrl);
+}
+<!DOCTYPE html>
+<html lang="en-ZA" data-theme="light" data-base="">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>M-Tech Operations Centre</title>
+    <link rel="apple-touch-icon" href="~/images/brand/icon-180.png" />
+    <link rel="manifest" href="~/site.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="M-Tech" />
+    <link rel="icon" href="~/images/brand/icon-32.png" type="image/png" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/portal.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ops.css" asp-append-version="true" />
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
+</head>
+<body class="portal ops" data-api-url="@site.ApiUrl" data-terms="@(site.BaseUrl)/terms/">
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Operations Centre menu">
+        <div class="sidebar-brand">
+            <a href="#/dashboard"><img src="~/images/brand/mtech-logo-white.png" alt="M-Tech Business Solutions" width="877" height="313" /></a>
+            <small>Operations Centre</small>
+        </div>
+        <nav class="sidebar-nav" id="ops-nav"></nav>
+        <div class="sidebar-footer">
+            <a href="#/account">My account</a> · <a href="/portal/login?logout=1" id="sign-out">Sign out</a> · <a href="/">Website</a>
+        </div>
+    </aside>
+    <div class="side-scrim" id="side-scrim"></div>
+    <div class="app-main">
+        <header class="app-topbar">
+            <button class="icon-btn side-toggle" id="side-toggle" type="button" aria-label="Open menu" aria-controls="sidebar">@Html.Icon("menu")</button>
+            <h1 class="app-topbar-title" id="ops-title">Operations Centre</h1>
+            <div class="top-search" role="search">@Html.Icon("search")<label class="sr-only" for="ops-search">Search</label><input type="search" id="ops-search" placeholder="Search everything" autocomplete="off" /><div class="search-results" id="search-results" hidden></div></div>
+            <div class="app-topbar-actions">
+                <button class="icon-btn" type="button" data-install hidden aria-label="Install the M-Tech app" title="Install the M-Tech app">@Html.Icon("install")</button>
+                <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch between light and dark mode">@Html.Icon("moon", "ic icon-moon")@Html.Icon("sun", "ic icon-sun")</button>
+                <a class="user-chip" href="#/account"><span class="avatar" id="ops-avatar">··</span><span><b id="ops-name">Signing in…</b><small id="ops-role"></small></span></a>
+            </div>
+        </header>
+        <div class="app-content">
+            @if (demo)
+            {
+                <div class="demo-banner">@Html.Icon("bulb") <span><b>Demo workspace.</b> The Google backend isn't connected yet. This runs in your browser: our real projects and systems plus sample records marked "(demo)". Nothing here is sent anywhere.</span></div>
+            }
+            <main id="ops-view" tabindex="-1"><p class="table-loading">Loading…</p></main>
+        </div>
+    </div>
+</div>
+<div class="toast-wrap" id="toasts" aria-live="polite"></div>
+<script src="~/js/ops-api.js" asp-append-version="true" defer></script>
+<script src="~/js/ops-app.js" asp-append-version="true" defer></script>
+<partial name="~/Views/Shared/_InstallHelp.cshtml" />
+<script src="~/js/pwa.js" asp-append-version="true" defer></script>
+</body>
+</html>

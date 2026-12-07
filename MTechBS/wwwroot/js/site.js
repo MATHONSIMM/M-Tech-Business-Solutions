@@ -115,9 +115,27 @@
     });
   }
 
-  // Contact form on the static GitHub Pages copy: there is no server, so the message opens in the visitor's email app
+  // Contact form with the Operations Centre backend connected: the enquiry goes straight into Leads
   var root = document.documentElement;
-  if (root.getAttribute('data-static') === '1') {
+  var apiForm = document.querySelector('form[action$="/contact"][data-api]:not([data-api=""])');
+  if (apiForm) apiForm.addEventListener('submit', function (e) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!apiForm.checkValidity()) { apiForm.reportValidity(); return; }
+    var v = function (n) { var f = apiForm.querySelector('[name="' + n + '"]'); return f ? f.value.trim() : ''; };
+    var consent = apiForm.querySelector('[name="PaiaConsent"]');
+    if (consent && !consent.checked) { consent.focus(); alert('Please tick the consent box so we can reply to you.'); return; }
+    var btn = apiForm.querySelector('button[type=submit]'); if (btn) btn.disabled = true;
+    fetch(apiForm.getAttribute('data-api'), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'submitEnquiry', name: v('Name'), email: v('Email'), phone: v('Phone'), company: v('Company'), service: v('Service'), message: v('Message'), website: v('Website') }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) throw new Error(d.error || 'failed');
+        apiForm.innerHTML = '<div class="form-done"><h3>Thank you, ' + v('Name').split(' ')[0].replace(/[<>&"]/g, '') + '.</h3><p>Your enquiry reached our team. We reply within one business day.</p></div>';
+      })
+      .catch(function (err) { if (btn) btn.disabled = false; alert((err && err.message && err.message !== 'failed' && err.message !== 'Failed to fetch') ? err.message : 'We could not send your enquiry just now. Please email us instead.'); });
+  }, true);
+
+  // Contact form on the static GitHub Pages copy without a backend: the message opens in the visitor's email app
+  if (root.getAttribute('data-static') === '1' && !apiForm) {
     var cf = document.querySelector('form[action$="/contact"]');
     if (cf) cf.addEventListener('submit', function (e) {
       e.preventDefault();

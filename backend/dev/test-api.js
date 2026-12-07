@@ -1,0 +1,171 @@
+#!/usr/bin/env node
+/**
+ * End-to-end API tests against the local mock server (node backend/dev/mock-server.js).
+ *   node backend/dev/test-api.js [http://127.0.0.1:8787]
+ * Covers sign-in (code + password + authenticator), staff accounts, permissions, every module and workflow.
+ */
+const BASE = process.argv[2] || 'http://127.0.0.1:8787';
+let pass = 0, fail = 0;
+const ok = (cond, msg) => { if (cond) { pass++; console.log('  ok  ' + msg); } else { fail++; console.log('  FAIL ' + msg); } };
+async function call(action, body) { const r = await fetch(BASE, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(Object.assign({ action }, body || {})) }); return r.json(); }
+async function get(p) { return (await fetch(BASE + p)).json(); }
+async function must(action, body) { const r = await call(action, body); if (!r.ok) throw new Error(action + ': ' + r.error); return r.data; }
+const OWNER = 'owner@example.com';
+
+(async () => {
+  console.log('Sign-in');
+  ok((await call('ping')).ok, 'ping');
+  ok(!(await call('dashboard', { token: 'nope' })).ok, 'protected action needs a session');
+  ok(!(await call('signIn', { email: OWNER, password: 'x' })).ok, 'wrong password refused');
+  await must('requestCode', { email: OWNER });
+  const mail = await get('/__mail');
+  const code = /letter-spacing:4px">(\d{6})</.exec(mail[mail.length - 1].htmlBody)[1];
+  const r1 = await must('resetPassword', { email: OWNER, code, password: 'Owner-pass-2026' });
+  ok(r1.mfa === 'setup' && r1.secret, 'super admin must set up an authenticator');
+  const totp1 = (await get('/__totp?secret=' + r1.secret)).code;
+  const s1 = await must('mfaSetupConfirm', { challenge: r1.challenge, code: totp1 });
+  ok(s1.token && s1.recoveryCodes.length === 8, 'authenticator confirmed, 8 recovery codes');
+  const T = s1.token;
+  const me = await must('me', { token: T });
+  ok(me.role === 'SUPER_ADMIN' && me.permissions.indexOf('data.erase') !== -1, 'owner is super admin with every permission');
+
+  console.log('Staff accounts and permissions');
+  ok(!(await call('saveUser', { token: T, email: 'dev@example.com', name: 'Dev', profiles: ['developer'], tempPassword: 'Temp-pass-123' })).ok, 'needs name and surname');
+  await must('saveUser', { token: T, email: 'dev@example.com', name: 'Dev Eloper', username: 'dev', profiles: ['developer'], tempPassword: 'Temp-pass-123' });
+  const f1 = await must('signIn', { email: 'dev', password: 'Temp-pass-123' });
+  ok(f1.mustChangePassword && f1.challenge, 'temporary password asks for a new one');
+  const d1 = await must('setFirstPassword', { challenge: f1.challenge, password: 'Dev-own-pass-77' });
+  ok(d1.token && !d1.mfa, 'developer signed in (no authenticator needed)');
+  const DT = d1.token;
+  ok(!(await call('list', { token: DT, entity: 'invoices' })).ok, 'developer cannot see invoices');
+  ok(!(await call('saveUser', { token: DT, email: 'x@example.com', name: 'X Y', profiles: ['administrator'], tempPassword: 'Temp-pass-123' })).ok, 'developer cannot create accounts');
+  await must('saveUser', { token: T, email: 'fin@example.com', name: 'Fina Nce', profiles: ['finance'], tempPassword: 'Temp-pass-456' });
+  const fu = await must('listUsers', { token: T });
+  ok(fu.length === 3, 'three accounts listed');
+
+  console.log('Current work (real records)');
+  await get('/__seed?what=current');
+  const sys = await must('list', { token: T, entity: 'systems' });
+  ok(sys.rows.length === 4 && sys.rows.some(s => s.Name === 'KCM Travel & Tours' && s.Version === '1.7.0'), 'four systems incl. KCM 1.7.0');
+  await get('/__seed?what=current');
+  ok((await must('list', { token: T, entity: 'systems' })).rows.length === 4, 'loading current work twice does not duplicate');
+  const projects = (await must('list', { token: T, entity: 'projects' })).rows;
+  ok(projects.length === 4, 'four projects');
+  const tasks = (await must('list', { token: T, entity: 'tasks' })).rows;
+  ok(tasks.length >= 15 && tasks.every(t => t.Owner === OWNER), 'open tasks loaded and owned by the owner');
+
+  console.log('Leads');
+  const pub = await must('submitEnquiry', { name: 'Nomsa Dlamini', email: 'nomsa@example.com', company: 'Dlamini Catering', service: 'Website Development', message: 'We need a website with a menu and bookings.', phone: '082 000 0000' });
+  ok(pub.id && pub.id.startsWith('L-'), 'website enquiry becomes a lead ' + pub.id);
+  ok((await call('submitEnquiry', { name: 'Bot', email: 'b@example.com', message: 'spam spam', website: 'http://spam' })).data.received, 'honeypot quietly accepted');
+  const mails = await get('/__mail');
+  ok(mails.some(m => /New enquiry: Nomsa/.test(m.subject)), 'team emailed about the enquiry');
+  const lead = await must('save', { token: T, entity: 'leads', data: { Name: '=HYPERLINK("x")', Company: 'Acme', Source: 'Referral', Value: '15 000' } });
+  ok(lead.record.Name === '=HYPERLINK("x")' && lead.record.Value === 15000, 'formula text kept as plain text (stored with a text marker), money parsed');
+  ok(!(await call('save', { token: T, entity: 'leads', data: { id: lead.id, Stage: 'Lost' } })).ok, 'lost needs a reason');
+  await must('save', { token: T, entity: 'leads', data: { id: pub.id, Owner: OWNER, Stage: 'Discovery call', Value: 11500 } });
+  const conv = await must('convertLead', { token: T, id: pub.id });
+  ok(conv.clientId && conv.projectId, 'won lead converted to client ' + conv.clientId + ' and project ' + conv.projectId);
+  const lg = await must('get', { token: T, entity: 'leads', id: pub.id });
+  ok(lg.record.Stage === 'Won' && lg.record.ProjectID === conv.projectId, 'lead marked won and linked');
+
+  console.log('Quotations and invoices');
+  const q = await must('save', { token: T, entity: 'quotes', data: { ClientID: conv.clientId, ProjectID: conv.projectId, LeadID: pub.id, Title: 'Catering website', Lines: [{ d: 'M-Tech Professional', q: 1, p: 11500 }, { d: 'Extra page', q: 2, p: 600 }] } });
+  ok(q.record.Total === 12700 && q.record.Status === 'Draft' && q.record.VatRate === 0, 'quote totals 12 700, no VAT while not registered');
+  ok(!(await call('quoteToInvoice', { token: T, id: q.id, kind: 'Deposit' })).ok, 'cannot invoice before accepted');
+  await must('quoteStatus', { token: T, id: q.id, status: 'Sent' });
+  ok(!(await call('save', { token: T, entity: 'quotes', data: { id: q.id, Lines: [{ d: 'Changed', q: 1, p: 1 }] } })).ok, 'sent quote lines locked');
+  await must('quoteStatus', { token: T, id: q.id, status: 'Accepted' });
+  const inv = await must('quoteToInvoice', { token: T, id: q.id, kind: 'Deposit' });
+  ok(inv.record.Total === 6350 && inv.record.Kind === 'Deposit', 'deposit invoice is 50% (6 350)');
+  ok(inv.record.Due > inv.record.Issued, 'due date set from payment terms');
+  await must('save', { token: T, entity: 'invoices', data: { id: inv.id, Status: 'Sent' } });
+  const pay = await must('save', { token: T, entity: 'payments', data: { InvoiceID: inv.id, Amount: 3000, Date: new Date().toISOString().slice(0, 10), Reference: 'DLAMINI' } });
+  let ig = await must('get', { token: T, entity: 'invoices', id: inv.id });
+  ok(ig.record.Shown === 'Part paid' && ig.record.Balance === 3350 && ig.record.Unverified === 3000, 'part paid, balance 3 350, unverified 3 000');
+  // finance user verifies
+  const ff = await must('signIn', { email: 'fin@example.com', password: 'Temp-pass-456' });
+  const fr = await must('setFirstPassword', { challenge: ff.challenge, password: 'Fin-own-pass-88' });
+  ok(fr.mfa === 'setup', 'finance (verifies payments) must set up an authenticator');
+  const fs1 = await must('mfaSetupConfirm', { challenge: fr.challenge, code: (await get('/__totp?secret=' + fr.secret)).code });
+  const FT = fs1.token;
+  await must('verifyPayment', { token: FT, id: pay.id });
+  ig = await must('get', { token: T, entity: 'invoices', id: inv.id });
+  ok(ig.record.Verified === 3000 && ig.related.payments.length === 1, 'payment verified by finance');
+  ok(!(await call('save', { token: T, entity: 'payments', data: { id: pay.id, Amount: 1 } })).ok, 'verified payment locked');
+  ok(!(await call('remove', { token: T, entity: 'invoices', id: inv.id })).ok, 'invoice with payments cannot be deleted');
+
+  console.log('VAT setting');
+  await must('saveSettings', { token: T, values: { vat_registered: 'yes', vat_rate: '15', bank_name: 'Test Bank' } });
+  const q2 = await must('save', { token: T, entity: 'quotes', data: { ClientID: conv.clientId, Title: 'Add-on', Lines: [{ d: 'Booking integration', q: 1, p: 1000 }] } });
+  ok(q2.record.Vat === 150 && q2.record.Total === 1150, 'VAT 15% applied when registered');
+  const st = await must('settings', { token: DT });
+  ok(!st.values.bank_name, 'developer does not see bank details');
+  await must('saveSettings', { token: T, values: { vat_registered: 'no' } });
+
+  console.log('Subscriptions and billing');
+  const start = new Date(); start.setDate(1); start.setMonth(start.getMonth() - 1);
+  const sub = await must('save', { token: T, entity: 'subscriptions', data: { ClientID: conv.clientId, ProjectID: conv.projectId, Plan: 'M-Tech Business', Kind: 'Lease-to-own (24 months)', Monthly: 1299, Onboarding: 2500, Start: start.toISOString().slice(0, 10), Status: 'Active' } });
+  ok(sub.record.TermMonths === 24 && sub.record.BillingDay === 1, 'lease-to-own gets a 24-month term');
+  const ob = await must('onboardingInvoice', { token: T, id: sub.id });
+  ok(ob.record.Total === 2500 && ob.record.Kind === 'Onboarding', 'onboarding invoice 2 500');
+  ok(!(await call('onboardingInvoice', { token: T, id: sub.id })).ok, 'onboarding invoice only once');
+  const prev = start.toISOString().slice(0, 7);
+  const b1 = await must('billSubscriptions', { token: T, period: prev });
+  ok(b1.created.length === 1, 'billed last month: 1 invoice');
+  const b2 = await must('billSubscriptions', { token: T, period: prev });
+  ok(b2.created.length === 0 && b2.skipped.some(s => /already billed/.test(s)), 'billing the same month again creates nothing');
+  const sg = await must('get', { token: T, entity: 'subscriptions', id: sub.id });
+  ok(sg.record.MonthsBilled === 1 && sg.record.MonthsLeft === 24 && sg.record.NextBilling, 'term progress: 1 billed, 24 left to pay, next billing date');
+
+  console.log('Projects, tasks and permissions');
+  const t1 = await must('save', { token: DT, entity: 'tasks', data: { ProjectID: conv.projectId, Title: 'Build menu page', Due: '2026-12-20' } });
+  ok(t1.record.Owner === 'dev@example.com', 'developer adds a task, owned by themselves');
+  await must('save', { token: DT, entity: 'tasks', data: { id: t1.id, Status: 'Done' } });
+  ok(!!(await must('get', { token: T, entity: 'tasks', id: t1.id })).record.Completed, 'done task gets a completed time');
+  const ownerTask = tasks[0];
+  ok(!(await call('save', { token: DT, entity: 'tasks', data: { id: ownerTask.id, Status: 'Done' } })).ok, 'developer cannot change someone else\'s task');
+  ok(!(await call('save', { token: DT, entity: 'projects', data: { id: conv.projectId, Stage: 'Build' } })).ok, 'developer cannot change projects');
+  const pg = await must('get', { token: T, entity: 'projects', id: conv.projectId });
+  ok(pg.related.tasks.length === 1 && pg.related.quotes.length === 1 && pg.related.invoices.length >= 1, 'project shows its tasks, quotes and invoices');
+
+  console.log('Systems');
+  const ns = await must('save', { token: T, entity: 'systems', data: { Name: 'Dlamini Catering website', ClientID: conv.clientId, LiveUrl: 'https://down.example.com/', Status: 'Live' } });
+  ok(!(await call('save', { token: T, entity: 'systems', data: { Name: 'Bad', LiveUrl: 'javascript:alert(1)' } })).ok, 'unsafe link refused');
+  const chk = await must('checkSystems', { token: T });
+  ok(chk.checked.length === 5 && chk.checked.find(c => c.id === ns.id).up === false, 'status check: the down site is reported down');
+
+  console.log('Support');
+  const tk = await must('save', { token: DT, entity: 'tickets', data: { ClientID: conv.clientId, SystemID: ns.id, Subject: 'Site not loading', Priority: 'Urgent' } });
+  await must('save', { token: DT, entity: 'tickets', data: { id: tk.id, Status: 'Resolved', Minutes: 30 } });
+  ok(!!(await must('get', { token: T, entity: 'tickets', id: tk.id })).record.Resolved, 'ticket resolved with time');
+
+  console.log('Dashboard, reports, search, activity');
+  const dash = await must('dashboard', { token: T });
+  ok(dash.kpis.activeProjects >= 5 && dash.kpis.mrr === 1299 && dash.kpis.systemsDown === 1, 'dashboard: projects, MRR 1 299, one system down');
+  ok(dash.attention.some(a => a.kind === 'system'), 'attention list includes the down system');
+  const dd = await must('dashboard', { token: DT });
+  ok(dd.kpis.outstanding === undefined && dd.kpis.mrr === undefined, 'developer dashboard has no money figures');
+  const rep = await must('report', { token: T });
+  ok(rep.sections.some(s => s.id === 'revenue') && rep.sections.some(s => s.id === 'mrr'), 'report has revenue and MRR sections');
+  const sr = await must('search', { token: T, q: 'kcm' });
+  ok(sr.results.some(r => r.entity === 'systems'), 'search finds KCM');
+  const act = await must('activity', { token: T });
+  ok(act.some(a => a.action === 'payment_verified'), 'activity log records payment verification');
+  ok(!(await call('activity', { token: DT })).ok, 'developer cannot read the activity log');
+
+  console.log('Delete and demo data');
+  ok(!(await call('remove', { token: DT, entity: 'leads', id: lead.id })).ok, 'developer cannot delete');
+  await must('remove', { token: T, entity: 'leads', id: lead.id });
+  await get('/__seed?what=demo');
+  const withDemo = (await must('list', { token: T, entity: 'clients' })).rows;
+  ok(withDemo.filter(c => c.Demo === 'yes').every(c => /\(demo\)/.test(c.Name)), 'every demo client is labelled (demo)');
+  await get('/__seed?what=removedemo');
+  ok(!(await must('list', { token: T, entity: 'clients' })).rows.some(c => c.Demo === 'yes'), 'demo data removed');
+  ok((await must('list', { token: T, entity: 'systems' })).rows.length === 5, 'real systems kept after removing demo data');
+  await must('signOut', { token: DT });
+  ok(!(await call('me', { token: DT })).ok, 'signed out session no longer works');
+
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

@@ -859,3 +859,4 @@ a:hover .mega-link .ic{transform:translateX(4px)}
 }
 .plan-facts--1{grid-template-columns:1fr}
 .compare--sum td:nth-child(5){text-align:left}
+.form-done{padding:28px;border-radius:16px;background:var(--blue-50);text-align:center}.form-done h3{margin:0 0 6px}

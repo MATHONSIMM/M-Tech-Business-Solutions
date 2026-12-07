@@ -40,7 +40,7 @@
             {
                 <div class="alert alert--success" role="status">Thank you, @sent. Your message has been received and we'll be in touch soon.</div>
             }
-            <form method="post" action="/contact" data-email="@site.Email" novalidate>
+            <form method="post" action="/contact" data-email="@site.Email" data-api="@site.ApiUrl" novalidate>
                 @Html.AntiForgeryToken()
                 <div class="form-grid">
                     <div class="field"><label asp-for="Name">Name</label><input asp-for="Name" class="form-control" autocomplete="name" required /><span asp-validation-for="Name" class="field-error"></span></div>

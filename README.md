@@ -30,3 +30,12 @@ The phone number and WhatsApp are hidden on the site while they are still the `0
 - Security headers and a Content-Security-Policy are set in `Program.cs`; no inline scripts are used.
 - The contact form has anti-forgery protection, a honeypot field, rate limiting and a POPIA consent box. Enquiries are saved to `App_Data/enquiries.json` locally (not committed).
 - No secrets live in the code. The backend URL is public by design; the backend checks every request.
+
+## Operations Centre (staff back office)
+
+`/portal/` is M-Tech's Operations Centre: leads, clients, projects and tasks, systems (with live links and status checks), support tickets, quotations, invoices, payments, 24-month subscriptions and care plans with monthly billing, reports, team and access profiles, and an activity log.
+
+- **Backend:** Google Apps Script + Google Sheet (`backend/apps-script/`). Paste `backend/apps-script/dist/MTech-Backend.gs`; steps in [`backend/SETUP.md`](backend/SETUP.md).
+- **Front end:** `frontend/ops-app.src.js` → `MTechBS/wwwroot/js/ops-app.js` (built by `scripts/build_backend.py`), sign-in in `wwwroot/js/ops-login.js`, API connector in `wwwroot/js/ops-api.js`.
+- **Demo mode:** while `Site:ApiUrl` is empty, the same backend code runs in the browser (`wwwroot/js/demo-backend.js`, data in localStorage) with M-Tech's real projects and systems plus sample records marked "(demo)". Demo sign-in: `demo@mtech.test` / `Demo-pass-2026` (only exists in the browser demo).
+- **Tests:** `node backend/dev/mock-server.js` then `node backend/dev/test-api.js` (61 API tests); browser tests with Playwright.

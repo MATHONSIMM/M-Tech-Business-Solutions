@@ -13,13 +13,7 @@ from pathlib import Path
 
 server, wwwroot, out, base = sys.argv[1].rstrip("/"), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4].rstrip("/")
 
-PORTAL = ["/portal/login", "/portal/dashboard", "/portal/leads", "/portal/clients", "/portal/quotations", "/portal/invoices",
-          "/portal/projects", "/portal/tasks", "/portal/team", "/portal/reports", "/portal/settings", "/client", "/client/login"]
-# detail pages for the demo records in wwwroot/js/portal.js (DEMO)
-DEMO_IDS = {"leads": [f"L-10{n}" for n in range(17, 25)], "clients": [f"C-10{n}" for n in range(4, 9)],
-            "quotations": [f"Q-0{n}" for n in range(27, 32)], "invoices": [f"I-0{n}" for n in range(10, 15)],
-            "projects": [f"P-0{n}" for n in range(17, 22)]}
-PORTAL += [f"/portal/{k}/{i}" for k, ids in DEMO_IDS.items() for i in ids]
+PORTAL = ["/portal/", "/portal/login", "/client", "/client/login"]
 
 CSP = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; "
        "connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'self' mailto:; base-uri 'self'")
@@ -67,4 +61,10 @@ except urllib.error.HTTPError as e:
 (out / "sitemap.xml").write_text(sitemap)
 (out / "robots.txt").write_text(fetch("/robots.txt"))
 (out / ".nojekyll").write_text("")
+# old Operations Centre addresses (before the single-page app) forward to the matching screen
+for old, new in {"dashboard": "dashboard", "leads": "leads", "clients": "clients", "quotations": "quotes", "invoices": "invoices", "projects": "projects",
+                 "tasks": "tasks", "team": "team", "reports": "reports", "settings": "settings"}.items():
+    d = out / "portal" / old
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "index.html").write_text(f'<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=../#/{new}"><title>Moved</title><a href="../#/{new}">Open the Operations Centre</a>')
 print(f"exported {len(paths)} pages to {out}")
