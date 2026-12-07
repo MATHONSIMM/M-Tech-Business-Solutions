@@ -79,9 +79,8 @@
                         <h3>@p.Name</h3>
                         <p class="price-for">@p.For</p>
                         <div class="price"><small>@(p.From ? "From" : "Per month") &middot; 24 months</small><b>@Content.Rand(p.Monthly)<i>/mo</i></b></div>
-                        <dl class="plan-facts">
-                            <div><dt>Onboarding</dt><dd>@(p.Onboarding is int o ? Content.Rand(o) : "Custom")</dd></div>
-                            <div><dt>Total over 24 months</dt><dd>@(p.Total is int t ? Content.Rand(t) : "Custom")</dd></div>
+                        <dl class="plan-facts plan-facts--1">
+                            <div><dt>Once-off onboarding</dt><dd>@(p.Onboarding is int o ? Content.Rand(o) : "Custom, in your proposal")</dd></div>
                         </dl>
                         <ul class="ticks">@foreach (var f in p.Features) { <li>@Html.Icon("check") <span>@f</span></li> }</ul>
                         <a href="/contact?service=@Uri.EscapeDataString(p.Name)" class="btn @(p.Popular ? "btn--primary" : "btn--outline") btn--block">@(p.From ? "Book a discovery call" : "Start with " + p.Name.Replace("M-Tech ", "")) @Html.Icon("arrow")</a>
@@ -90,17 +89,17 @@
             </div>
             <div class="table-wrap">
                 <table class="compare compare--sum">
-                    <caption>Subscription pricing summary</caption>
-                    <thead><tr><th>Package</th><th>Monthly</th><th>Onboarding</th><th>24 monthly payments</th><th>Total commitment</th></tr></thead>
+                    <caption>Subscriptions at a glance</caption>
+                    <thead><tr><th>Package</th><th>Monthly</th><th>Onboarding</th><th>Pages</th><th>What you get</th><th>Changes per month</th></tr></thead>
                     <tbody>
                         @foreach (var p in Content.Plans)
                         {
-                            <tr class="@(p.Popular ? "is-pop" : "")"><td>@p.Name.Replace("M-Tech ", "")</td><td>@Content.Price(p.Monthly, p.From)</td><td>@(p.Onboarding is int o ? Content.Rand(o) : "Custom")</td><td>@(p.TermFees is int f ? Content.Rand(f) : "Custom")</td><td><b>@(p.Total is int t ? Content.Rand(t) : "Custom")</b></td></tr>
+                            <tr class="@(p.Popular ? "is-pop" : "")"><td>@p.Name.Replace("M-Tech ", "")</td><td><b>@Content.Price(p.Monthly, p.From)</b></td><td>@(p.Onboarding is int o ? Content.Rand(o) : "Custom")</td><td>@Content.PlanGlance[p.Name].Pages</td><td>@Content.PlanGlance[p.Name].System</td><td>@Content.PlanGlance[p.Name].Changes</td></tr>
                         }
                     </tbody>
                 </table>
             </div>
-            <p class="fine">Total commitment = onboarding fee plus 24 monthly payments. Enterprise scope, onboarding, term and total are confirmed in a tailored proposal; its starting price is not an unlimited-development commitment. M-Tech reusable components, pre-existing intellectual property and third-party licensed assets stay under their own ownership and licence terms.</p>
+            <p class="fine">Subscriptions run for 24 months. Enterprise scope, onboarding and term are confirmed in a tailored proposal; its starting price is not an unlimited-development commitment. M-Tech reusable components, pre-existing intellectual property and third-party licensed assets stay under their own ownership and licence terms.</p>
         </div>
 
         @* ---------- Care ---------- *@

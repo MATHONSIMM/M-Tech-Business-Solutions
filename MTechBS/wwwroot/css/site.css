@@ -857,3 +857,5 @@ a:hover .mega-link .ic{transform:translateX(4px)}
   .legal-body a{color:#1d4ed8;text-decoration:none}
   table,tr,.legal-summary{break-inside:avoid}
 }
+.plan-facts--1{grid-template-columns:1fr}
+.compare--sum td:nth-child(5){text-align:left}

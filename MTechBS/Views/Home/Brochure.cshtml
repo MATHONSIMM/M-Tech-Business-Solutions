@@ -144,21 +144,21 @@
             <div class="card @(p.Popular ? "card--hl" : "")">
                 @if (p.Popular) { <span class="ribbon">Most popular</span> }
                 <div class="card-head"><h3>@p.Name</h3><div class="amt"><small>@(p.From ? "From" : "Per month")</small><b>@Content.Rand(p.Monthly)<i>/mo</i></b></div></div>
-                <p class="facts"><span>Onboarding <b>@(p.Onboarding is int o ? Content.Rand(o) : "Custom")</b></span><span>Total 24 months <b>@(p.Total is int t ? Content.Rand(t) : "Custom")</b></span></p>
+                <p class="facts"><span>Once-off onboarding <b>@(p.Onboarding is int o ? Content.Rand(o) : "Custom")</b></span><span>Changes per month <b>@Content.PlanGlance[p.Name].Changes</b></span></p>
                 <ul class="ul-2">@foreach (var f in p.Features) { <li>@f</li> }</ul>
             </div>
         }
     </div>
     <table class="sum">
-        <thead><tr><th>Package</th><th>Monthly</th><th>Onboarding</th><th>24 monthly payments</th><th>Total commitment</th></tr></thead>
+        <thead><tr><th>Package</th><th>Monthly</th><th>Onboarding</th><th>Pages</th><th>What you get</th><th>Changes per month</th></tr></thead>
         <tbody>
             @foreach (var p in Content.Plans)
             {
-                <tr><td>@p.Name.Replace("M-Tech ", "")</td><td>@Content.Price(p.Monthly, p.From)</td><td>@(p.Onboarding is int o ? Content.Rand(o) : "Custom")</td><td>@(p.TermFees is int f ? Content.Rand(f) : "Custom")</td><td><b>@(p.Total is int t ? Content.Rand(t) : "Custom")</b></td></tr>
+                <tr><td>@p.Name.Replace("M-Tech ", "")</td><td><b>@Content.Price(p.Monthly, p.From)</b></td><td>@(p.Onboarding is int o ? Content.Rand(o) : "Custom")</td><td>@Content.PlanGlance[p.Name].Pages</td><td>@Content.PlanGlance[p.Name].System</td><td>@Content.PlanGlance[p.Name].Changes</td></tr>
             }
         </tbody>
     </table>
-    <p class="small">Total commitment includes the onboarding fee. Enterprise is scoped after discovery; its starting price is not an unlimited-development commitment. M-Tech reusable components, pre-existing intellectual property and third-party licensed assets stay under their own ownership and licence terms.</p>
+    <p class="small">Subscriptions run for 24 months. Enterprise is scoped after discovery. M-Tech reusable components and third-party licensed assets stay under their own licence terms.</p>
     <footer class="pf"><span>M-Tech Business Solutions &middot; Pricing &amp; Packages</span><span>@(++pageNo)</span></footer>
 </section>
 

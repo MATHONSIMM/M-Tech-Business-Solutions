@@ -148,6 +148,15 @@ public static class Content
                     "Finance and payment tracking", "Dashboards and automated reporting", "Third-party integrations", "Scoped AI assistant integration" }, "layers"),
     };
 
+    /// <summary>Short comparison of the subscription plans (no totals are shown publicly, only the monthly fee).</summary>
+    public static readonly Dictionary<string, (string Pages, string System, string Changes)> PlanGlance = new()
+    {
+        ["M-Tech Launch"] = ("Up to 5", "Website, forms and WhatsApp", "30 minutes"),
+        ["M-Tech Business"] = ("Up to 10", "Website plus lead admin view", "1 hour"),
+        ["M-Tech Growth"] = ("Up to 15", "Admin portal, dashboard, one workflow", "2 hours"),
+        ["M-Tech Enterprise"] = ("Custom", "Full custom business system", "As agreed"),
+    };
+
     public static readonly CarePlan[] CarePlans =
     {
         new("Basic Care", 349, false, "Essential upkeep for a simple website.",

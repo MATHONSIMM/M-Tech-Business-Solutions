@@ -76,15 +76,16 @@
                 <h2>@(++n). 24-month managed subscriptions (lease-to-own)</h2>
                 <p><b>How it works.</b> You pay a once-off onboarding fee and then a fixed monthly fee for 24 months. We build the website in the agreed package and manage it during the term.</p>
                 <p><b>Onboarding fee.</b> Payable before discovery, design and development start. It covers onboarding and initial implementation work as described in your agreement.</p>
+                <p><b>Your signed agreement.</b> Before you sign, your agreement shows the monthly fee, onboarding fee, term and the full amount payable over the term, so you know your commitment in advance.</p>
                 <p><b>Term and billing.</b> The 24-month term and monthly billing start on the service activation date stated in your agreement, normally the date your website goes live. Monthly fees are billed in advance on the agreed date, preferably by debit order or another recurring payment method.</p>
                 <p><b>Current packages.</b></p>
                 <div class="table-wrap">
                     <table class="compare compare--legal">
-                        <thead><tr><th>Package</th><th>Monthly</th><th>Onboarding</th><th>Total over 24 months</th></tr></thead>
+                        <thead><tr><th>Package</th><th>Monthly</th><th>Once-off onboarding</th></tr></thead>
                         <tbody>
                             @foreach (var p in Content.Plans)
                             {
-                                <tr><td>@p.Name</td><td>@Content.Price(p.Monthly, p.From)</td><td>@(p.Onboarding is int o ? Content.Rand(o) : "Custom")</td><td>@(p.Total is int t ? Content.Rand(t) : "Custom")</td></tr>
+                                <tr><td>@p.Name</td><td>@Content.Price(p.Monthly, p.From)</td><td>@(p.Onboarding is int o ? Content.Rand(o) : "Custom")</td></tr>
                             }
                         </tbody>
                     </table>
@@ -93,7 +94,7 @@
                 <p><b>Change allowance.</b> Each package includes a capped number of minutes or hours of minor content changes per month. Unused time does not roll over.</p>
                 <p><b>Ownership at the end of the term.</b> When all 24 monthly payments and other amounts due are paid and the agreement is met, the website deliverables made specifically for you transfer to you, with the handover described in section @(Array.FindIndex(toc, t => t.Id == "ownership") + 1). Until then, M-Tech owns and manages the website and licenses it to you for use.</p>
                 <p><b>After the term.</b> Hosting and support do not continue automatically after ownership transfer. You can move the website to your own host, or sign up for a care plan or hosting service under a new agreement. We will remind you in writing between 40 and 80 business days before the term ends, as the CPA requires for fixed-term agreements, and explain your options.</p>
-                <p><b>Enterprise.</b> Enterprise scope, onboarding, term and total commitment are set in a tailored proposal. Its starting price is not a commitment to unlimited development.</p>
+                <p><b>Enterprise.</b> Enterprise scope, onboarding and term are set in a tailored proposal. Its starting price is not a commitment to unlimited development.</p>
             </section>
 
             <section id="care">
