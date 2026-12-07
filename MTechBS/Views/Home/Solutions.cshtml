@@ -10,34 +10,33 @@
             <h1>Tailored solutions for <span class="hl">every industry</span></h1>
             <p class="lead">Every industry has its own way of working. We've built systems for construction and travel businesses, and we bring the same approach to yours.</p>
         </div>
-        <div class="page-hero-media">@Html.Photo("construction", "Construction site with cranes at sunset", null, "(min-width: 900px) 45vw, 100vw", eager: true)</div>
+        <div class="page-hero-media">@Html.Photo("africa-connectivity", "Map of Africa made of connected lights", null, "(min-width: 900px) 45vw, 100vw", eager: true)</div>
     </div>
 </section>
 
 <section class="section section--tight">
     <div class="container">
-        <div class="industry-grid" style="margin-bottom:56px">
+        <div class="ind-grid">
             @foreach (var i in Content.Industries)
             {
-                <a class="industry-tile" href="#@i.Slug">@Html.Photo(i.Image, i.Name, null, "(min-width: 900px) 25vw, 50vw")<span>@i.Name @Html.Icon("arrow")</span></a>
+                <a class="ind-tile" id="@i.Slug" href="/solutions/@i.Slug">
+                    <span class="ind-tile-media">@Html.Photo(i.Image, i.Name, null, "(min-width: 1100px) 25vw, (min-width: 640px) 50vw, 100vw")</span>
+                    <span class="ind-tile-body">
+                        <b>@i.Name</b>
+                        <span class="ind-tile-problem">@i.Problem</span>
+                        <span class="mega-link">View solution @Html.Icon("arrow")</span>
+                    </span>
+                    @if (i.CaseStudy != null) { <span class="ind-badge">@Html.Icon("star") Case study</span> }
+                </a>
             }
-            <a class="industry-tile industry-tile--more" href="/contact"><span>@Html.Icon("bulb") More solutions<small style="font:500 .85rem var(--body);opacity:.85">Tell us about your business</small></span></a>
-        </div>
-        <div class="ind-list">
-            @foreach (var i in Content.Industries)
-            {
-                <article class="ind-card" id="@i.Slug">
-                    <div class="ind-media">@Html.Photo(i.Image, i.Name, null, "(min-width: 1000px) 22vw, (min-width: 640px) 45vw, 100vw")<b>@i.Name</b></div>
-                    <div class="ind-body">
-                        <p class="ind-problem">@i.Problem</p>
-                        <ul class="ticks">
-                            @foreach (var s in i.Solutions) { <li>@Html.Icon("check") <span>@s</span></li> }
-                        </ul>
-                        @if (i.CaseStudy == "kcm") { <a class="ind-case" href="/portfolio#kcm-travel">@Html.Icon("star") Case study: KCM Travel &amp; Tours</a> }
-                        @if (i.CaseStudy == "wimva") { <a class="ind-case" href="/portfolio#wimva-website">@Html.Icon("star") Case study: WIMVA Projects</a> }
-                    </div>
-                </article>
-            }
+            <a class="ind-tile ind-tile--more" href="/contact">
+                <span class="ind-tile-body">
+                    <span class="svc-icon">@Html.Icon("bulb")</span>
+                    <b>Your industry not listed?</b>
+                    <span class="ind-tile-problem">The same building blocks fit most businesses. Tell us how yours works.</span>
+                    <span class="mega-link">Talk to us @Html.Icon("arrow")</span>
+                </span>
+            </a>
         </div>
     </div>
 </section>

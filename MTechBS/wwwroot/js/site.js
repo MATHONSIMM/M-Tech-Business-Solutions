@@ -18,6 +18,47 @@
     nav.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { setOpen(false); }); });
   }
 
+
+  // Mega menus: hover/focus opens on desktop (CSS); the chevron button toggles on touch and mobile
+  var megas = document.querySelectorAll('.has-mega');
+  var closeAll = function (except) {
+    megas.forEach(function (m) { if (m !== except) { m.classList.remove('is-open'); var b = m.querySelector('.mega-btn'); if (b) b.setAttribute('aria-expanded', 'false'); } });
+  };
+  megas.forEach(function (m) {
+    var btn = m.querySelector('.mega-btn');
+    var inner = m.querySelector('.mega-inner');
+    if (btn) btn.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var open = !m.classList.contains('is-open');
+      closeAll(m); m.classList.remove('is-closed');
+      m.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', String(open));
+    });
+    m.addEventListener('mouseleave', function () { if (window.innerWidth > 1060) { m.classList.remove('is-open', 'is-closed'); if (btn) btn.setAttribute('aria-expanded', 'false'); } });
+    if (inner) inner.addEventListener('mousemove', function (e) {
+      var r = inner.getBoundingClientRect();
+      inner.style.setProperty('--mx', (e.clientX - r.left) + 'px'); inner.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.has-mega')) closeAll(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var openM = document.querySelector('.has-mega.is-open, .has-mega:focus-within');
+    if (openM) { closeAll(); openM.classList.add('is-closed'); var b = openM.querySelector('.mega-btn'); if (b) b.focus(); }
+  });
+  megas.forEach(function (m) { m.addEventListener('focusout', function () { setTimeout(function () { if (!m.contains(document.activeElement)) m.classList.remove('is-closed'); }, 0); }); });
+
+  // Old links like /services#automation now have their own page
+  (function () {
+    var h = location.hash.slice(1);
+    if (!h || !/^[a-z-]+$/.test(h)) return;
+    var path = location.pathname.replace(/\/+$/, '');
+    var m = path.match(/\/(services|solutions)$/);
+    if (m && document.querySelector('a[href$="/' + m[1] + '/' + h + '"], a[href$="/' + m[1] + '/' + h + '/"]')) {
+      var a = document.querySelector('a[href$="/' + m[1] + '/' + h + '"], a[href$="/' + m[1] + '/' + h + '/"]');
+      location.replace(a.getAttribute('href'));
+    }
+  })();
+
   // Header shadow once the page scrolls
   var header = document.getElementById('site-header');
   if (header) {

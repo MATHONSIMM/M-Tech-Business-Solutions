@@ -49,7 +49,7 @@
     <div class="container strip-grid">
         @foreach (var s in Content.Services)
         {
-            <a class="strip-card" href="/services#@s.Slug">
+            <a class="strip-card" href="/services/@s.Slug">
                 <span class="strip-icon">@Html.Icon(s.Icon)</span>
                 <h3>@s.Name</h3>
                 <p>@s.Short</p>
@@ -92,7 +92,7 @@
         <div class="industry-grid">
             @foreach (var i in Content.Industries.Take(7))
             {
-                <a class="industry-tile" href="/solutions#@i.Slug">@Html.Photo(i.Image, i.Name, null, "(min-width: 900px) 25vw, 50vw")<span>@i.Name @Html.Icon("arrow")</span></a>
+                <a class="industry-tile" href="/solutions/@i.Slug">@Html.Photo(i.Image, i.Name, null, "(min-width: 900px) 25vw, 50vw")<span>@i.Name @Html.Icon("arrow")</span></a>
             }
             <a class="industry-tile industry-tile--more" href="/contact"><span>@Html.Icon("bulb") Your industry?<small style="font:500 .85rem var(--body);opacity:.85">Tell us what you need</small></span></a>
         </div>

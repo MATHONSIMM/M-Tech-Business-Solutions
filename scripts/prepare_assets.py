@@ -7,6 +7,8 @@ import os, sys
 from PIL import Image, ImageFilter, ImageEnhance
 
 SRC, LOGO = sys.argv[1], sys.argv[2]
+# optional 3rd arg: folder of 4x super-resolved PNGs (EDSR, made with scripts/upscale_photos.py)
+SR = sys.argv[3] if len(sys.argv) > 3 else None
 OUT = 'MTechBS/wwwroot/images'
 os.makedirs(f'{OUT}/photos', exist_ok=True); os.makedirs(f'{OUT}/brand', exist_ok=True)
 
@@ -17,18 +19,30 @@ NAMES = {
  '10_hospitality_restaurant': 'hospitality', '11_retail': 'retail', '12_healthcare': 'healthcare', '13_business_growth_analytics': 'growth-analytics',
  '14_corporate_architecture': 'corporate-architecture', '15_partnership_teamwork': 'partnership', '16_abstract_blue_background': 'abstract-blue',
  '17_technology_workspace': 'tech-workspace', '18_africa_digital_connectivity': 'africa-connectivity'}
+# size to keep (width, height) of the 4x image, measured after the seam trim
+KEEP = {'abstract-blue': (0, 632), 'africa-connectivity': (0, 668), 'corporate-architecture': (1104, 668), 'growth-analytics': (978, 0),
+        'healthcare': (1156, 0), 'retail': (0, 668), 'tech-workspace': (0, 668)}
 for f in sorted(os.listdir(SRC)):
     stem = os.path.splitext(f)[0]
     if stem not in NAMES: continue
-    im = Image.open(os.path.join(SRC, f)).convert('RGB')
-    # trim 1px seams left from cropping the board
-    im = im.crop((2, 2, im.width - 2, im.height - 2))
     n = NAMES[stem]
-    im.save(f'{OUT}/photos/{n}.webp', 'WEBP', quality=86, method=6)
-    big = im.resize((im.width * 2, im.height * 2), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.6, percent=70, threshold=2))
-    big = ImageEnhance.Contrast(big).enhance(1.03)
-    big.save(f'{OUT}/photos/{n}@2x.webp', 'WEBP', quality=84, method=6)
-    print(n, im.size)
+    srp = os.path.join(SR, stem + '.png') if SR else None
+    if srp and os.path.exists(srp):
+        big = Image.open(srp).convert('RGB')
+        big = big.crop((8, 8, big.width - 8, big.height - 8))   # trim board seams (2px x4)
+        if n in KEEP:   # cut slivers of neighbouring photos left on the board
+            kw, kh = KEEP[n]; big = big.crop((0, 0, kw or big.width, kh or big.height))
+        big = big.filter(ImageFilter.UnsharpMask(radius=1.2, percent=45, threshold=3))
+        big.save(f'{OUT}/photos/{n}@2x.webp', 'WEBP', quality=86, method=6)
+        im = big.resize((big.width // 2, big.height // 2), Image.LANCZOS)
+        im.save(f'{OUT}/photos/{n}.webp', 'WEBP', quality=86, method=6)
+    else:
+        im = Image.open(os.path.join(SRC, f)).convert('RGB')
+        im = im.crop((2, 2, im.width - 2, im.height - 2))
+        im.save(f'{OUT}/photos/{n}.webp', 'WEBP', quality=86, method=6)
+        big = im.resize((im.width * 2, im.height * 2), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.6, percent=70, threshold=2))
+        big.save(f'{OUT}/photos/{n}@2x.webp', 'WEBP', quality=84, method=6)
+    print(f'        ["{n}"] = ({im.width}, {im.height}),')
 
 # ---- logo ----
 lg = Image.open(LOGO).convert('RGB')

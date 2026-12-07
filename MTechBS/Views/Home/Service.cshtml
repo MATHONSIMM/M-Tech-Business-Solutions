@@ -1,0 +1,108 @@
+@model Content.Service
+@{
+    var s = Model;
+    ViewData["Title"] = s.Name;
+    ViewData["MetaDescription"] = s.Intro;
+    ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/services/" + s.Slug;
+    var work = (Content.ServiceWork.TryGetValue(s.Slug, out var w) ? w : Array.Empty<string>()).Select(Content.FindProject).Where(p => p != null).ToList();
+    var industries = Content.Industries.Where(i => Content.IndustryServices.TryGetValue(i.Slug, out var l) && l.Contains(s.Slug)).ToList();
+    var idx = Array.IndexOf(Content.Services, s);
+    var next = Content.Services[(idx + 1) % Content.Services.Length];
+}
+<section class="detail-hero">
+    <div class="detail-hero-bg">@Html.Photo(s.Image, "", null, "100vw", eager: true)</div>
+    <div class="container detail-hero-inner">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/services">Services</a><span>/</span><b>@s.Name</b></nav>
+        <span class="detail-badge">@Html.Icon(s.Icon)</span>
+        <h1>@s.Name</h1>
+        <p class="lead">@s.Intro</p>
+        <div class="detail-actions">
+            <a href="/contact?service=@Uri.EscapeDataString(s.Name)" class="btn btn--primary btn--lg">Get a quote @Html.Icon("arrow")</a>
+            <a href="/pricing" class="btn btn--glass btn--lg">See pricing</a>
+        </div>
+    </div>
+</section>
+
+<nav class="subnav" aria-label="Other services">
+    <div class="container subnav-inner">
+        @foreach (var x in Content.Services)
+        {
+            <a href="/services/@x.Slug" class="@(x.Slug == s.Slug ? "is-on" : "")" aria-current="@(x.Slug == s.Slug ? "page" : null)">@Html.Icon(x.Icon) @x.Name</a>
+        }
+    </div>
+</nav>
+
+<section class="section section--tight">
+    <div class="container detail-split">
+        <div>
+            <p class="eyebrow">@s.Short</p>
+            <h2>What's included</h2>
+            <div class="incl-grid">
+                @foreach (var i in s.Includes)
+                {
+                    <div class="incl">@Html.Icon("check")<span>@i</span></div>
+                }
+            </div>
+        </div>
+        <aside class="outcome-card">
+            <span class="outcome-ic">@Html.Icon("target")</span>
+            <p class="eyebrow">The outcome</p>
+            <p class="outcome-text">@s.Outcome</p>
+            <ul class="outcome-facts">
+                <li>@Html.Icon("calendar") Written scope and timeline before work starts</li>
+                <li>@Html.Icon("phone") Tested on phone, tablet and desktop</li>
+                <li>@Html.Icon("shield") POPIA-aware handling of personal data</li>
+                <li>@Html.Icon("handshake") Training, user guide and ongoing support</li>
+            </ul>
+        </aside>
+    </div>
+</section>
+
+@if (work.Count > 0)
+{
+<section class="section section--alt">
+    <div class="container">
+        <div class="section-head section-head--row">
+            <div><p class="eyebrow">In practice</p><h2>Where we've delivered this</h2></div>
+            <a href="/portfolio" class="btn btn--outline">All projects @Html.Icon("arrow")</a>
+        </div>
+        <div class="work-mini">
+            @foreach (var p in work)
+            {
+                <a class="work-mini-card" href="/portfolio#@p!.Slug">
+                    <span class="work-mini-shot">@Html.Shot(p.ImageDesktop, p.Name + " screenshot", null, "(min-width: 900px) 40vw, 100vw")</span>
+                    <span class="work-mini-body"><small>@p.Client</small><b>@p.Name</b><span>@p.Summary</span></span>
+                </a>
+            }
+        </div>
+    </div>
+</section>
+}
+
+<section class="section section--dark">
+    <div class="container">
+        <div class="section-head"><p class="eyebrow">How it runs</p><h2>Four clear steps</h2></div>
+        <div class="process">
+            <div class="process-step"><div class="value-icon">@Html.Icon("search")</div><h3>Discover</h3><p>Your goals, processes and budget.</p></div>
+            <div class="process-step"><div class="value-icon">@Html.Icon("compass")</div><h3>Blueprint</h3><p>Scope, timeline and quote to approve.</p></div>
+            <div class="process-step"><div class="value-icon">@Html.Icon("code")</div><h3>Build &amp; test</h3><p>Small steps you can review as we go.</p></div>
+            <div class="process-step"><div class="value-icon">@Html.Icon("rocket")</div><h3>Launch &amp; support</h3><p>Go-live, training and support.</p></div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        @if (industries.Count > 0)
+        {
+            <div class="section-head section-head--row"><div><p class="eyebrow">Industries</p><h2>Popular with</h2></div></div>
+            <div class="chip-row">
+                @foreach (var i in industries) { <a class="chip-link" href="/solutions/@i.Slug">@i.Name @Html.Icon("arrow")</a> }
+            </div>
+        }
+        <a class="next-card" href="/services/@next.Slug">
+            <span><small>Next service</small><b>@next.Name</b><span>@next.Short</span></span>
+            <span class="next-ic">@Html.Icon("arrow")</span>
+        </a>
+    </div>
+</section>

@@ -15,6 +15,20 @@ public class HomeController : Controller
     [HttpGet("/")]          public IActionResult Index()    => View();
     [HttpGet("/services")]  public IActionResult Services() => View();
     [HttpGet("/solutions")] public IActionResult Solutions() => View();
+
+    [HttpGet("/services/{slug}")]
+    public IActionResult Service(string slug)
+    {
+        var s = MTechBS.Data.Content.FindService(slug);
+        return s is null ? NotFound() : View(s);
+    }
+
+    [HttpGet("/solutions/{slug}")]
+    public IActionResult Industry(string slug)
+    {
+        var i = MTechBS.Data.Content.FindIndustry(slug);
+        return i is null ? NotFound() : View(i);
+    }
     [HttpGet("/portfolio")] public IActionResult Portfolio() => View();
     [HttpGet("/pricing")]   public IActionResult Pricing()  => View();
     [HttpGet("/insights")]  public IActionResult Insights() => View();
@@ -53,6 +67,8 @@ public class HomeController : Controller
     {
         var b = _site.BaseUrl.TrimEnd('/');
         var paths = new[] { "/", "/about", "/services", "/solutions", "/portfolio", "/pricing", "/insights", "/contact", "/careers", "/privacy", "/terms" }
+            .Concat(MTechBS.Data.Content.Services.Select(s => "/services/" + s.Slug))
+            .Concat(MTechBS.Data.Content.Industries.Select(i => "/solutions/" + i.Slug))
             .Concat(MTechBS.Data.Content.Insights.Select(i => "/insights/" + i.Slug));
         var xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">"
             + string.Concat(paths.Select(p => $"<url><loc>{b}{p}</loc></url>")) + "</urlset>\n";

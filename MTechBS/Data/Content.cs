@@ -164,5 +164,30 @@ public static class Content
     };
 
     public static Insight? FindInsight(string slug) => Insights.FirstOrDefault(i => i.Slug == slug);
+    public static Service? FindService(string slug) => Services.FirstOrDefault(s => s.Slug == slug);
+    public static Industry? FindIndustry(string slug) => Industries.FirstOrDefault(i => i.Slug == slug);
+
+    /// <summary>Portfolio projects that show each service in practice.</summary>
+    public static readonly Dictionary<string, string[]> ServiceWork = new()
+    {
+        ["websites"] = new[] { "wimva-website", "kcm-booking" },
+        ["systems"] = new[] { "kcm-travel", "wimva-shop" },
+        ["data"] = new[] { "mtech-operations", "kcm-travel" },
+        ["automation"] = new[] { "kcm-travel", "wimva-shop" },
+        ["strategy"] = new[] { "kcm-travel", "mtech-operations" },
+    };
+
+    /// <summary>Services that usually make up the solution for each industry.</summary>
+    public static readonly Dictionary<string, string[]> IndustryServices = new()
+    {
+        ["construction"] = new[] { "websites", "systems", "automation" },
+        ["travel"] = new[] { "systems", "automation", "websites" },
+        ["retail"] = new[] { "websites", "data", "systems" },
+        ["hospitality"] = new[] { "websites", "automation", "data" },
+        ["professional"] = new[] { "systems", "automation", "data" },
+        ["small-business"] = new[] { "websites", "strategy", "automation" },
+        ["healthcare"] = new[] { "websites", "automation", "strategy" },
+    };
+    public static Project? FindProject(string slug) => Projects.FirstOrDefault(p => p.Slug == slug);
     public static string Rand(int amount) => "R" + amount.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", "\u00a0");
 }

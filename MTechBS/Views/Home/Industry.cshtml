@@ -1,0 +1,87 @@
+@model Content.Industry
+@{
+    var i = Model;
+    ViewData["Title"] = i.Name + " Solutions";
+    ViewData["MetaDescription"] = $"Websites and business systems for {i.Name.ToLowerInvariant()} in South Africa: {string.Join(", ", i.Solutions).ToLowerInvariant()}.";
+    ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/solutions/" + i.Slug;
+    var services = (Content.IndustryServices.TryGetValue(i.Slug, out var l) ? l : Array.Empty<string>()).Select(Content.FindService).Where(x => x != null).ToList();
+    var caseProject = i.CaseStudy == "kcm" ? Content.FindProject("kcm-travel") : i.CaseStudy == "wimva" ? Content.FindProject("wimva-website") : null;
+    var idx = Array.IndexOf(Content.Industries, i);
+    var next = Content.Industries[(idx + 1) % Content.Industries.Length];
+}
+<section class="page-hero">
+    <div class="container page-hero-inner">
+        <div>
+            <nav class="crumbs crumbs--light" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/solutions">Solutions</a><span>/</span><b>@i.Name</b></nav>
+            <p class="eyebrow">Industry solution</p>
+            <h1>@i.Name <span class="hl">solutions</span></h1>
+            <div class="problem-callout">
+                <small>The usual problem</small>
+                <p>@i.Problem</p>
+            </div>
+            <div class="detail-actions">
+                <a href="/contact?service=@Uri.EscapeDataString(i.Name)" class="btn btn--primary btn--lg">Discuss your business @Html.Icon("arrow")</a>
+            </div>
+        </div>
+        <div class="page-hero-media">@Html.Photo(i.Image, i.Name, null, "(min-width: 900px) 45vw, 100vw", eager: true)</div>
+    </div>
+</section>
+
+<nav class="subnav" aria-label="Other industries">
+    <div class="container subnav-inner">
+        @foreach (var x in Content.Industries)
+        {
+            <a href="/solutions/@x.Slug" class="@(x.Slug == i.Slug ? "is-on" : "")" aria-current="@(x.Slug == i.Slug ? "page" : null)">@x.Name</a>
+        }
+    </div>
+</nav>
+
+<section class="section section--tight">
+    <div class="container">
+        <div class="section-head"><p class="eyebrow">What we build</p><h2>The solution, piece by piece</h2></div>
+        <div class="sol-steps">
+            @{ var n = 0; var icons = new[] { "monitor", "layers", "bell", "chart" }; }
+            @foreach (var x in i.Solutions)
+            {
+                <div class="sol-step"><span class="value-icon">@Html.Icon(icons[n++ % icons.Length])</span><b>@x</b></div>
+            }
+        </div>
+    </div>
+</section>
+
+@if (caseProject != null)
+{
+<section class="section section--alt">
+    <div class="container split">
+        <div class="split-media"><div class="laptop"><div class="laptop-screen">@Html.Shot(caseProject.ImageDesktop, caseProject.Name + " screenshot", null, "(min-width: 900px) 45vw, 100vw")</div><div class="laptop-base"></div></div></div>
+        <div>
+            <p class="eyebrow">Case study</p>
+            <h2>@caseProject.Name</h2>
+            <p class="muted" style="font-size:1.05rem">@caseProject.Summary</p>
+            <ul class="ticks">@foreach (var f in caseProject.Features) { <li>@Html.Icon("check") <span>@f</span></li> }</ul>
+            <a href="/portfolio#@caseProject.Slug" class="btn btn--primary" style="margin-top:12px">View the project @Html.Icon("arrow")</a>
+        </div>
+    </div>
+</section>
+}
+
+<section class="section">
+    <div class="container">
+        <div class="section-head section-head--row"><div><p class="eyebrow">Services involved</p><h2>How we put it together</h2></div><a href="/services" class="btn btn--outline">All services @Html.Icon("arrow")</a></div>
+        <div class="mini-svc">
+            @foreach (var x in services)
+            {
+                <a class="mini-svc-card" href="/services/@x!.Slug">
+                    <span class="mega-ic">@Html.Icon(x.Icon)</span>
+                    <b>@x.Name</b>
+                    <span>@x.Short</span>
+                    <span class="mega-link">Learn more @Html.Icon("arrow")</span>
+                </a>
+            }
+        </div>
+        <a class="next-card" href="/solutions/@next.Slug">
+            <span><small>Next industry</small><b>@next.Name</b><span>@next.Problem</span></span>
+            <span class="next-ic">@Html.Icon("arrow")</span>
+        </a>
+    </div>
+</section>

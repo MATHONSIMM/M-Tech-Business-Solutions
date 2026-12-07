@@ -60,8 +60,74 @@
             <nav class="main-nav" id="main-nav" aria-label="Main navigation">
                 <ul>
                     <li><a href="/" class="@Active("Index")">Home</a></li>
-                    <li><a href="/services" class="@Active("Services")">Services</a></li>
-                    <li><a href="/solutions" class="@Active("Solutions")">Solutions</a></li>
+                    <li class="has-mega">
+                        <div class="mega-trigger">
+                            <a href="/services" class="@Active("Services", "Service")">Services</a>
+                            <button class="mega-btn" type="button" aria-expanded="false" aria-controls="mega-services" aria-label="Show services">@Html.Icon("chevron")</button>
+                        </div>
+                        <div class="mega" id="mega-services">
+                            <div class="mega-inner">
+                                <div class="mega-main">
+                                    <p class="mega-label">What we do</p>
+                                    <div class="mega-grid">
+                                        @foreach (var s in Content.Services)
+                                        {
+                                            <a class="mega-item" href="/services/@s.Slug">
+                                                <span class="mega-ic">@Html.Icon(s.Icon)</span>
+                                                <span><b>@s.Name</b><small>@s.Short</small></span>
+                                            </a>
+                                        }
+                                        <a class="mega-item mega-item--all" href="/services">
+                                            <span class="mega-ic">@Html.Icon("grid")</span>
+                                            <span><b>All services</b><small>Compare everything we offer</small></span>
+                                        </a>
+                                    </div>
+                                </div>
+                                <a class="mega-feature" href="/portfolio">
+                                    @Html.Photo("global-network", "", null, "320px")
+                                    <span class="mega-feature-body">
+                                        <small>Proven in production</small>
+                                        <b>Systems already running real businesses</b>
+                                        <span class="mega-link">See our work @Html.Icon("arrow")</span>
+                                    </span>
+                                </a>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="has-mega">
+                        <div class="mega-trigger">
+                            <a href="/solutions" class="@Active("Solutions", "Industry")">Solutions</a>
+                            <button class="mega-btn" type="button" aria-expanded="false" aria-controls="mega-solutions" aria-label="Show industry solutions">@Html.Icon("chevron")</button>
+                        </div>
+                        <div class="mega" id="mega-solutions">
+                            <div class="mega-inner">
+                                <div class="mega-main">
+                                    <p class="mega-label">Solutions by industry</p>
+                                    <div class="mega-grid mega-grid--ind">
+                                        @foreach (var i in Content.Industries)
+                                        {
+                                            <a class="mega-ind" href="/solutions/@i.Slug">
+                                                <span class="mega-thumb">@Html.Photo(i.Image, "", null, "64px")</span>
+                                                <span><b>@i.Name</b><small>@i.Solutions[0]</small></span>
+                                            </a>
+                                        }
+                                        <a class="mega-ind mega-item--all" href="/solutions">
+                                            <span class="mega-thumb mega-thumb--ic">@Html.Icon("grid")</span>
+                                            <span><b>All industries</b><small>Find the fit for your business</small></span>
+                                        </a>
+                                    </div>
+                                </div>
+                                <a class="mega-feature mega-feature--case" href="/solutions/travel">
+                                    @Html.Shot("kcm-operations", "", null, "320px")
+                                    <span class="mega-feature-body">
+                                        <small>Case study</small>
+                                        <b>KCM Travel &amp; Tours: bookings to payouts in one system</b>
+                                        <span class="mega-link">Read the solution @Html.Icon("arrow")</span>
+                                    </span>
+                                </a>
+                            </div>
+                        </div>
+                    </li>
                     <li><a href="/portfolio" class="@Active("Portfolio")">Portfolio</a></li>
                     <li><a href="/pricing" class="@Active("Pricing")">Pricing</a></li>
                     <li><a href="/insights" class="@Active("Insights", "Insight")">Insights</a></li>
@@ -116,7 +182,7 @@
                 <ul class="one-col">
                     @foreach (var s in Content.Services)
                     {
-                        <li><a href="/services#@s.Slug">@s.Name</a></li>
+                        <li><a href="/services/@s.Slug">@s.Name</a></li>
                     }
                 </ul>
             </div>
