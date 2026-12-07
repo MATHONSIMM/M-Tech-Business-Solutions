@@ -10,12 +10,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <title>M-Tech Operations Centre</title>
-    <link rel="apple-touch-icon" href="~/images/brand/icon-180.png" />
-    <link rel="manifest" href="~/site.webmanifest" />
+    <link rel="apple-touch-icon" href="~/images/brand/ops-icon-180.png" />
+    <link rel="manifest" href="~/portal.webmanifest" />
+    <meta name="theme-color" content="#0a1633" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="M-Tech" />
-    <link rel="icon" href="~/images/brand/icon-32.png" type="image/png" />
+    <meta name="apple-mobile-web-app-title" content="M-Tech Ops" />
+    <link rel="icon" href="~/images/brand/ops-icon-32.png" type="image/png" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/portal.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/ops.css" asp-append-version="true" />
@@ -40,7 +41,7 @@
             <h1 class="app-topbar-title" id="ops-title">Operations Centre</h1>
             <div class="top-search" role="search">@Html.Icon("search")<label class="sr-only" for="ops-search">Search</label><input type="search" id="ops-search" placeholder="Search everything" autocomplete="off" /><div class="search-results" id="search-results" hidden></div></div>
             <div class="app-topbar-actions">
-                <button class="icon-btn" type="button" data-install hidden aria-label="Install the M-Tech app" title="Install the M-Tech app">@Html.Icon("install")</button>
+                <button class="icon-btn" type="button" data-install hidden aria-label="Install the Operations Centre app" title="Install the Operations Centre app">@Html.Icon("install")</button>
                 <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch between light and dark mode">@Html.Icon("moon", "ic icon-moon")@Html.Icon("sun", "ic icon-sun")</button>
                 <a class="user-chip" href="#/account"><span class="avatar" id="ops-avatar">··</span><span><b id="ops-name">Signing in…</b><small id="ops-role"></small></span></a>
             </div>
