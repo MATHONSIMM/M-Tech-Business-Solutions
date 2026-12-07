@@ -33,7 +33,19 @@
       closeAll(m); m.classList.remove('is-closed');
       m.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', String(open));
     });
-    m.addEventListener('mouseleave', function () { if (window.innerWidth > 1060) { m.classList.remove('is-open', 'is-closed'); if (btn) btn.setAttribute('aria-expanded', 'false'); } });
+    // Hover intent on desktop: open quickly, close only after the pointer has been away for a moment
+    var desk = function () { return window.innerWidth > 1060 && window.matchMedia('(hover: hover)').matches; };
+    var openT, closeT;
+    m.addEventListener('mouseenter', function () {
+      if (!desk()) return;
+      clearTimeout(closeT); clearTimeout(openT);
+      openT = setTimeout(function () { closeAll(m); m.classList.remove('is-closed'); m.classList.add('is-open'); if (btn) btn.setAttribute('aria-expanded', 'true'); }, 70);
+    });
+    m.addEventListener('mouseleave', function () {
+      if (!desk()) return;
+      clearTimeout(openT); clearTimeout(closeT);
+      closeT = setTimeout(function () { m.classList.remove('is-open', 'is-closed'); if (btn) btn.setAttribute('aria-expanded', 'false'); }, 450);
+    });
     if (inner) inner.addEventListener('mousemove', function (e) {
       var r = inner.getBoundingClientRect();
       inner.style.setProperty('--mx', (e.clientX - r.left) + 'px'); inner.style.setProperty('--my', (e.clientY - r.top) + 'px');
