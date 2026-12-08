@@ -307,7 +307,9 @@ function deleteRecord_(b) {
 }
 
 /** ID → display name for every table the UI links to (clients, projects, systems, leads, quotes, staff). */
+let NAMES_ = null;
 function namesMap_() {
+  if (NAMES_ && NAMES_.ver === TABLE_CACHE_) return NAMES_.m;
   const m = {};
   readTable_('Clients').forEach(r => { m[r.ClientID] = r.Name; });
   readTable_('Projects').forEach(r => { m[r.ProjectID] = r.Name; });
@@ -317,6 +319,7 @@ function namesMap_() {
   readTable_('Subscriptions').forEach(r => { m[r.SubscriptionID] = r.Plan; });
   readTable_('Invoices').forEach(r => { m[r.InvoiceID] = r.InvoiceID; });
   readTable_('Users').forEach(u => { if (isStaff_(u)) m[u.Email] = u.Name || u.Email; });
+  NAMES_ = { m, ver: TABLE_CACHE_ };
   return m;
 }
 
@@ -713,7 +716,7 @@ function dashboard_(b) {
     out.kpis.openTickets = t.filter(x => x.Status !== 'Resolved').length;
     t.filter(x => x.Status !== 'Resolved' && x.Priority === 'Urgent').forEach(x => out.attention.push({ kind: 'ticket', id: x.TicketID, text: 'Urgent ticket: ' + x.Subject, when: ymd_(x.Created) }));
   }
-  if (C('audit.view') || C('dashboard.view')) out.activity = readTable_('Activity').filter(a => !/^(sign_in|mfa_|password_|sign_in_failed)/.test(a.Action)).slice(-10).reverse().map(a => ({ time: iso_(a.Time), actor: namesMap_()[a.Actor] || a.Actor, action: a.Action, target: a.Target, details: a.Details }));
+  if (C('audit.view') || C('dashboard.view')) out.activity = readTail_('Activity', 300).filter(a => !/^(sign_in|mfa_|password_|sign_in_failed)/.test(a.Action)).slice(-10).reverse().map(a => ({ time: iso_(a.Time), actor: namesMap_()[a.Actor] || a.Actor, action: a.Action, target: a.Target, details: a.Details }));
   out.attention = out.attention.slice(0, 12);
   out.names = namesMap_();
   return out;

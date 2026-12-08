@@ -577,7 +577,8 @@
   /* ---------------- dashboard ---------------- */
   function dashboard() {
     setTitle('Dashboard');
-    return api('dashboard').then(function (d) {
+    var pre = S.bootDash; S.bootDash = null;
+    return (pre ? Promise.resolve(pre) : api('dashboard')).then(function (d) {
       Object.assign(S.names, d.names || {});
       var k = d.kpis, h = new Date().getHours();
       var cards = [];
@@ -946,7 +947,9 @@
     setActive(name);
     document.body.classList.remove('side-open');
     var fresh = view.cloneNode(false); view.parentNode.replaceChild(fresh, view); view = fresh; // drop old listeners
-    view.innerHTML = '<p class="table-loading">Loading…</p>';
+    view.innerHTML = name === 'dashboard' || !name
+      ? '<div class="skel"><div class="skel-line w40"></div><div class="skel-line w60"></div><div class="skel-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="skel-row"><i></i><i></i></div></div>'
+      : '<div class="skel"><div class="skel-line w30"></div><div class="skel-line w50"></div><div class="skel-table"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>';
     var p = id && ENTITY_ROUTE[name] ? detailPage(ENTITY_ROUTE[name], id) : typeof r[0] === 'function' ? r[0](id) : listPage(r[0], { intro: INTRO[r[0]] });
     Promise.resolve(p).then(function () { view.focus({ preventScroll: true }); window.scrollTo(0, 0); }).catch(function (e) { view.innerHTML = '<div class="empty">' + ic('info') + '<p>' + esc(e.message || 'Could not load this page.') + '</p><a class="btn btn--ghost btn--sm" href="#/dashboard">Back to the dashboard</a></div>'; });
   }
@@ -1140,7 +1143,10 @@
     ? A.loadDemo().then(function () { return api('signIn', { email: window.MTechDemo.login.email, password: window.MTechDemo.login.password }); }).then(function (r) { A.save(r.token, false); })
     : null;
   if (!signedIn) { location.href = BASE + '/portal/login/?next=' + encodeURIComponent(location.hash || ''); return; }
-  signedIn.then(function () { return Promise.all([api('me'), api('settings')]); }).then(function (res) {
+  signedIn.then(function () {
+    // one round trip when the app opens; falls back to separate calls on an older backend
+    return api('boot').then(function (b) { S.bootDash = b.dashboard; return [b.me, b.settings]; }, function () { return Promise.all([api('me'), api('settings')]); });
+  }).then(function (res) {
     S.me = res[0]; S.settings = res[1]; S.lists = res[1].lists;
     (S.me.staff || []).forEach(function (u) { S.names[u.email] = u.name; });
     if (!S.me.isStaff) { view.innerHTML = '<div class="empty"><p>This account is not a staff account.</p></div>'; return; }

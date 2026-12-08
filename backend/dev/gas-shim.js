@@ -67,6 +67,8 @@ function createGas(opts) {
       get: k => { const e = cache.get(k); if (!e) return null; if (e.exp < Date.now()) { cache.delete(k); return null; } return e.v; },
       put: (k, v, sec) => cache.set(k, { v: String(v), exp: Date.now() + (sec || 600) * 1000 }),
       remove: k => cache.delete(k),
+      getAll(keys) { const o = {}; keys.forEach(k => { const v = this.get(k); if (v !== null) o[k] = v; }); return o; },
+      putAll(obj, sec) { Object.keys(obj).forEach(k => this.put(k, obj[k], sec)); },
     }) },
     LockService: { getScriptLock: () => ({ waitLock() { }, releaseLock() { } }) },
     Session: { getEffectiveUser: () => ({ getEmail: () => opts.owner || 'owner@example.com' }) },

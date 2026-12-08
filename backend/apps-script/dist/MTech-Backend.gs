@@ -499,7 +499,7 @@ function handle_(body) {
   const handler = ACTIONS[action];
   if (!handler) return { ok: false, error: 'Unknown action' };
   try {
-    PROFILE_CACHE_ = null; TABLE_CACHE_ = {}; if (typeof SETTINGS_CACHE_ !== "undefined") SETTINGS_CACHE_ = null;
+    PROFILE_CACHE_ = null; TABLE_CACHE_ = {}; TV_ = null; TOUCHED_ = {}; NAMES_ = null; if (typeof SETTINGS_CACHE_ !== "undefined") SETTINGS_CACHE_ = null;
     return { ok: true, data: handler(body) };
   } catch (err) {
     const msg = err && err.userMessage ? err.userMessage : 'Something went wrong. Please try again.';
@@ -520,6 +520,8 @@ const ACTIONS = {
   submitEnquiry: b => submitEnquiry_(b),
   // signed in
   me: b => meSummary_(requireUser_(b.token)),
+  // one call when the app opens: who I am, the settings and the dashboard (saves two round trips)
+  boot: b => ({ me: meSummary_(requireUser_(b.token)), settings: getSettings_(b), dashboard: dashboard_(b) }),
   signOut: signOut_,
   changeMyPassword: changeMyPassword_,
   // team & access
@@ -968,28 +970,81 @@ function publicRateLimit_() {
   cache.put(key, String(n + 1), 120);
 }
 
+let SS_ = null, SHEETS_ = {};
 function sheet_(name) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (LOCK_DEPTH > 0) TOUCHED_[name] = 1; // anything used inside a write lock counts as changed
+  if (SHEETS_[name]) return SHEETS_[name];
+  const ss = SS_ || (SS_ = SpreadsheetApp.getActiveSpreadsheet());
   let sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);
     sh.getRange(1, 1, 1, TABS[name].length).setValues([TABS[name]]).setFontWeight('bold');
     sh.setFrozenRows(1);
-  } else if (!SHEET_CHECKED_[name] && TABS[name]) {
+  } else if (TABS[name] && !headersChecked_(name)) {
     // columns added in a later version: write the missing header cells once (existing rows keep their data)
     const have = sh.getLastColumn();
     if (have < TABS[name].length) sh.getRange(1, have + 1, 1, TABS[name].length - have).setValues([TABS[name].slice(have)]).setFontWeight('bold');
+    markHeadersChecked_(name);
   }
-  SHEET_CHECKED_[name] = true;
-  return sh;
+  return (SHEETS_[name] = sh);
 }
 
-const SHEET_CHECKED_ = {};
+/* Header check once per backend version (remembered for 6 hours), instead of on every request. */
+let HDR_OK_ = null;
+function headersChecked_(name) {
+  if (HDR_OK_ === null) { try { HDR_OK_ = JSON.parse(CacheService.getScriptCache().get('hdr:' + APP.version) || '{}'); } catch (e) { HDR_OK_ = {}; } }
+  return !!HDR_OK_[name];
+}
+function markHeadersChecked_(name) {
+  HDR_OK_[name] = 1;
+  try { CacheService.getScriptCache().put('hdr:' + APP.version, JSON.stringify(HDR_OK_), 21600); } catch (e) { /* cache is optional */ }
+}
+
+/* Shared table cache between requests (Google's script cache). Any write bumps the data version, so a
+   request never mixes old and new data from different versions. Sign-in tables are never cached. */
+const NO_SHARED_CACHE_ = { Users: 1, Sessions: 1, Codes: 1, Activity: 1, Counters: 1 };
+let TV_ = null, TOUCHED_ = {};
+/** Version of each table in the shared cache (one cache call per request). */
+function tableVersion_(name) {
+  if (!TV_) { try { TV_ = CacheService.getScriptCache().getAll(Object.keys(TABS).map(t => 'tv:' + t)); } catch (e) { TV_ = {}; } }
+  return TV_['tv:' + name] || '0';
+}
+/** Called when a write lock is released: the tables touched get a new version, so old copies are ignored. */
+function dataChanged_() {
+  const names = Object.keys(TOUCHED_); TOUCHED_ = {};
+  if (!names.length) return;
+  const v = String(Date.now()) + Math.floor(Math.random() * 1000), put = {};
+  names.forEach(n => { put['tv:' + n] = v; if (TV_) TV_['tv:' + n] = v; });
+  try { CacheService.getScriptCache().putAll(put, 21600); } catch (e) { /* cache is optional */ }
+}
+const DATE_TAG_ = '\u0000d';
+function sharedGet_(name) {
+  if (NO_SHARED_CACHE_[name] || (typeof BROWSER_DEMO_ !== 'undefined' && BROWSER_DEMO_)) return null;
+  try {
+    const c = CacheService.getScriptCache(), base = 'tb:' + name + ':' + tableVersion_(name), n = Number(c.get(base));
+    if (!n) return null;
+    const keys = []; for (let i = 0; i < n; i++) keys.push(base + ':' + i);
+    const got = c.getAll(keys); if (Object.keys(got).length !== n) return null;
+    return JSON.parse(keys.map(k => got[k]).join(''), (k, v) => (typeof v === 'string' && v.indexOf(DATE_TAG_) === 0 ? new Date(Number(v.slice(DATE_TAG_.length))) : v));
+  } catch (e) { return null; }
+}
+function sharedPut_(name, values) {
+  if (NO_SHARED_CACHE_[name] || (typeof BROWSER_DEMO_ !== 'undefined' && BROWSER_DEMO_)) return;
+  try {
+    const json = JSON.stringify(values, function (k, v) { const raw = this[k]; return raw instanceof Date ? DATE_TAG_ + raw.getTime() : v; });
+    if (json.length > 900000) return; // very large tables are read directly
+    const c = CacheService.getScriptCache(), base = 'tb:' + name + ':' + tableVersion_(name), size = 90000, put = {};
+    let n = 0; for (let i = 0; i < json.length; i += size) put[base + ':' + n++] = json.slice(i, i + size);
+    put[base] = String(n);
+    c.putAll(put, 21600);
+  } catch (e) { /* cache is optional */ }
+}
 
 let TABLE_CACHE_ = {};
 function readTable_(name) {
   if (TABLE_CACHE_[name]) return TABLE_CACHE_[name];
-  const values = sheet_(name).getDataRange().getValues();
+  let values = sharedGet_(name);
+  if (!values) { values = sheet_(name).getDataRange().getValues(); sharedPut_(name, values); }
   const headers = TABS[name];
   return (TABLE_CACHE_[name] = values.slice(1).filter(r => r[0] !== '').map(r => rowToObj_(headers, r)));
 }
@@ -1013,12 +1068,21 @@ function withLock_(fn) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   LOCK_DEPTH = 1;
-  try { return fn(); } finally { LOCK_DEPTH = 0; lock.releaseLock(); TABLE_CACHE_ = {}; }
+  try { return fn(); } finally { LOCK_DEPTH = 0; lock.releaseLock(); TABLE_CACHE_ = {}; dataChanged_(); }
 }
 
 /** Append-only audit trail. There is no API to edit or delete Activity rows. */
 function log_(actor, action, target, details) {
   try { sheet_('Activity').appendRow([new Date(), safe_(actor), action, safe_(target), safe_(details, 2000)]); } catch (e) { console.error(e); }
+  delete TABLE_CACHE_.Activity;
+}
+
+/** The last n rows of a table (the activity log grows forever; the dashboard only needs the latest). */
+function readTail_(name, n) {
+  const sh = sheet_(name), last = sh.getLastRow();
+  if (last < 2) return [];
+  const from = Math.max(2, last - n + 1);
+  return sh.getRange(from, 1, last - from + 1, TABS[name].length).getValues().filter(r => r[0] !== '').map(r => rowToObj_(TABS[name], r));
 }
 
 function prop_(key) { return PropertiesService.getScriptProperties().getProperty(key); }
@@ -1366,7 +1430,9 @@ function deleteRecord_(b) {
 }
 
 /** ID → display name for every table the UI links to (clients, projects, systems, leads, quotes, staff). */
+let NAMES_ = null;
 function namesMap_() {
+  if (NAMES_ && NAMES_.ver === TABLE_CACHE_) return NAMES_.m;
   const m = {};
   readTable_('Clients').forEach(r => { m[r.ClientID] = r.Name; });
   readTable_('Projects').forEach(r => { m[r.ProjectID] = r.Name; });
@@ -1376,6 +1442,7 @@ function namesMap_() {
   readTable_('Subscriptions').forEach(r => { m[r.SubscriptionID] = r.Plan; });
   readTable_('Invoices').forEach(r => { m[r.InvoiceID] = r.InvoiceID; });
   readTable_('Users').forEach(u => { if (isStaff_(u)) m[u.Email] = u.Name || u.Email; });
+  NAMES_ = { m, ver: TABLE_CACHE_ };
   return m;
 }
 
@@ -1772,7 +1839,7 @@ function dashboard_(b) {
     out.kpis.openTickets = t.filter(x => x.Status !== 'Resolved').length;
     t.filter(x => x.Status !== 'Resolved' && x.Priority === 'Urgent').forEach(x => out.attention.push({ kind: 'ticket', id: x.TicketID, text: 'Urgent ticket: ' + x.Subject, when: ymd_(x.Created) }));
   }
-  if (C('audit.view') || C('dashboard.view')) out.activity = readTable_('Activity').filter(a => !/^(sign_in|mfa_|password_|sign_in_failed)/.test(a.Action)).slice(-10).reverse().map(a => ({ time: iso_(a.Time), actor: namesMap_()[a.Actor] || a.Actor, action: a.Action, target: a.Target, details: a.Details }));
+  if (C('audit.view') || C('dashboard.view')) out.activity = readTail_('Activity', 300).filter(a => !/^(sign_in|mfa_|password_|sign_in_failed)/.test(a.Action)).slice(-10).reverse().map(a => ({ time: iso_(a.Time), actor: namesMap_()[a.Actor] || a.Actor, action: a.Action, target: a.Target, details: a.Details }));
   out.attention = out.attention.slice(0, 12);
   out.names = namesMap_();
   return out;
