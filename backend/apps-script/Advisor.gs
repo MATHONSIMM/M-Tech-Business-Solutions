@@ -18,7 +18,7 @@ function R_(n) { return 'R ' + Number(n || 0).toFixed(2).replace(/\.00$/, '').r
 function waNumber_() { return String(setting_('whatsapp_number') || '').replace(/\D/g, ''); }
 
 /** HTML quotation used for the email body and the PDF. q = quote row (view), client = client row (view), est = engine result or null. */
-function quoteHtml_(q, client, est, forPdf) {
+function quoteHtml_(q, client, est, link) {
   const v = k => esc_(setting_(k));
   const lines = (q.Lines || []).map(l => `<tr><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0">${esc_(l.d)}</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right">${esc_(l.q)}</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right">${R_(l.p)}</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right">${R_(l.q * l.p)}</td></tr>`).join('');
   const sub = String(q.Option) === 'Subscription';
@@ -50,15 +50,18 @@ function quoteHtml_(q, client, est, forPdf) {
       <tr><td colspan="3" style="padding:8px 10px;text-align:right;font-weight:bold;border-top:2px solid #0f172a">${sub ? 'Once-off amount' : 'Total'}${Number(q.VatRate) ? '' : ' (no VAT charged)'}</td><td style="padding:8px 10px;text-align:right;font-weight:bold;border-top:2px solid #0f172a">${R_(q.Total)}</td></tr></tfoot></table>
     ${terms}${alt}
     ${q.Notes ? '<p style="margin:14px 0 0;white-space:pre-wrap">' + esc_(String(q.Notes)) + '</p>' : ''}
-    <p style="margin:18px 0 0">To accept, reply to this email${wa ? ' or WhatsApp us on +' + esc_(wa) : ''} with your quotation number <b>${esc_(q.QuoteID)}</b>. Prices are estimates from our current price list; your final scope and price are confirmed in a written proposal before work starts.</p>
+    ${link ? `<p style="margin:20px 0 6px"><a href="${esc_(link)}" style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px">View and accept this quotation online</a></p><p style="margin:0;font-size:12px;color:#64748b">Or open: ${esc_(link)}</p>` : ''}
+    <p style="margin:18px 0 0">${link ? 'You can also accept by replying to this email' : 'To accept, reply to this email'}${wa ? ' or WhatsApp us on +' + esc_(wa) : ''} with your quotation number <b>${esc_(q.QuoteID)}</b>. Prices are estimates from our current price list; your final scope and price are confirmed in a written proposal before work starts.</p>
     <p style="margin:14px 0 0;font-size:12px;color:#64748b">${esc_(setting_('document_footer'))} Terms and conditions: ${esc_(setting_('terms_url'))}<br>${contact}</p></div>`;
 }
 
 function mailQuote_(q, client, est, to) {
   if (!to) return false;
-  const html = quoteHtml_(q, client, est);
+  let link = ''; try { link = acceptLink_(q.QuoteID); } catch (e) { link = ''; }
+  const html = quoteHtml_(q, client, est, link);
+  const pdfHtml = quoteHtml_(q, client, est, '');
   let attachments;
-  try { if (typeof BROWSER_DEMO_ === 'undefined' || !BROWSER_DEMO_) attachments = [Utilities.newBlob('<html><body>' + html + '</body></html>', 'text/html', q.QuoteID + '.html').getAs('application/pdf').setName('M-Tech quotation ' + q.QuoteID + '.pdf')]; } catch (e) { attachments = undefined; }
+  try { if (typeof BROWSER_DEMO_ === 'undefined' || !BROWSER_DEMO_) attachments = [Utilities.newBlob('<html><body>' + pdfHtml + '</body></html>', 'text/html', q.QuoteID + '.html').getAs('application/pdf').setName('M-Tech quotation ' + q.QuoteID + '.pdf')]; } catch (e) { attachments = undefined; }
   return sendMail_(to, 'Your M-Tech quotation ' + q.QuoteID, `<p>Hello ${esc_(String((client && client.ContactPerson) || (client && client.Name) || '').split(' ')[0])},</p><p>Thank you for your interest in ${esc_(setting_('company_name'))}. Your quotation is below${attachments ? ' and attached as a PDF' : ''}. Your reference number is <b>${esc_(q.QuoteID)}</b>.</p>` + html,
     { attachments, raw: true, replyTo: setting_('company_email') || undefined });
 }

@@ -62,6 +62,9 @@ public class HomeController : Controller
     [HttpGet("/privacy")]
     public IActionResult Privacy() => View();
 
+    /// <summary>Private page where a client reads and accepts a quotation (link from the quotation email; not in the sitemap).</summary>
+    [HttpGet("/accept")] public IActionResult Accept() => View();
+
     [HttpGet("/terms")]
     public IActionResult Terms() => View();
 

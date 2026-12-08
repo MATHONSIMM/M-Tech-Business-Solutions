@@ -11,6 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0b1a3a" />
     <title>@ViewData["Title"] | @site.Name</title>
+    @if (ViewData["NoIndex"] is true) { <meta name="robots" content="noindex, nofollow" /> }
     @if (!string.IsNullOrEmpty(ViewData["MetaDescription"]?.ToString()))
     {
         <meta name="description" content="@ViewData["MetaDescription"]" />
@@ -210,7 +211,7 @@
         </div>
     </footer>
 
-    <partial name="~/Views/Shared/_Assist.cshtml" />
+    @if (ViewData["HideAssist"] is not true) { <partial name="~/Views/Shared/_Assist.cshtml" /> }
     <script src="~/js/site.js" asp-append-version="true" defer></script>
     @RenderSection("Scripts", required: false)
 <partial name="~/Views/Shared/_InstallHelp.cshtml" />

@@ -328,3 +328,4 @@ body.modal-open{overflow:hidden}
 .q-wa-btn,.q-wa-btn:hover{background:#1fa855;color:#fff!important;border-color:#1fa855}
 .q-wa-btn .ic{stroke:currentColor}
 @media (max-width:700px){.req-prices{grid-template-columns:1fr}}
+.accepted-note{border-color:#abefc6!important;background:#ecfdf3!important}.accepted-note .ic{width:16px;height:16px;vertical-align:-3px;stroke:#067647}:root[data-theme=dark] .accepted-note{background:#052e1c!important;border-color:#0a5c36!important}

@@ -151,6 +151,8 @@ function view_(name, r) {
     o[h] = v;
   });
   o.id = r[e.id];
+  if ('AcceptToken' in o) { o.OnlineLink = !!o.AcceptToken; delete o.AcceptToken; }
+  if (o.AcceptedAt) o.AcceptedAt = iso_(r.AcceptedAt);
   if ('Lines' in o) o.Lines = parseLines_(r.Lines);
   if ((name === 'quotes' || name === 'requests') && o.Spec) { try { o.SpecObj = JSON.parse(String(o.Spec)); } catch (e) { o.SpecObj = null; } }
   if (name === 'invoices') Object.assign(o, invoiceMoney_(r));
