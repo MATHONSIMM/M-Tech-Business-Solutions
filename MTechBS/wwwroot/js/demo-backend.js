@@ -547,7 +547,7 @@ function revokeSessions_(email) {
 const APP = {
   name: 'M-Tech Business Solutions',
   short: 'M-Tech',
-  version: '1.1.0',
+  version: '1.2.0',
   sessionDays: 7,
   privilegedSessionHours: 12,
   codeMinutes: 15,
@@ -566,6 +566,8 @@ const TABS = {
   Tasks: ['TaskID', 'Created', 'ProjectID', 'Title', 'Owner', 'Due', 'Priority', 'Status', 'Notes', 'Completed', 'CreatedBy', 'Demo'],
   Systems: ['SystemID', 'Created', 'Name', 'ClientID', 'ProjectID', 'Type', 'Status', 'Version', 'LiveUrl', 'AdminUrl', 'RepoUrl', 'Backend', 'Hosting', 'Domain',
     'LastDeploy', 'Health', 'HealthCode', 'LastChecked', 'Notes', 'Updated', 'Demo'],
+  Requests: ['RequestID', 'Created', 'Channel', 'Name', 'Company', 'Email', 'Phone', 'Industry', 'Package', 'Option', 'OnceOff', 'Monthly', 'Upfront', 'Spec', 'Message',
+    'QuoteID', 'LeadID', 'ClientID', 'Status', 'Owner', 'NextAction', 'NextDate', 'Updated', 'Demo'],
   Tickets: ['TicketID', 'Created', 'ClientID', 'SystemID', 'Subject', 'Detail', 'Priority', 'Status', 'Owner', 'Minutes', 'Resolved', 'Updated', 'Demo'],
   Quotes: ['QuoteID', 'Created', 'ClientID', 'LeadID', 'ProjectID', 'Title', 'Lines', 'Subtotal', 'VatRate', 'Vat', 'Total', 'Status', 'ValidUntil', 'Notes',
     'CreatedBy', 'Updated', 'Demo', 'Option', 'Monthly', 'Spec'],
@@ -1188,6 +1190,9 @@ const PRIORITIES = ['Low', 'Normal', 'High', 'Urgent'];
 const SYSTEM_TYPES = ['Website', 'Business system', 'Website + business system', 'Web app', 'Dashboard', 'Automation'];
 const SYSTEM_STATUSES = ['Planned', 'In progress', 'Live', 'Paused', 'Retired'];
 const TICKET_STATUSES = ['Open', 'In progress', 'Waiting on client', 'Resolved'];
+const REQ_STATUSES = ['New', 'Confirmed', 'In discussion', 'Revised', 'Accepted', 'Declined'];
+const REQ_CHANNELS = ['Email', 'WhatsApp', 'Email and WhatsApp'];
+const REQ_OPEN = ['New', 'Confirmed', 'In discussion', 'Revised'];
 const QUOTE_STATUSES = ['Draft', 'Sent', 'Accepted', 'Declined', 'Expired'];
 const INVOICE_KINDS = ['Deposit', 'Milestone', 'Final', 'Once-off', 'Onboarding', 'Subscription', 'Care plan', 'Add-on', 'Other'];
 const INVOICE_SET_STATUSES = ['Draft', 'Sent', 'Cancelled'];
@@ -1224,6 +1229,11 @@ const ENTITIES = {
     fields: { Name: ['text', { req: 1, max: 120 }], ClientID: ['ref', { to: 'clients' }], ProjectID: ['ref', { to: 'projects' }], Type: ['enum', { opts: SYSTEM_TYPES, def: 'Website' }],
       Status: ['enum', { opts: SYSTEM_STATUSES, def: 'In progress' }], Version: ['text', { max: 30 }], LiveUrl: ['url'], AdminUrl: ['url'], RepoUrl: ['url'],
       Backend: ['text', { max: 120 }], Hosting: ['text', { max: 120 }], Domain: ['text', { max: 120 }], LastDeploy: ['date'], Notes: ['long', { max: 3000 }] } },
+  requests: { tab: 'Requests', id: 'RequestID', prefix: 'REQ-', view: 'leads.view', edit: 'leads.edit', title: r => r.Name + (r.Company ? ' (' + r.Company + ')' : ''),
+    fields: { Name: ['text', { req: 1, max: 80 }], Company: ['text', { max: 120 }], Email: ['email'], Phone: ['phone'], Industry: ['text', { max: 80 }],
+      Channel: ['enum', { opts: REQ_CHANNELS, def: 'Email' }], Package: ['text', { max: 60 }], Option: ['enum', { opts: ['Once-off', 'Subscription'] }],
+      OnceOff: ['money'], Monthly: ['money'], Upfront: ['money'], Status: ['enum', { opts: REQ_STATUSES, def: 'New' }], Owner: ['staff'],
+      NextAction: ['text', { max: 160 }], NextDate: ['date'], Message: ['long', { max: 3000 }], QuoteID: ['ref', { to: 'quotes' }], LeadID: ['ref', { to: 'leads' }], ClientID: ['ref', { to: 'clients' }] } },
   tickets: { tab: 'Tickets', id: 'TicketID', prefix: 'SUP-', view: 'support.view', edit: 'support.edit', title: r => r.Subject,
     fields: { ClientID: ['ref', { to: 'clients' }], SystemID: ['ref', { to: 'systems' }], Subject: ['text', { req: 1, max: 160 }], Detail: ['long', { max: 3000 }],
       Priority: ['enum', { opts: PRIORITIES, def: 'Normal' }], Status: ['enum', { opts: TICKET_STATUSES, def: 'Open' }], Owner: ['staff'], Minutes: ['num'] } },
@@ -1309,7 +1319,7 @@ function view_(name, r) {
   });
   o.id = r[e.id];
   if ('Lines' in o) o.Lines = parseLines_(r.Lines);
-  if (name === 'quotes' && o.Spec) { try { o.SpecObj = JSON.parse(String(o.Spec)); } catch (e) { o.SpecObj = null; } }
+  if ((name === 'quotes' || name === 'requests') && o.Spec) { try { o.SpecObj = JSON.parse(String(o.Spec)); } catch (e) { o.SpecObj = null; } }
   if (name === 'invoices') Object.assign(o, invoiceMoney_(r));
   if (name === 'subscriptions') Object.assign(o, subProgress_(r));
   if (name === 'tasks') o.Overdue = o.Status !== 'Done' && !!o.Due && day_(o.Due) < startOfToday_();
@@ -1340,12 +1350,13 @@ function getRecord_(b) {
   const r = mustFind_(e, b.id);
   const out = { record: view_(name, r), canEdit: canEditRecord_(user, name, r), names: namesMap_(), related: {} };
   const rel = (ent, key, val) => { const t = entity_(ent); if (!can_(user, t.view)) return; out.related[ent] = readTable_(t.tab).filter(x => String(x[key]) === String(val)).reverse().map(x => view_(ent, x)); };
-  if (name === 'clients') { ['leads', 'projects', 'systems', 'tickets', 'quotes', 'invoices', 'subscriptions'].forEach(t => rel(t, 'ClientID', r.ClientID)); rel('payments', 'ClientID', r.ClientID); }
+  if (name === 'clients') { ['requests', 'leads', 'projects', 'systems', 'tickets', 'quotes', 'invoices', 'subscriptions'].forEach(t => rel(t, 'ClientID', r.ClientID)); rel('payments', 'ClientID', r.ClientID); }
   if (name === 'projects') { rel('tasks', 'ProjectID', r.ProjectID); rel('systems', 'ProjectID', r.ProjectID); rel('quotes', 'ProjectID', r.ProjectID); rel('invoices', 'ProjectID', r.ProjectID); rel('subscriptions', 'ProjectID', r.ProjectID); }
   if (name === 'systems') { rel('tickets', 'SystemID', r.SystemID); rel('subscriptions', 'SystemID', r.SystemID); }
   if (name === 'invoices') rel('payments', 'InvoiceID', r.InvoiceID);
   if (name === 'subscriptions') rel('invoices', 'SubscriptionID', r.SubscriptionID);
-  if (name === 'leads') rel('quotes', 'LeadID', r.LeadID);
+  if (name === 'leads') { rel('requests', 'LeadID', r.LeadID); rel('quotes', 'LeadID', r.LeadID); }
+  if (name === 'requests' && r.LeadID) rel('quotes', 'LeadID', r.LeadID);
   if (name === 'quotes') rel('invoices', 'QuoteID', r.QuoteID);
   out.activity = readTable_('Activity').filter(a => a.Target === r[e.id]).slice(-30).reverse().map(a => ({ time: iso_(a.Time), actor: namesMap_()[a.Actor] || a.Actor, action: a.Action, details: a.Details }));
   return out;
@@ -1759,7 +1770,7 @@ function saveSettings_(b) {
 }
 function lists_() {
   return { leadStages: LEAD_STAGES, leadSources: LEAD_SOURCES, services: SERVICES, clientStatuses: CLIENT_STATUSES, projectStages: PROJECT_STAGES, health: PROJECT_HEALTH,
-    models: MODELS, taskStatuses: TASK_STATUSES, priorities: PRIORITIES, systemTypes: SYSTEM_TYPES, systemStatuses: SYSTEM_STATUSES, ticketStatuses: TICKET_STATUSES,
+    models: MODELS, taskStatuses: TASK_STATUSES, priorities: PRIORITIES, systemTypes: SYSTEM_TYPES, systemStatuses: SYSTEM_STATUSES, ticketStatuses: TICKET_STATUSES, reqStatuses: REQ_STATUSES, reqChannels: REQ_CHANNELS,
     quoteStatuses: QUOTE_STATUSES, invoiceKinds: INVOICE_KINDS, invoiceStatuses: INVOICE_SET_STATUSES, payMethods: PAY_METHODS, subKinds: SUB_KINDS, subStatuses: SUB_STATUSES,
     subPlans: SUB_PLANS };
 }
@@ -1789,6 +1800,13 @@ function dashboard_(b) {
     out.charts.pipeline = LEAD_OPEN.map(s => [s, open.filter(l => l.Stage === s).length, open.filter(l => l.Stage === s).reduce((a, l) => a + num_(l.Value), 0)]);
     open.filter(l => l.NextDate && day_(l.NextDate) < today + 86400000).slice(0, 6).forEach(l => out.attention.push({ kind: 'lead', id: l.LeadID, text: 'Follow up ' + l.Name + (l.NextAction ? ': ' + l.NextAction : ''), when: ymd_(l.NextDate) }));
     open.filter(l => l.Stage === 'New' && !l.Owner).slice(0, 4).forEach(l => out.attention.push({ kind: 'lead', id: l.LeadID, text: 'New lead nobody owns yet: ' + l.Name, when: ymd_(l.Created) }));
+  }
+  if (C('leads.view')) {
+    const reqs = readTable_('Requests');
+    out.kpis.newRequests = reqs.filter(r => r.Status === 'New').length;
+    out.kpis.openRequests = reqs.filter(r => REQ_OPEN.indexOf(r.Status) !== -1).length;
+    reqs.filter(r => r.Status === 'New').slice(-6).reverse().forEach(r => out.attention.unshift({ kind: 'request', id: r.RequestID, text: 'New website request: ' + r.Name + (r.Company ? ' (' + r.Company + ')' : '') + ', ' + r.Package + ' via ' + r.Channel, when: ymd_(r.Created) }));
+    reqs.filter(r => REQ_OPEN.indexOf(r.Status) !== -1 && r.NextDate && day_(r.NextDate) < today + 86400000).slice(0, 4).forEach(r => out.attention.push({ kind: 'request', id: r.RequestID, text: 'Follow up request from ' + r.Name + (r.NextAction ? ': ' + r.NextAction : ''), when: ymd_(r.NextDate) }));
   }
   if (C('projects.view')) {
     const projects = readTable_('Projects'), tasks = readTable_('Tasks');
@@ -2441,42 +2459,113 @@ function advisorParse_(b) {
   }
 }
 
+/**
+ * Every request from the assistant lands in the system first (Requests inbox + lead + quotation), whichever way the
+ * client wants it: by email, on WhatsApp, or both. Only then is the email sent / the WhatsApp link handed back.
+ */
 function advisorQuote_(b) {
-  if (b.website || b.company_site) return { quoteId: 'Q-0000', summary: '' }; // honeypot
+  if (b.website || b.company_site) return { quoteId: 'Q-0000', requestId: 'REQ-0000', summary: '' }; // honeypot
   publicRateLimit_();
-  const name = safe_(b.name, 80), email = cleanEmail_(b.email);
+  const channel = b.channel === 'whatsapp' ? 'WhatsApp' : b.channel === 'both' ? 'Email and WhatsApp' : 'Email';
+  const name = safe_(b.name, 80), email = String(b.email || '').trim() ? cleanEmail_(b.email) : '';
+  const phoneRaw = String(b.phone || '').replace(/[^\d+ ()-]/g, '').slice(0, 25);
   if (name.replace(/^'/, '').length < 2) throw userError_('Please enter your name.');
-  if (!email) throw userError_('Please enter your email address so we can send your quotation.');
+  if (channel !== 'WhatsApp' && !email) throw userError_('Please enter your email address so we can send your quotation.');
+  if (channel === 'WhatsApp' && phoneRaw.replace(/\D/g, '').length < 9) throw userError_('Please enter your WhatsApp number so we can reply to you.');
   if (!b.consent) throw userError_('Please agree to the terms and to us contacting you about this quotation.');
-  const phone = b.phone ? "'" + String(b.phone).replace(/[^\d+ ()-]/g, '').slice(0, 25) : '';
+  const phone = phoneRaw ? "'" + phoneRaw : '';
   const company = safe_(b.company, 120);
   const choice = b.choice === 'subscription' ? 'subscription' : 'onceoff';
   const est = estimateQuote_(b.spec || {});
   const spec = est.spec;
-  // client: reuse by email, otherwise a new prospect
-  let client = readTable_('Clients').find(c => String(c.Email).toLowerCase() === email);
-  const clientId = client ? client.ClientID : writeRow_('clients', { Name: company.replace(/^'/, '') ? company : name, ContactPerson: name, Email: email, Phone: phone, Industry: safe_(spec.industry, 80), Status: 'Prospect', Notes: 'Created by M-Tech Assist on the website.' });
-  client = readTable_('Clients').find(c => c.ClientID === clientId);
   const sub = choice === 'subscription';
+  const plainName = name.replace(/^'/, ''), plainCompany = company.replace(/^'/, '');
+  // client: reuse by email (or phone when there is no email), otherwise a new prospect
+  const digits = phoneRaw.replace(/\D/g, '').slice(-9);
+  let client = readTable_('Clients').find(c => (email && String(c.Email).toLowerCase() === email) || (!email && digits && String(c.Phone).replace(/\D/g, '').slice(-9) === digits));
+  const clientId = client ? client.ClientID : writeRow_('clients', { Name: plainCompany ? company : name, ContactPerson: name, Email: email, Phone: phone, Industry: safe_(spec.industry, 80), Status: 'Prospect', Notes: 'Created by M-Tech Assist on the website.' });
+  client = readTable_('Clients').find(c => c.ClientID === clientId);
   const lines = sub ? est.subscription.lines : est.onceOff.lines;
+  const summary = quoteSummaryText_(est, choice);
   const leadId = writeRow_('leads', { Name: name, Company: company, Email: email, Phone: phone, Service: NEED_SERVICE[spec.need] || 'Other', Source: 'Website', Stage: 'Proposal sent',
-    Value: est.onceOff.total, Message: 'From M-Tech Assist (website).\n' + quoteSummaryText_(est, choice) + '\n\n' + specText_(spec), ClientID: clientId, NextAction: 'Follow up on the assistant quotation', NextDate: ymd_(new Date(Date.now() + 2 * 86400000)) });
+    Value: est.onceOff.total, Message: 'From M-Tech Assist (website), wants it by ' + channel + '.\n' + summary + '\n\n' + specText_(spec), ClientID: clientId, NextAction: 'Confirm the assistant quotation with the client', NextDate: ymd_(new Date(Date.now() + 86400000)) });
   const totals = quoteTotals_(lines);
   const validDays = Number(setting_('quote_valid_days')) || 30;
   const quoteId = writeRow_('quotes', Object.assign({ ClientID: clientId, LeadID: leadId, Title: est.packageName + (sub ? ': monthly subscription (' + est.subscription.plan + ')' : ': once-off'), Lines: JSON.stringify(lines),
-    Status: 'Sent', ValidUntil: ymd_(new Date(Date.now() + validDays * 86400000)), CreatedBy: 'M-Tech Assist', Option: sub ? 'Subscription' : 'Once-off', Monthly: sub ? est.subscription.monthly : '',
+    Status: email ? 'Sent' : 'Draft', ValidUntil: ymd_(new Date(Date.now() + validDays * 86400000)), CreatedBy: 'M-Tech Assist', Option: sub ? 'Subscription' : 'Once-off', Monthly: sub ? est.subscription.monthly : '',
     Spec: JSON.stringify(spec), Notes: est.needsDiscovery ? 'This is a starting estimate. We will confirm the full scope and price after a short discovery call.' : '' }, totals));
-  writeCell_(entity_('leads'), leadId, 'Updated', new Date());
-  log_('website', 'assistant_quote', quoteId, name + ': ' + est.packageName + ', ' + (sub ? 'monthly' : 'once-off'));
+  const requestId = writeRow_('requests', { Channel: channel, Name: name, Company: company, Email: email, Phone: phone, Industry: safe_(spec.industry, 80), Package: est.packageName,
+    Option: sub ? 'Subscription' : 'Once-off', OnceOff: est.onceOff.total, Monthly: est.subscription.monthly, Upfront: est.subscription.upfront === null ? '' : est.subscription.upfront,
+    Spec: JSON.stringify(spec), Message: spec.notes ? safe_(spec.notes, 1500) : '', QuoteID: quoteId, LeadID: leadId, ClientID: clientId, Status: 'New',
+    NextAction: 'Confirm the quotation with the client', NextDate: ymd_(new Date(Date.now() + 86400000)) });
+  log_('website', 'request_received', requestId, plainName + ': ' + est.packageName + ', ' + (sub ? 'monthly' : 'once-off') + ', by ' + channel + ' (quote ' + quoteId + ')');
   const q = view_('quotes', findRow_(entity_('quotes'), quoteId));
-  const sent = mailQuote_(q, view_('clients', client), est, email);
+  const sent = email ? mailQuote_(q, view_('clients', client), est, email) : false;
+  if (sent) log_('website', 'quote_emailed', quoteId, 'to ' + email);
   const notify = notifyList_();
-  if (notify.length) sendMail_(notify.join(','), 'New assistant quotation ' + quoteId + ': ' + name.replace(/^'/, '') + (company ? ' (' + company.replace(/^'/, '') + ')' : ''),
-    `<p><b>${esc_(name)}</b> built a quotation with M-Tech Assist on the website.</p><p>Email: ${esc_(email)}${phone ? '<br>Phone: ' + esc_(phone.replace(/^'/, '')) : ''}</p>` +
-    `<p style="white-space:pre-wrap">${esc_(quoteSummaryText_(est, choice))}\n\n${esc_(specText_(spec))}</p>${siteLink_('/portal/#/quotes/' + quoteId, 'Open the quotation')}`, { replyTo: email });
+  if (notify.length) sendMail_(notify.join(','), 'New website request ' + requestId + ': ' + plainName + (plainCompany ? ' (' + plainCompany + ')' : '') + ' via ' + channel,
+    `<p><b>${esc_(name)}</b> built a quotation with M-Tech Assist and wants it by <b>${esc_(channel)}</b>.</p><p>${email ? 'Email: ' + esc_(email) + '<br>' : ''}${phoneRaw ? 'Phone / WhatsApp: ' + esc_(phoneRaw) : ''}</p>` +
+    `<p style="white-space:pre-wrap">${esc_(summary)}\n\n${esc_(specText_(spec))}</p>${siteLink_('/portal/#/requests/' + requestId, 'Open the request')}`, email ? { replyTo: email } : {});
   const wa = waNumber_();
-  const waText = 'Hi M-Tech, I built a quotation with M-Tech Assist.\nReference: ' + quoteId + '\nName: ' + name.replace(/^'/, '') + (company ? '\nCompany: ' + company.replace(/^'/, '') : '') + '\n' + quoteSummaryText_(est, choice);
-  return { quoteId, leadId, emailed: !!sent, summary: quoteSummaryText_(est, choice), whatsapp: wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent(waText) : '', phone: setting_('company_phone') };
+  const waText = 'Hi M-Tech, I built a quotation with M-Tech Assist.\nRequest: ' + requestId + ' (quote ' + quoteId + ')\nName: ' + plainName + (plainCompany ? '\nCompany: ' + plainCompany : '') + '\n' + summary;
+  return { requestId, quoteId, leadId, emailed: !!sent, channel, summary, whatsapp: wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent(waText) : '', phone: setting_('company_phone') };
+}
+
+/* ---------- staff: website requests inbox ---------- */
+
+function patchRow_(e, id, data) {
+  withLock_(() => {
+    const sh = sheet_(e.tab); const rows = sh.getDataRange().getValues();
+    const idx = rows.findIndex((r, i) => i > 0 && r[0] === id);
+    if (idx < 1) throw userError_('That record no longer exists.', 'notfound');
+    const h = TABS[e.tab];
+    Object.keys(data).forEach(k => { const c = h.indexOf(k); if (c !== -1) sh.getRange(idx + 1, c + 1).setValue(data[k]); });
+    const u = h.indexOf('Updated'); if (u !== -1) sh.getRange(idx + 1, u + 1).setValue(new Date());
+  });
+}
+
+/** A note on the request's timeline (a call with the client, what was agreed, ...). */
+function requestNote_(b) {
+  const user = requirePerm_(b.token, 'leads.edit');
+  const e = entity_('requests'), r = mustFind_(e, b.id);
+  const note = String(b.note || '').trim().slice(0, 2000);
+  if (note.length < 2) throw userError_('Type a note first.');
+  const patch = {};
+  if (b.status && REQ_STATUSES.indexOf(b.status) !== -1 && b.status !== r.Status) patch.Status = b.status;
+  if (r.Status === 'New' && !patch.Status) patch.Status = 'In discussion';
+  if (!r.Owner) patch.Owner = user.Email;
+  patchRow_(e, r.RequestID, patch);
+  log_(user.Email, 'note', r.RequestID, note.replace(/^[=+\-@]/, "'$&"));
+  if (patch.Status) log_(user.Email, 'request_status', r.RequestID, r.Status + ' → ' + patch.Status);
+  return { ok: true, status: patch.Status || r.Status };
+}
+
+/** Staff checked the request: mark it confirmed, take ownership, optionally email the client the (latest) quotation. */
+function requestConfirm_(b) {
+  const user = requirePerm_(b.token, 'leads.edit');
+  const e = entity_('requests'), r = mustFind_(e, b.id);
+  patchRow_(e, r.RequestID, { Status: 'Confirmed', Owner: r.Owner || user.Email, NextAction: 'Agree the scope and send the agreement', NextDate: ymd_(new Date(Date.now() + 2 * 86400000)) });
+  log_(user.Email, 'request_confirmed', r.RequestID, b.note ? String(b.note).slice(0, 500) : 'Quotation checked and confirmed');
+  let emailed = '';
+  if (b.email) {
+    if (!can_(user, 'quotes.approve')) throw userError_('Confirmed. You need approval rights to email the quotation.');
+    if (!r.QuoteID) throw userError_('Confirmed, but there is no quotation linked to email.');
+    emailed = sendQuote_({ token: b.token, id: r.QuoteID, to: r.Email || undefined }).to;
+  }
+  if (r.LeadID) { try { const l = findRow_(entity_('leads'), r.LeadID); if (l && ['New', 'Contacted', 'Discovery call'].indexOf(l.Stage) !== -1) writeCell_(entity_('leads'), r.LeadID, 'Stage', 'Proposal sent'); } catch (x) { /* lead removed */ } }
+  return { ok: true, emailed };
+}
+
+/** Request outcome: accepted (lead won) or declined (lead lost). */
+function requestClose_(b) {
+  const user = requirePerm_(b.token, 'leads.edit');
+  const e = entity_('requests'), r = mustFind_(e, b.id);
+  const won = b.outcome === 'accepted';
+  patchRow_(e, r.RequestID, { Status: won ? 'Accepted' : 'Declined', NextAction: '', NextDate: '' });
+  log_(user.Email, won ? 'request_accepted' : 'request_declined', r.RequestID, String(b.note || '').slice(0, 500));
+  if (r.QuoteID) { try { const q = findRow_(entity_('quotes'), r.QuoteID); if (q && q.Status !== (won ? 'Accepted' : 'Declined')) setQuoteStatus_({ token: b.token, id: r.QuoteID, status: won ? 'Accepted' : 'Declined' }); } catch (x) { /* no permission or quote gone: request still closed */ } }
+  if (r.LeadID && !won) { try { writeCell_(entity_('leads'), r.LeadID, 'Stage', 'Lost'); } catch (x) { /* lead removed */ } }
+  return { ok: true };
 }
 
 /* ---------- staff: quote builder ---------- */
@@ -2488,6 +2577,7 @@ function estimateAction_(b) {
 
 function quoteFromSpec_(b) {
   const user = requirePerm_(b.token, 'quotes.edit');
+  if (b.requestId) { const rq = mustFind_(entity_('requests'), b.requestId); b.clientId = b.clientId || rq.ClientID; b.leadId = b.leadId || rq.LeadID; }
   const est = estimateQuote_(b.spec || {});
   const opts = b.option === 'both' ? ['onceoff', 'subscription'] : [b.option === 'subscription' ? 'subscription' : 'onceoff'];
   const ids = opts.map(o => {
@@ -2499,6 +2589,13 @@ function quoteFromSpec_(b) {
     return r.id;
   });
   log_(user.Email, 'quote_builder', ids.join(', '), est.packageName);
+  if (b.requestId) {
+    const re = entity_('requests'), rq = mustFind_(re, b.requestId);
+    const subFirst = opts[0] === 'subscription';
+    patchRow_(re, rq.RequestID, { QuoteID: ids[0], Package: est.packageName, Option: subFirst ? 'Subscription' : 'Once-off', OnceOff: est.onceOff.total, Monthly: est.subscription.monthly,
+      Upfront: est.subscription.upfront === null ? '' : est.subscription.upfront, Spec: JSON.stringify(est.spec), Status: ['Accepted', 'Declined'].indexOf(rq.Status) === -1 ? 'Revised' : rq.Status, Owner: rq.Owner || user.Email });
+    log_(user.Email, 'request_revised', rq.RequestID, 'New quotation ' + ids.join(' and ') + ': ' + est.packageName + ', once-off ' + est.onceOff.total + ', monthly ' + est.subscription.monthly);
+  }
   return { ids, estimate: est };
 }
 
@@ -2525,6 +2622,9 @@ Object.assign(ACTIONS, {
   estimate: estimateAction_,
   quoteFromSpec: quoteFromSpec_,
   sendQuote: sendQuote_,
+  requestNote: requestNote_,
+  requestConfirm: requestConfirm_,
+  requestClose: requestClose_,
 });
 
 function demoInit_() {

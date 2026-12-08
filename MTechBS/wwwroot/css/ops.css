@@ -315,3 +315,16 @@ body.modal-open{overflow:hidden}
 .qb-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 @media (max-width:1000px){.qb-grid{grid-template-columns:1fr}.qb-result{position:static}}
 .form-hint{display:block;margin-top:4px;font-size:.78rem;color:var(--text-3,#64748b)}
+
+/* website requests */
+.req-summary .detail-fields{margin:16px 0 8px}
+.req-prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.req-prices>div{border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.req-prices>div.chosen{border-color:var(--blue,#1d4ed8);box-shadow:inset 0 0 0 1px var(--blue,#1d4ed8)}
+.req-prices span{font-size:.75rem;font-weight:600;color:var(--text-3,#64748b);text-transform:uppercase;letter-spacing:.06em}
+.req-prices b{font-size:1.2rem}.req-prices b small{font-size:.75rem;opacity:.7}
+.req-prices em{font-style:normal;font-size:.78rem;color:var(--text-3,#64748b)}
+.req-note{display:grid;gap:8px}
+.q-wa-btn,.q-wa-btn:hover{background:#1fa855;color:#fff!important;border-color:#1fa855}
+.q-wa-btn .ic{stroke:currentColor}
+@media (max-width:700px){.req-prices{grid-template-columns:1fr}}

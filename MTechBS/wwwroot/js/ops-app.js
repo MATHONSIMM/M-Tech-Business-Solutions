@@ -25,7 +25,7 @@
   var BADGE = { active: ['Won', 'Active', 'Live', 'Paid', 'Accepted', 'Done', 'Completed', 'Resolved', 'Verified', 'On track', 'Up'],
     pending: ['New', 'Contacted', 'Pending', 'Draft', 'Waiting', 'Part paid', 'Waiting on client', 'At risk', 'Recorded', 'Planned', 'To do', 'Testing', 'Launch'],
     error: ['Lost', 'Overdue', 'Declined', 'Blocked', 'Cancelled', 'Suspended', 'Down', 'Urgent', 'Expired'],
-    info: ['Discovery call', 'Proposal sent', 'Sent', 'In progress', 'Open', 'Build', 'Design', 'Discovery', 'Support', 'High'],
+    info: ['Discovery call', 'Proposal sent', 'Sent', 'In progress', 'In discussion', 'Revised', 'Confirmed', 'Open', 'Build', 'Design', 'Discovery', 'Support', 'High'],
     inactive: ['Prospect', 'Past', 'On hold', 'Paused', 'Retired', 'Low', 'Normal'] };
   function badge(s) { if (!s) return ''; var k = 'inactive'; Object.keys(BADGE).forEach(function (x) { if (BADGE[x].indexOf(s) !== -1) k = x; }); return '<span class="badge badge--' + k + '">' + esc(s) + '</span>'; }
   function toast(msg, kind) { var w = $('#toasts'); var t = document.createElement('div'); t.className = 'toast toast--' + (kind || 'ok'); t.textContent = msg; w.appendChild(t); setTimeout(function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 400); }, 3200); }
@@ -39,7 +39,7 @@
   /* ---------------- menu ---------------- */
   var NAV = [
     { g: 'Overview', items: [['dashboard', 'Dashboard', 'grid', 'dashboard.view']] },
-    { g: 'Pipeline', items: [['leads', 'Leads', 'users', 'leads.view'], ['clients', 'Clients', 'briefcase', 'clients.view']] },
+    { g: 'Pipeline', items: [['requests', 'Website requests', 'mail', 'leads.view'], ['leads', 'Leads', 'users', 'leads.view'], ['clients', 'Clients', 'briefcase', 'clients.view']] },
     { g: 'Delivery', items: [['projects', 'Projects', 'layers', 'projects.view'], ['tasks', 'Tasks', 'checksquare', 'projects.view'], ['systems', 'Systems', 'monitor', 'systems.view'], ['tickets', 'Support', 'handshake', 'support.view']] },
     { g: 'Finance', items: [['quotes', 'Quotations', 'file', 'quotes.view'], ['quote-builder', 'Quote builder', 'bulb', 'quotes.edit'], ['invoices', 'Invoices', 'receipt', 'invoices.view'], ['payments', 'Payments', 'money', 'invoices.view'], ['subscriptions', 'Subscriptions', 'calendar', 'subs.view']] },
     { g: 'Company', items: [['reports', 'Reports', 'chart', 'reports.view'], ['team', 'Team and access', 'user', 'users.view'], ['activity', 'Activity log', 'clock', 'audit.view'], ['settings', 'Settings', 'settings', 'settings.view']] },
@@ -82,6 +82,13 @@
       { k: 'LiveUrl', l: 'Live address', t: 'url' }, { k: 'AdminUrl', l: 'Admin / staff address', t: 'url' }, { k: 'RepoUrl', l: 'Code repository', t: 'url' },
       { k: 'Backend', l: 'Backend' }, { k: 'Hosting', l: 'Hosting' }, { k: 'Domain', l: 'Domain' }, { k: 'LastDeploy', l: 'Last deployed', t: 'date' },
       { k: 'Notes', l: 'Notes (no passwords here)', t: 'textarea', full: 1 }]; },
+    requests: function () { return [
+      { k: 'Name', l: 'Name', req: 1 }, { k: 'Company', l: 'Business name' }, { k: 'Email', l: 'Email', t: 'email' }, { k: 'Phone', l: 'Phone / WhatsApp', t: 'tel' },
+      { k: 'Channel', l: 'Wants it by', t: 'select', o: L('reqChannels') }, { k: 'Status', l: 'Status', t: 'select', o: L('reqStatuses') }, { k: 'Owner', l: 'Handled by', t: 'staff' },
+      { k: 'Industry', l: 'Industry' }, { k: 'Package', l: 'Package' }, { k: 'Option', l: 'Payment option', t: 'select', o: ['Once-off', 'Subscription'] },
+      { k: 'OnceOff', l: 'Once-off price', t: 'money' }, { k: 'Monthly', l: 'Monthly fee', t: 'money' }, { k: 'Upfront', l: 'Once-off on the monthly option', t: 'money' },
+      { k: 'NextAction', l: 'Next action' }, { k: 'NextDate', l: 'Next action date', t: 'date' }, { k: 'QuoteID', l: 'Current quotation', t: 'ref', ref: 'quotes' },
+      { k: 'LeadID', l: 'Lead', t: 'ref', ref: 'leads' }, { k: 'ClientID', l: 'Client', t: 'ref', ref: 'clients' }, { k: 'Message', l: 'Client notes', t: 'textarea', full: 1 }]; },
     tickets: function () { return [
       { k: 'Subject', l: 'Subject', req: 1, full: 1 }, { k: 'ClientID', l: 'Client', t: 'ref', ref: 'clients' }, { k: 'SystemID', l: 'System', t: 'ref', ref: 'systems' },
       { k: 'Priority', l: 'Priority', t: 'select', o: L('priorities') }, { k: 'Status', l: 'Status', t: 'select', o: L('ticketStatuses') }, { k: 'Owner', l: 'Assigned to', t: 'staff' },
@@ -103,8 +110,8 @@
       { k: 'Status', l: 'Status', t: 'select', o: L('subStatuses') }, { k: 'ProjectID', l: 'Project', t: 'ref', ref: 'projects' }, { k: 'SystemID', l: 'System', t: 'ref', ref: 'systems' },
       { k: 'Notes', l: 'Notes', t: 'textarea', full: 1 }]; },
   };
-  var LABEL = { leads: 'lead', clients: 'client', projects: 'project', tasks: 'task', systems: 'system', tickets: 'support ticket', quotes: 'quotation', invoices: 'invoice', payments: 'payment', subscriptions: 'subscription' };
-  var TITLE = { leads: 'Leads', clients: 'Clients', projects: 'Projects', tasks: 'Tasks', systems: 'Systems', tickets: 'Support', quotes: 'Quotations', invoices: 'Invoices', payments: 'Payments', subscriptions: 'Subscriptions' };
+  var LABEL = { requests: 'website request', leads: 'lead', clients: 'client', projects: 'project', tasks: 'task', systems: 'system', tickets: 'support ticket', quotes: 'quotation', invoices: 'invoice', payments: 'payment', subscriptions: 'subscription' };
+  var TITLE = { requests: 'Website requests', leads: 'Leads', clients: 'Clients', projects: 'Projects', tasks: 'Tasks', systems: 'Systems', tickets: 'Support', quotes: 'Quotations', invoices: 'Invoices', payments: 'Payments', subscriptions: 'Subscriptions' };
 
   /* ---------------- reference pickers ---------------- */
   function refOptions(entity) {
@@ -228,6 +235,7 @@
 
   /* ---------------- generic list page ---------------- */
   var COLS = {
+    requests: [['id', 'Ref', 'ref'], ['Name', 'From', function (r) { return '<b>' + esc(r.Name) + '</b><small>' + esc(r.Company || r.Email || r.Phone) + '</small>'; }], ['Package', 'Package', function (r) { return esc(r.Package) + '<small>' + esc(r.Option === 'Subscription' ? money(r.Monthly) + '/month' : money(r.OnceOff) + ' once-off') + '</small>'; }], ['Channel', 'Wants it by'], ['Status', 'Status', 'badge'], ['Owner', 'Handled by', 'staff'], ['Created', 'Received', function (r) { return date(r.Created) + '<small>' + ago(r.Created) + '</small>'; }]],
     leads: [['id', 'Ref', 'ref'], ['Name', 'Lead', function (r) { return '<b>' + esc(r.Name) + '</b>' + (r.Company ? '<small>' + esc(r.Company) + '</small>' : ''); }], ['Service', 'Service'], ['Source', 'Source'], ['Value', 'Value', 'money'], ['Stage', 'Stage', 'badge'], ['Owner', 'Owner', 'staff'], ['NextDate', 'Next action', function (r) { return r.NextDate ? '<span class="' + (r.NextDate < today() && ['Won', 'Lost'].indexOf(r.Stage) === -1 ? 'late' : '') + '">' + date(r.NextDate) + '</span><small>' + esc(r.NextAction) + '</small>' : ''; }]],
     clients: [['id', 'Ref', 'ref'], ['Name', 'Client', function (r) { return '<b>' + esc(r.Name) + '</b><small>' + esc(r.Industry) + '</small>'; }], ['ContactPerson', 'Contact', function (r) { return esc(r.ContactPerson) + '<small>' + esc(r.Email || r.Phone) + '</small>'; }], ['Status', 'Status', 'badge'], ['Owner', 'Owner', 'staff'], ['Created', 'Since', 'date']],
     projects: [['id', 'Ref', 'ref'], ['Name', 'Project', function (r) { return '<b>' + esc(r.Name) + '</b><small>' + esc(nm(r.ClientID)) + '</small>'; }], ['Stage', 'Stage', 'badge'], ['Health', 'Health', 'badge'], ['Progress', 'Progress', function (r) { return progress(r.Progress); }], ['Owner', 'Lead', 'staff'], ['Due', 'Due', 'date']],
@@ -239,7 +247,7 @@
     payments: [['id', 'Ref', 'ref'], ['InvoiceID', 'Invoice', function (r) { return link('invoices', r.InvoiceID, r.InvoiceID) + '<small>' + esc(nm(r.ClientID)) + '</small>'; }], ['Amount', 'Amount', 'money'], ['Date', 'Received', 'date'], ['Method', 'Method'], ['Reference', 'Reference'], ['Status', 'Status', 'badge']],
     subscriptions: [['id', 'Ref', 'ref'], ['Plan', 'Plan', function (r) { return '<b>' + esc(r.Plan) + '</b><small>' + esc(nm(r.ClientID)) + '</small>'; }], ['Monthly', 'Per month', 'money'], ['Kind', 'Type'], ['MonthsPaid', 'Paid', function (r) { return r.TermMonths ? esc(r.MonthsPaid) + ' of ' + esc(r.TermMonths) : esc(r.MonthsPaid) + ' months'; }], ['NextBilling', 'Next billing', 'date'], ['Status', 'Status', 'badge']],
   };
-  var FILTERS = { leads: ['Stage', 'Source', 'Owner'], clients: ['Status', 'Owner'], projects: ['Stage', 'Health', 'Owner'], tasks: ['Status', 'Priority', 'Owner'], systems: ['Status', 'Type'],
+  var FILTERS = { requests: ['Status', 'Channel', 'Owner'], leads: ['Stage', 'Source', 'Owner'], clients: ['Status', 'Owner'], projects: ['Stage', 'Health', 'Owner'], tasks: ['Status', 'Priority', 'Owner'], systems: ['Status', 'Type'],
     tickets: ['Status', 'Priority', 'Owner'], quotes: ['Status'], invoices: ['Shown', 'Kind'], payments: ['Status', 'Method'], subscriptions: ['Status', 'Plan', 'Kind'] };
   var BOARD = { leads: ['Stage', function () { return L('leadStages'); }], projects: ['Stage', function () { return L('projectStages').filter(function (s) { return s !== 'Cancelled'; }); }] };
   function progress(p) { p = Number(p) || 0; return '<span class="prog"><i style="width:' + Math.min(100, p) + '%"></i></span><small>' + p + '%</small>'; }
@@ -339,7 +347,7 @@
     }
     return esc(v);
   }
-  var RELATED_LABEL = { leads: 'Leads', projects: 'Projects', systems: 'Systems', tickets: 'Support tickets', quotes: 'Quotations', invoices: 'Invoices', subscriptions: 'Subscriptions', payments: 'Payments', tasks: 'Tasks' };
+  var RELATED_LABEL = { requests: 'Website requests', leads: 'Leads', projects: 'Projects', systems: 'Systems', tickets: 'Support tickets', quotes: 'Quotations', invoices: 'Invoices', subscriptions: 'Subscriptions', payments: 'Payments', tasks: 'Tasks' };
   function detailPage(entity, id) {
     return api('get', { entity: entity, id: id }).then(function (d) {
       Object.assign(S.names, d.names || {});
@@ -371,13 +379,51 @@
         var add = e.target.closest('[data-add]'); if (add && hook.add) { var k = add.getAttribute('data-add'); editForm(k, null, hook.add[k]).then(rerender); }
         if (hook.click) hook.click(e, r, d);
       });
+      if (hook.after) hook.after();
     });
   }
-  var SING = { leads: 'lead', clients: 'client', projects: 'project', tasks: 'task', systems: 'system', tickets: 'ticket', quotes: 'quotation', invoices: 'invoice', payments: 'payment', subscriptions: 'subscription' };
+  var SING = { requests: 'request', leads: 'lead', clients: 'client', projects: 'project', tasks: 'task', systems: 'system', tickets: 'ticket', quotes: 'quotation', invoices: 'invoice', payments: 'payment', subscriptions: 'subscription' };
   function prettyAction(a) { var m = /^([a-z]+)_(created|updated|deleted)$/.exec(a); if (m && SING[m[1]]) return m[2][0].toUpperCase() + m[2].slice(1) + ' ' + SING[m[1]]; return String(a).replace(/_/g, ' ').replace(/^(\w)/, function (c) { return c.toUpperCase(); }); }
 
   /* per-entity detail extras */
   var DETAIL = {
+    requests: function (r) {
+      var acts = '', spec = r.SpecObj || {}, O = window.SPEC_OPTIONS || {}, lab = function (list, v) { return window.labelOf_ && list ? window.labelOf_(list, v) : v; };
+      var open = ['Accepted', 'Declined'].indexOf(r.Status) === -1;
+      var phone = String(r.Phone || '').replace(/\D/g, '').replace(/^0/, '27');
+      if (phone) acts += '<a class="btn btn--sm q-wa-btn" href="https://wa.me/' + phone + '?text=' + encodeURIComponent('Hi ' + String(r.Name).split(' ')[0] + ', this is M-Tech about your quotation request ' + r.id + '.') + '" target="_blank" rel="noopener">' + ic('whatsapp') + ' WhatsApp client</a>';
+      if (r.Email) acts += '<a class="btn btn--ghost btn--sm" href="mailto:' + esc(r.Email) + '?subject=' + encodeURIComponent('Your M-Tech quotation ' + (r.QuoteID || r.id)) + '">' + ic('mail') + ' Email</a>';
+      if (can('leads.edit') && open) {
+        if (r.Status !== 'Confirmed') acts += '<button class="btn btn--cyan btn--sm" data-confirm>' + ic('check') + ' Confirm</button>';
+        if (can('quotes.edit')) acts += '<a class="btn btn--ghost btn--sm" href="#/quote-builder/' + encodeURIComponent(r.id) + '">' + ic('bulb') + ' Revise quotation</a>';
+        acts += '<button class="btn btn--ghost btn--sm" data-close-req="accepted">Accepted</button><button class="btn btn--ghost btn--sm danger" data-close-req="declined">Declined</button>';
+      }
+      var specRows = [['What they need', lab(O.need, spec.need)], ['Industry', spec.industry || r.Industry], ['Pages', spec.pages], ['Design', lab(O.design, spec.design)],
+        ['Features', (spec.features || []).map(function (f) { return lab(O.features, f); }).join(', ') || 'None extra'], ['Timeline', lab(O.timeline, spec.timeline)]];
+      var top = '<section class="card req-summary"><div class="req-prices">' +
+        '<div class="' + (r.Option === 'Once-off' ? 'chosen' : '') + '"><span>Once-off</span><b>' + money(r.OnceOff) + '</b></div>' +
+        '<div class="' + (r.Option === 'Subscription' ? 'chosen' : '') + '"><span>Monthly</span><b>' + money(r.Monthly) + '<small>/month</small></b>' + (r.Upfront !== '' && r.Upfront != null ? '<em>+ ' + money(r.Upfront) + ' once-off</em>' : '') + '</div>' +
+        '<div><span>Chose</span><b>' + esc(r.Option || '-') + '</b><em>by ' + esc(r.Channel) + '</em></div></div>' +
+        '<div class="detail-fields">' + specRows.map(function (x) { return '<div><div class="detail-field-label">' + esc(x[0]) + '</div><div class="detail-field-value">' + esc(x[1] == null ? '' : x[1]) + '</div></div>'; }).join('') + '</div>' +
+        (r.Message ? '<div class="detail-field-label">Client notes</div><p class="pre">' + esc(r.Message) + '</p>' : '') + '</section>';
+      var side = can('leads.edit') ? '<section class="card"><div class="card-header"><h2 class="card-title">Add an update</h2></div><form data-note class="req-note">' +
+        '<textarea class="form-control" name="note" rows="3" maxlength="2000" placeholder="e.g. Spoke to the client on WhatsApp, they want a gallery added" required></textarea>' +
+        '<label class="form-label">Status</label><select class="form-control" name="status">' + L('reqStatuses').map(function (x) { return '<option' + (x === r.Status ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
+        '<button class="btn btn--primary btn--sm" type="submit">Save update</button></form></section>' : '';
+      return { actions: acts, top: top, side: side, click: function (e) {
+        if (e.target.closest('[data-confirm]')) {
+          var m = modal('<h2 class="modal-title">Confirm request ' + esc(r.id) + '</h2><p class="text-muted">You have checked the request and the quotation is right. It is assigned to you if nobody has it yet.</p>' +
+            (can('quotes.approve') && r.QuoteID ? '<label class="check"><input type="checkbox" id="cf-mail"' + (r.Email ? ' checked' : ' disabled') + '> Email quotation ' + esc(r.QuoteID) + ' to the client' + (r.Email ? ' (' + esc(r.Email) + ')' : ' (add their email first)') + '</label>' : '') +
+            '<div class="modal-actions"><button class="btn btn--ghost" data-close>Cancel</button><button class="btn btn--primary" id="cf-go">Confirm</button></div>', 'modal--sm');
+          $('#cf-go', m.el).addEventListener('click', function () { var mail = $('#cf-mail', m.el) && $('#cf-mail', m.el).checked; m.close(); api('requestConfirm', { id: r.id, email: mail }).then(function (x) { invalidate('requests'); toast('Confirmed' + (x.emailed ? ', quotation emailed to ' + x.emailed : '')); rerender(); }).catch(fail); });
+        }
+        var c = e.target.closest('[data-close-req]');
+        if (c) { var won = c.getAttribute('data-close-req') === 'accepted'; confirmBox(won ? 'Mark ' + r.id + ' accepted? The quotation is accepted and the lead marked won.' : 'Mark ' + r.id + ' declined? The lead is marked lost.', won ? 'Accepted' : 'Declined').then(function (y) { if (y) api('requestClose', { id: r.id, outcome: won ? 'accepted' : 'declined' }).then(function () { invalidate('requests'); toast('Request ' + (won ? 'accepted' : 'declined')); rerender(); }).catch(fail); }); }
+      }, after: function () {
+        var f = $('[data-note]'); if (!f) return;
+        f.addEventListener('submit', function (e) { e.preventDefault(); var b = $('button', f); b.disabled = true; api('requestNote', { id: r.id, note: f.note.value, status: f.status.value }).then(function () { invalidate('requests'); toast('Update saved'); rerender(); }).catch(function (x) { b.disabled = false; fail(x); }); });
+      } };
+    },
     leads: function (r) {
       var acts = '';
       if (can('leads.edit') && can('projects.edit') && !r.ProjectID && r.Stage !== 'Lost') acts += '<button class="btn btn--cyan btn--sm" data-convert>' + ic('rocket') + ' Won: create client and project</button>';
@@ -528,6 +574,7 @@
       Object.assign(S.names, d.names || {});
       var k = d.kpis, h = new Date().getHours();
       var cards = [];
+      if (k.newRequests !== undefined) cards.push(['mail', k.newRequests, 'New website requests', k.openRequests + ' open in total', '#/requests']);
       if (k.openLeads !== undefined) cards.push(['users', k.openLeads, 'Open leads', moneyShort(k.pipelineValue) + ' in the pipeline', '#/leads']);
       if (k.activeProjects !== undefined) cards.push(['layers', k.activeProjects, 'Active projects', (k.atRisk ? k.atRisk + ' at risk or blocked' : 'all on track'), '#/projects']);
       if (k.mrr !== undefined) cards.push(['calendar', moneyShort(k.mrr), 'Monthly recurring', k.activeSubs + ' active plan' + (k.activeSubs === 1 ? '' : 's'), '#/subscriptions']);
@@ -543,7 +590,7 @@
       html += '<div class="dash-grid">';
       if (c.invoiced) html += '<section class="card span-2"><div class="card-header"><div><h2 class="card-title">Money in</h2><span class="card-sub">Invoiced and collected, last 6 months</span></div><div class="chart-legend"><span><i style="background:#2563eb"></i>Invoiced</span><span><i style="background:#06b6d4"></i>Collected</span></div></div><div class="chart-box" id="ch-money"></div></section>';
       else if (c.leads) html += '<section class="card span-2"><div class="card-header"><div><h2 class="card-title">Leads per month</h2></div></div><div class="chart-box" id="ch-leads"></div></section>';
-      html += '<section class="card"><div class="card-header"><h2 class="card-title">Needs attention</h2><span class="count-pill">' + d.attention.length + '</span></div>' + (d.attention.length ? '<ul class="attn">' + d.attention.map(function (a) { var href = { lead: 'leads', project: 'projects', task: 'tasks', invoice: 'invoices', system: 'systems', ticket: 'tickets', payments: 'payments', billing: 'subscriptions' }[a.kind]; return '<li><a href="#/' + href + (a.id ? '/' + a.id : '') + '"><span class="attn-ic attn-' + a.kind + '">' + ic({ lead: 'users', project: 'layers', task: 'checksquare', invoice: 'receipt', system: 'monitor', ticket: 'handshake', payments: 'money', billing: 'calendar' }[a.kind]) + '</span><span>' + esc(a.text) + (a.when ? '<small>' + date(a.when) + '</small>' : '') + '</span></a></li>'; }).join('') + '</ul>' : '<div class="empty small">' + ic('check') + '<p>Nothing urgent. Nice.</p></div>') + '</section>';
+      html += '<section class="card"><div class="card-header"><h2 class="card-title">Needs attention</h2><span class="count-pill">' + d.attention.length + '</span></div>' + (d.attention.length ? '<ul class="attn">' + d.attention.map(function (a) { var href = { request: 'requests', lead: 'leads', project: 'projects', task: 'tasks', invoice: 'invoices', system: 'systems', ticket: 'tickets', payments: 'payments', billing: 'subscriptions' }[a.kind]; return '<li><a href="#/' + href + (a.id ? '/' + a.id : '') + '"><span class="attn-ic attn-' + a.kind + '">' + ic({ request: 'mail', lead: 'users', project: 'layers', task: 'checksquare', invoice: 'receipt', system: 'monitor', ticket: 'handshake', payments: 'money', billing: 'calendar' }[a.kind]) + '</span><span>' + esc(a.text) + (a.when ? '<small>' + date(a.when) + '</small>' : '') + '</span></a></li>'; }).join('') + '</ul>' : '<div class="empty small">' + ic('check') + '<p>Nothing urgent. Nice.</p></div>') + '</section>';
       if (d.systems && d.systems.length) html += '<section class="card span-3"><div class="card-header"><div><h2 class="card-title">Our systems</h2><span class="card-sub">Everything we run and build, with live links</span></div><div class="toolbar-right"><button class="btn btn--ghost btn--sm" data-check-all>' + ic('shield') + ' Check all now</button><a class="btn btn--ghost btn--sm" href="#/systems">All systems</a></div></div><div class="sys-grid">' + d.systems.map(sysCard).join('') + '</div></section>';
       if (c.pipeline) html += '<section class="card"><div class="card-header"><h2 class="card-title">Sales pipeline</h2><a class="card-sub" href="#/leads">Leads</a></div><ul class="pipe">' + c.pipeline.map(function (p) { var max = Math.max.apply(null, c.pipeline.map(function (x) { return x[1]; }).concat(1)); return '<li><div class="pipe-row"><span>' + esc(p[0]) + '</span><b>' + p[1] + (p[2] ? ' · ' + moneyShort(p[2]) : '') + '</b></div><div class="bar"><i style="width:' + (p[1] / max * 100) + '%"></i></div></li>'; }).join('') + '</ul></section>';
       if (c.projects) html += '<section class="card"><div class="card-header"><h2 class="card-title">Projects by stage</h2><a class="card-sub" href="#/projects">Board</a></div><div class="chart-box chart-box--sm" id="ch-proj"></div></section>';
@@ -655,12 +702,15 @@
     setTitle('Quote builder');
     var E = window.estimateQuote_, O = window.SPEC_OPTIONS;
     if (typeof E !== 'function') { view.innerHTML = '<div class="empty"><p>The pricing engine did not load. Refresh the page.</p></div>'; return; }
-    return Promise.all([refOptions('clients'), presetLead ? api('get', { entity: 'leads', id: presetLead }).catch(function () { return null; }) : null]).then(function (res) {
-      var clients = res[0], lead = res[1] && res[1].record;
+    var isReq = /^REQ-/.test(presetLead || '');
+    return Promise.all([refOptions('clients'), presetLead ? api('get', { entity: isReq ? 'requests' : 'leads', id: presetLead }).catch(function () { return null; }) : null]).then(function (res) {
+      var clients = res[0], lead = !isReq && res[1] && res[1].record, req = isReq && res[1] && res[1].record;
+      if (req) lead = { id: req.LeadID, ClientID: req.ClientID, Message: req.Message || '' };
       var spec = { need: 'new', industry: '', pages: 5, design: 'custom', features: [], timeline: 'flexible', notes: '' };
-      if (lead) { var pre = window.parseSpecText_(lead.Message || ''); Object.keys(pre).forEach(function (k) { spec[k] = pre[k]; }); }
+      if (req && req.SpecObj) Object.keys(req.SpecObj).forEach(function (k) { spec[k] = req.SpecObj[k]; });
+      else if (lead) { var pre = window.parseSpecText_(lead.Message || ''); Object.keys(pre).forEach(function (k) { spec[k] = pre[k]; }); }
       var sel = function (name, list, v) { return '<select class="form-control" name="' + name + '">' + list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(v) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
-      view.innerHTML = '<div class="page-intro"><div><h1>Quote builder</h1><p>Enter what the client needs. The system picks the package and prices both options from the M-Tech price list: once-off and monthly subscription.</p></div></div>' +
+      view.innerHTML = (req ? '<a class="back" href="#/requests/' + encodeURIComponent(req.id) + '">' + ic('arrow', 'flip') + ' Request ' + esc(req.id) + '</a>' : '') + '<div class="page-intro"><div><h1>' + (req ? 'Revise quotation for ' + esc(req.Name) : 'Quote builder') + '</h1><p>Enter what the client needs. The system picks the package and prices both options from the M-Tech price list: once-off and monthly subscription.</p></div></div>' +
         '<div class="qb-grid"><form class="card qb-form" data-qb>' +
         '<div class="form-grid">' +
         '<label class="form-group full"><span class="form-label">Client</span><select class="form-control" name="client" required><option value="">Choose a client…</option>' + clients.map(function (c) { return '<option value="' + esc(c[0]) + '"' + (lead && lead.ClientID === c[0] ? ' selected' : '') + '>' + esc(c[1]) + '</option>'; }).join('') + '</select>' +
@@ -673,7 +723,7 @@
         '<label class="form-group"><span class="form-label">Design</span>' + sel('design', O.design, spec.design) + '</label>' +
         '<label class="form-group"><span class="form-label">Timeline</span>' + sel('timeline', O.timeline, spec.timeline) + '</label>' +
         '<div class="form-group full"><span class="form-label">Features</span><div class="qb-feats">' + O.features.map(function (f) { return '<label class="check"><input type="checkbox" name="f" value="' + f[0] + '"' + (spec.features.indexOf(f[0]) !== -1 ? ' checked' : '') + '> ' + esc(f[1]) + '</label>'; }).join('') + '</div></div>' +
-        '<label class="form-group full"><span class="form-label">Other notes (saved with the specification)</span><textarea class="form-control" name="notes" rows="2"></textarea></label>' +
+        '<label class="form-group full"><span class="form-label">Other notes (saved with the specification)</span><textarea class="form-control" name="notes" rows="2">' + esc(spec.notes || '') + '</textarea></label>' +
         '</div></form><div class="qb-result" data-result></div></div>';
       var f = $('[data-qb]'), out = $('[data-result]');
       function read() {
@@ -712,7 +762,7 @@
         if (!f.client.value) { toast('Choose the client first.', 'bad'); f.client.focus(); return; }
         b.disabled = true;
         var mail = $('[name=mail]', out) && $('[name=mail]', out).checked;
-        api('quoteFromSpec', { clientId: f.client.value, leadId: lead ? lead.id : '', option: b.getAttribute('data-make'), spec: read() }).then(function (x) {
+        api('quoteFromSpec', { clientId: f.client.value, leadId: lead ? lead.id : '', requestId: req ? req.id : '', option: b.getAttribute('data-make'), spec: read() }).then(function (x) {
           invalidate('quotes');
           if (!mail) return x;
           return x.ids.reduce(function (pr, id) { return pr.then(function () { return api('sendQuote', { id: id }); }); }, Promise.resolve())
@@ -721,7 +771,7 @@
           var what = x.ids.length > 1 ? 'Quotations ' + x.ids.join(' and ') : 'Quotation ' + x.ids[0];
           if (x.mailError) toast(what + ' created, but not emailed: ' + (x.mailError.message || 'email failed'), 'bad');
           else toast(what + (mail ? ' emailed' : ' created'));
-          go('#/quotes/' + x.ids[0]);
+          invalidate('requests'); go(req ? '#/requests/' + req.id : '#/quotes/' + x.ids[0]);
         })
           .catch(function (err) { b.disabled = false; fail(err); });
       });
@@ -853,11 +903,11 @@
   /* ---------------- router ---------------- */
   var ROUTES = {
     dashboard: [dashboard, 'dashboard.view'], leads: ['leads', 'leads.view'], clients: ['clients', 'clients.view'], projects: ['projects', 'projects.view'], tasks: [tasksPage, 'projects.view'],
-    systems: [systemsPage, 'systems.view'], tickets: ['tickets', 'support.view'], quotes: ['quotes', 'quotes.view'], 'quote-builder': [quoteBuilderPage, 'quotes.edit'], invoices: ['invoices', 'invoices.view'], payments: [paymentsPage, 'invoices.view'],
+    requests: ['requests', 'leads.view'], systems: [systemsPage, 'systems.view'], tickets: ['tickets', 'support.view'], quotes: ['quotes', 'quotes.view'], 'quote-builder': [quoteBuilderPage, 'quotes.edit'], invoices: ['invoices', 'invoices.view'], payments: [paymentsPage, 'invoices.view'],
     subscriptions: [subsPage, 'subs.view'], reports: [reportsPage, 'reports.view'], team: [teamPage, 'users.view'], activity: [activityPage, 'audit.view'], settings: [settingsPage, 'settings.view'], account: [accountPage, null],
   };
   var INTRO = { leads: 'Enquiries and opportunities, from first contact to won or lost. Website enquiries arrive here automatically.', clients: 'Everyone we work for, with their projects, systems, money and plans.',
-    projects: 'All work in progress and done. Switch to the board to see every project by stage.', tickets: 'Client support requests and the time spent on them.',
+    projects: 'All work in progress and done. Switch to the board to see every project by stage.', tickets: 'Client support requests and the time spent on them.', requests: 'Everything clients send through M-Tech Assist on the website, whether they asked for it by email or WhatsApp. Check it, talk to the client, revise and confirm.',
     quotes: 'Prepare, send and close quotations. Accepted quotations become invoices.', invoices: 'Deposits, milestones, final invoices and monthly billing, with what is still owed.' };
   function go(h) { if (location.hash === h) rerender(); else location.hash = h; }
   function rerender() { route(); }
@@ -873,7 +923,7 @@
     var p = id && ENTITY_ROUTE[name] ? detailPage(ENTITY_ROUTE[name], id) : typeof r[0] === 'function' ? r[0](id) : listPage(r[0], { intro: INTRO[r[0]] });
     Promise.resolve(p).then(function () { view.focus({ preventScroll: true }); window.scrollTo(0, 0); }).catch(function (e) { view.innerHTML = '<div class="empty">' + ic('info') + '<p>' + esc(e.message || 'Could not load this page.') + '</p><a class="btn btn--ghost btn--sm" href="#/dashboard">Back to the dashboard</a></div>'; });
   }
-  var ENTITY_ROUTE = { leads: 'leads', clients: 'clients', projects: 'projects', tasks: 'tasks', systems: 'systems', tickets: 'tickets', quotes: 'quotes', invoices: 'invoices', payments: 'payments', subscriptions: 'subscriptions' };
+  var ENTITY_ROUTE = { requests: 'requests', leads: 'leads', clients: 'clients', projects: 'projects', tasks: 'tasks', systems: 'systems', tickets: 'tickets', quotes: 'quotes', invoices: 'invoices', payments: 'payments', subscriptions: 'subscriptions' };
 
   /* ---------------- start ---------------- */
   S.listState = {};

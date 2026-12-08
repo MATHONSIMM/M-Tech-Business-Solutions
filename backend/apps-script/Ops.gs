@@ -23,6 +23,9 @@ const PRIORITIES = ['Low', 'Normal', 'High', 'Urgent'];
 const SYSTEM_TYPES = ['Website', 'Business system', 'Website + business system', 'Web app', 'Dashboard', 'Automation'];
 const SYSTEM_STATUSES = ['Planned', 'In progress', 'Live', 'Paused', 'Retired'];
 const TICKET_STATUSES = ['Open', 'In progress', 'Waiting on client', 'Resolved'];
+const REQ_STATUSES = ['New', 'Confirmed', 'In discussion', 'Revised', 'Accepted', 'Declined'];
+const REQ_CHANNELS = ['Email', 'WhatsApp', 'Email and WhatsApp'];
+const REQ_OPEN = ['New', 'Confirmed', 'In discussion', 'Revised'];
 const QUOTE_STATUSES = ['Draft', 'Sent', 'Accepted', 'Declined', 'Expired'];
 const INVOICE_KINDS = ['Deposit', 'Milestone', 'Final', 'Once-off', 'Onboarding', 'Subscription', 'Care plan', 'Add-on', 'Other'];
 const INVOICE_SET_STATUSES = ['Draft', 'Sent', 'Cancelled'];
@@ -59,6 +62,11 @@ const ENTITIES = {
     fields: { Name: ['text', { req: 1, max: 120 }], ClientID: ['ref', { to: 'clients' }], ProjectID: ['ref', { to: 'projects' }], Type: ['enum', { opts: SYSTEM_TYPES, def: 'Website' }],
       Status: ['enum', { opts: SYSTEM_STATUSES, def: 'In progress' }], Version: ['text', { max: 30 }], LiveUrl: ['url'], AdminUrl: ['url'], RepoUrl: ['url'],
       Backend: ['text', { max: 120 }], Hosting: ['text', { max: 120 }], Domain: ['text', { max: 120 }], LastDeploy: ['date'], Notes: ['long', { max: 3000 }] } },
+  requests: { tab: 'Requests', id: 'RequestID', prefix: 'REQ-', view: 'leads.view', edit: 'leads.edit', title: r => r.Name + (r.Company ? ' (' + r.Company + ')' : ''),
+    fields: { Name: ['text', { req: 1, max: 80 }], Company: ['text', { max: 120 }], Email: ['email'], Phone: ['phone'], Industry: ['text', { max: 80 }],
+      Channel: ['enum', { opts: REQ_CHANNELS, def: 'Email' }], Package: ['text', { max: 60 }], Option: ['enum', { opts: ['Once-off', 'Subscription'] }],
+      OnceOff: ['money'], Monthly: ['money'], Upfront: ['money'], Status: ['enum', { opts: REQ_STATUSES, def: 'New' }], Owner: ['staff'],
+      NextAction: ['text', { max: 160 }], NextDate: ['date'], Message: ['long', { max: 3000 }], QuoteID: ['ref', { to: 'quotes' }], LeadID: ['ref', { to: 'leads' }], ClientID: ['ref', { to: 'clients' }] } },
   tickets: { tab: 'Tickets', id: 'TicketID', prefix: 'SUP-', view: 'support.view', edit: 'support.edit', title: r => r.Subject,
     fields: { ClientID: ['ref', { to: 'clients' }], SystemID: ['ref', { to: 'systems' }], Subject: ['text', { req: 1, max: 160 }], Detail: ['long', { max: 3000 }],
       Priority: ['enum', { opts: PRIORITIES, def: 'Normal' }], Status: ['enum', { opts: TICKET_STATUSES, def: 'Open' }], Owner: ['staff'], Minutes: ['num'] } },
@@ -144,7 +152,7 @@ function view_(name, r) {
   });
   o.id = r[e.id];
   if ('Lines' in o) o.Lines = parseLines_(r.Lines);
-  if (name === 'quotes' && o.Spec) { try { o.SpecObj = JSON.parse(String(o.Spec)); } catch (e) { o.SpecObj = null; } }
+  if ((name === 'quotes' || name === 'requests') && o.Spec) { try { o.SpecObj = JSON.parse(String(o.Spec)); } catch (e) { o.SpecObj = null; } }
   if (name === 'invoices') Object.assign(o, invoiceMoney_(r));
   if (name === 'subscriptions') Object.assign(o, subProgress_(r));
   if (name === 'tasks') o.Overdue = o.Status !== 'Done' && !!o.Due && day_(o.Due) < startOfToday_();
@@ -175,12 +183,13 @@ function getRecord_(b) {
   const r = mustFind_(e, b.id);
   const out = { record: view_(name, r), canEdit: canEditRecord_(user, name, r), names: namesMap_(), related: {} };
   const rel = (ent, key, val) => { const t = entity_(ent); if (!can_(user, t.view)) return; out.related[ent] = readTable_(t.tab).filter(x => String(x[key]) === String(val)).reverse().map(x => view_(ent, x)); };
-  if (name === 'clients') { ['leads', 'projects', 'systems', 'tickets', 'quotes', 'invoices', 'subscriptions'].forEach(t => rel(t, 'ClientID', r.ClientID)); rel('payments', 'ClientID', r.ClientID); }
+  if (name === 'clients') { ['requests', 'leads', 'projects', 'systems', 'tickets', 'quotes', 'invoices', 'subscriptions'].forEach(t => rel(t, 'ClientID', r.ClientID)); rel('payments', 'ClientID', r.ClientID); }
   if (name === 'projects') { rel('tasks', 'ProjectID', r.ProjectID); rel('systems', 'ProjectID', r.ProjectID); rel('quotes', 'ProjectID', r.ProjectID); rel('invoices', 'ProjectID', r.ProjectID); rel('subscriptions', 'ProjectID', r.ProjectID); }
   if (name === 'systems') { rel('tickets', 'SystemID', r.SystemID); rel('subscriptions', 'SystemID', r.SystemID); }
   if (name === 'invoices') rel('payments', 'InvoiceID', r.InvoiceID);
   if (name === 'subscriptions') rel('invoices', 'SubscriptionID', r.SubscriptionID);
-  if (name === 'leads') rel('quotes', 'LeadID', r.LeadID);
+  if (name === 'leads') { rel('requests', 'LeadID', r.LeadID); rel('quotes', 'LeadID', r.LeadID); }
+  if (name === 'requests' && r.LeadID) rel('quotes', 'LeadID', r.LeadID);
   if (name === 'quotes') rel('invoices', 'QuoteID', r.QuoteID);
   out.activity = readTable_('Activity').filter(a => a.Target === r[e.id]).slice(-30).reverse().map(a => ({ time: iso_(a.Time), actor: namesMap_()[a.Actor] || a.Actor, action: a.Action, details: a.Details }));
   return out;
@@ -594,7 +603,7 @@ function saveSettings_(b) {
 }
 function lists_() {
   return { leadStages: LEAD_STAGES, leadSources: LEAD_SOURCES, services: SERVICES, clientStatuses: CLIENT_STATUSES, projectStages: PROJECT_STAGES, health: PROJECT_HEALTH,
-    models: MODELS, taskStatuses: TASK_STATUSES, priorities: PRIORITIES, systemTypes: SYSTEM_TYPES, systemStatuses: SYSTEM_STATUSES, ticketStatuses: TICKET_STATUSES,
+    models: MODELS, taskStatuses: TASK_STATUSES, priorities: PRIORITIES, systemTypes: SYSTEM_TYPES, systemStatuses: SYSTEM_STATUSES, ticketStatuses: TICKET_STATUSES, reqStatuses: REQ_STATUSES, reqChannels: REQ_CHANNELS,
     quoteStatuses: QUOTE_STATUSES, invoiceKinds: INVOICE_KINDS, invoiceStatuses: INVOICE_SET_STATUSES, payMethods: PAY_METHODS, subKinds: SUB_KINDS, subStatuses: SUB_STATUSES,
     subPlans: SUB_PLANS };
 }
@@ -624,6 +633,13 @@ function dashboard_(b) {
     out.charts.pipeline = LEAD_OPEN.map(s => [s, open.filter(l => l.Stage === s).length, open.filter(l => l.Stage === s).reduce((a, l) => a + num_(l.Value), 0)]);
     open.filter(l => l.NextDate && day_(l.NextDate) < today + 86400000).slice(0, 6).forEach(l => out.attention.push({ kind: 'lead', id: l.LeadID, text: 'Follow up ' + l.Name + (l.NextAction ? ': ' + l.NextAction : ''), when: ymd_(l.NextDate) }));
     open.filter(l => l.Stage === 'New' && !l.Owner).slice(0, 4).forEach(l => out.attention.push({ kind: 'lead', id: l.LeadID, text: 'New lead nobody owns yet: ' + l.Name, when: ymd_(l.Created) }));
+  }
+  if (C('leads.view')) {
+    const reqs = readTable_('Requests');
+    out.kpis.newRequests = reqs.filter(r => r.Status === 'New').length;
+    out.kpis.openRequests = reqs.filter(r => REQ_OPEN.indexOf(r.Status) !== -1).length;
+    reqs.filter(r => r.Status === 'New').slice(-6).reverse().forEach(r => out.attention.unshift({ kind: 'request', id: r.RequestID, text: 'New website request: ' + r.Name + (r.Company ? ' (' + r.Company + ')' : '') + ', ' + r.Package + ' via ' + r.Channel, when: ymd_(r.Created) }));
+    reqs.filter(r => REQ_OPEN.indexOf(r.Status) !== -1 && r.NextDate && day_(r.NextDate) < today + 86400000).slice(0, 4).forEach(r => out.attention.push({ kind: 'request', id: r.RequestID, text: 'Follow up request from ' + r.Name + (r.NextAction ? ': ' + r.NextAction : ''), when: ymd_(r.NextDate) }));
   }
   if (C('projects.view')) {
     const projects = readTable_('Projects'), tasks = readTable_('Tasks');

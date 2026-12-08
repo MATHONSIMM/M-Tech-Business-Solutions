@@ -10,7 +10,7 @@
   var termsHref = (document.getElementById('assist-terms') || {}).href || '/terms';
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var spec, answered, step, quote, choice, busy = false;
+  var spec, answered, step, quote, choice, channel = 'email', busy = false;
   var INDUSTRIES = ['Construction and trades', 'Travel and tourism', 'Retail', 'Hospitality and events', 'Professional services', 'Healthcare', 'Beauty and wellness', 'Education', 'Other'];
   var STEPS = ['need', 'industry', 'pages', 'design', 'features', 'timeline'];
   var ASK = {
@@ -152,40 +152,64 @@
 
   function contact() {
     step = 'contact';
-    bot('Great choice. Where should I send your quotation? You will get it by email with a reference number' + (wa ? ', and you can send it to us on WhatsApp' : '') + '.', function () {
+    var opts = [['email', 'By email']];
+    if (wa) opts.push(['whatsapp', 'On WhatsApp'], ['both', 'Email and WhatsApp']);
+    bot('Great choice. How would you like to receive your quotation? Either way it comes straight to our team with a reference number.', function () {
+      chips(opts, function (v, l) { me(l); channel = v; contactForm(); });
+    });
+  }
+
+  function contactForm() {
+    var needEmail = channel !== 'whatsapp', needPhone = channel !== 'email';
+    bot(needEmail ? 'Where should we send it?' : 'What is your WhatsApp number, so we can reply to you?', function () {
       var f = el('form', 'q-form');
       f.setAttribute('novalidate', '');
       f.innerHTML =
         '<label>Your name<input name="name" required maxlength="80" autocomplete="name"></label>' +
-        '<label>Email<input name="email" type="email" required maxlength="120" autocomplete="email"></label>' +
-        '<label>Phone or WhatsApp <span>(optional)</span><input name="phone" type="tel" maxlength="25" autocomplete="tel"></label>' +
+        '<label>Email' + (needEmail ? '' : ' <span>(optional)</span>') + '<input name="email" type="email" maxlength="120" autocomplete="email"></label>' +
+        '<label>' + (needPhone ? 'WhatsApp number' : 'Phone or WhatsApp <span>(optional)</span>') + '<input name="phone" type="tel" maxlength="25" autocomplete="tel" placeholder="e.g. 072 123 4567"></label>' +
         '<label>Business name <span>(optional)</span><input name="company" maxlength="120" autocomplete="organization"></label>' +
         '<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>' +
         '<label class="q-consent"><input type="checkbox" name="consent"> <span>I agree to the <a href="' + esc(termsHref) + '" target="_blank" rel="noopener">terms</a> and to M-Tech contacting me about this quotation.</span></label>' +
         '<p class="q-err" role="alert" hidden></p>' +
-        '<button type="submit" class="btn btn--primary">' + (api ? 'Email my quotation' : 'Get my quotation') + '</button>';
+        '<button type="submit" class="btn btn--primary">' + (channel === 'whatsapp' ? 'Send on WhatsApp' : channel === 'both' ? 'Send by email and WhatsApp' : 'Email my quotation') + '</button>';
       say('').appendChild(f).parentNode.classList.add('msg-wide');
       f.addEventListener('submit', function (e) { e.preventDefault(); send(f); });
       setTimeout(function () { f.querySelector('input').focus(); }, 50);
     });
   }
 
+  function waText(d, body) {
+    return 'Hi M-Tech, I built a quotation with M-Tech Assist.' + (d.requestId ? '\nRequest: ' + d.requestId + (d.quoteId ? ' (quote ' + d.quoteId + ')' : '') : '') + '\nName: ' + body.name + (body.company ? '\nCompany: ' + body.company : '') + '\n' + (d.summary || quoteSummaryText_(quote, choice));
+  }
+
   function send(f) {
     var v = function (n) { return (f.elements[n].value || '').trim(); };
-    var err = f.querySelector('.q-err');
+    var err = f.querySelector('.q-err'), btn = f.querySelector('button'), label = btn.textContent;
     var fail = function (m) { err.textContent = m; err.hidden = false; };
     err.hidden = true;
     if (v('name').length < 2) return fail('Please enter your name.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email'))) return fail('Please enter a valid email address.');
+    if ((channel !== 'whatsapp' || v('email')) && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email'))) return fail('Please enter a valid email address.');
+    if (channel !== 'email' && v('phone').replace(/\D/g, '').length < 9) return fail('Please enter your WhatsApp number.');
     if (!f.elements.consent.checked) return fail('Please tick the box so we may send your quotation.');
-    var btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Sending...';
-    var body = { action: 'advisorQuote', name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), website: v('website'), consent: true, choice: choice, spec: spec };
-    if (!api) return done(f, { quoteId: '', emailed: false, summary: quoteSummaryText_(quote, choice) }, body);
-    post(body).then(function (d) { done(f, d, body); }).catch(function (e) {
+    btn.disabled = true; btn.textContent = 'Sending...';
+    // open the WhatsApp tab now (inside the tap) so the browser doesn't block it; it gets its address once the request is saved
+    var win = channel !== 'email' && wa ? window.open('', '_blank') : null;
+    var body = { action: 'advisorQuote', name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), website: v('website'), consent: true, channel: channel, choice: choice, spec: spec };
+    var finish = function (d) {
+      if (win) { var link = d.whatsapp || 'https://wa.me/' + wa + '?text=' + encodeURIComponent(waText(d, body)); try { win.location.href = link; d.waOpened = true; } catch (x) { d.waOpened = false; } }
+      done(f, d, body);
+    };
+    if (!api) return finish({ emailed: false, offline: true });
+    post(body).then(finish).catch(function (e) {
       var m = e && e.message || '';
-      // a validation message from the server is shown; if the server can't be reached (or is an older version), the client still gets the quote and WhatsApp
-      if (/^Please |a lot of requests/.test(m)) { btn.disabled = false; btn.textContent = 'Email my quotation'; fail(m); return; }
-      done(f, { quoteId: '', emailed: false, offline: true, summary: quoteSummaryText_(quote, choice) }, body);
+      if (/^Please |a lot of requests/.test(m)) { if (win) win.close(); btn.disabled = false; btn.textContent = label; fail(m); return; }
+      // older backend or a hiccup: still put it in the system as an enquiry so nothing is lost
+      var msg = 'M-Tech Assist quotation request (wants it by ' + channel + ')\n' + quoteSummaryText_(quote, choice) + '\n\nNeed: ' + labelOf_(SPEC_OPTIONS.need, spec.need) + '\nIndustry: ' + (spec.industry || '-') + '\nPages: ' + spec.pages +
+        '\nDesign: ' + labelOf_(SPEC_OPTIONS.design, spec.design) + '\nFeatures: ' + (spec.features.map(function (x) { return labelOf_(SPEC_OPTIONS.features, x); }).join(', ') || 'none extra') + '\nTimeline: ' + labelOf_(SPEC_OPTIONS.timeline, spec.timeline) + (spec.notes ? '\nNotes: ' + spec.notes : '');
+      post({ action: 'submitEnquiry', name: body.name, email: body.email, phone: body.phone, company: body.company, service: spec.need === 'system' || spec.need === 'web+system' ? 'Software & Business Systems' : 'Website Development', message: msg })
+        .then(function (r) { finish({ emailed: false, recorded: true, requestId: r && r.id, summary: quoteSummaryText_(quote, choice) }); })
+        .catch(function () { finish({ emailed: false, offline: true }); });
     });
   }
 
@@ -193,17 +217,19 @@
     step = 'done';
     f.parentNode.removeChild(f);
     var first = esc(body.name.split(' ')[0]);
-    var ref = d.quoteId ? ' Your reference is <b>' + esc(d.quoteId) + '</b>.' : '';
-    var waText = 'Hi M-Tech, I built a quotation with M-Tech Assist.' + (d.quoteId ? '\nReference: ' + d.quoteId : '') + '\nName: ' + body.name + (body.company ? '\nCompany: ' + body.company : '') + '\n' + (d.summary || quoteSummaryText_(quote, choice));
-    var waLink = d.whatsapp || (wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent(waText) : '');
-    var msg = d.emailed ? 'Thank you, ' + first + '. Your quotation is on its way to <b>' + esc(body.email) + '</b>.' + ref + ' Our team has it too and will be in touch.'
-      : 'Thank you, ' + first + '.' + ref + (d.offline ? ' We could not email it just now.' : '') + (wa ? ' Tap below to send your quotation to us on WhatsApp and we will confirm it.' : ' Email us and we will confirm your quotation.');
-    bot(msg, function () {
+    var ref = d.requestId ? ' Your reference is <b>' + esc(d.requestId) + '</b>.' : '';
+    var waLink = d.whatsapp || (wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent(waText(d, body)) : '');
+    var parts = [];
+    if (d.emailed) parts.push('Your quotation is on its way to <b>' + esc(body.email) + '</b>.');
+    if (d.offline) parts.push('We could not reach our system just now, so please send it to us on WhatsApp' + (tel ? ' or call us' : '') + '.');
+    else parts.push('It is in our system and our team will check it and get back to you.');
+    if (channel !== 'email' && !d.offline) parts.push(d.waOpened ? 'WhatsApp has opened with your quotation; just tap send.' : 'Tap below to send it on WhatsApp.');
+    bot('Thank you, ' + first + '.' + ref + ' ' + parts.join(' '), function () {
       var a = el('div', 'q-actions');
-      if (waLink) a.innerHTML += '<a class="btn q-wa" href="' + esc(waLink) + '" target="_blank" rel="noopener">Send to WhatsApp</a>';
+      if (waLink && (channel !== 'email' || d.offline)) a.innerHTML += '<a class="btn q-wa" href="' + esc(waLink) + '" target="_blank" rel="noopener">' + (d.waOpened ? 'Open WhatsApp again' : 'Send to WhatsApp') + '</a>';
       if (tel) a.innerHTML += '<a class="btn btn--outline" href="tel:' + esc(tel) + '">Call us</a>';
-      if (!d.emailed) { var to = root.getAttribute('data-email'); if (to) a.innerHTML += '<a class="btn btn--outline" href="mailto:' + esc(to) + '?subject=' + encodeURIComponent('Quotation request') + '&body=' + encodeURIComponent(waText) + '">Email us</a>'; }
-      say('').appendChild(a).parentNode.classList.add('msg-wide');
+      if (d.offline) { var to = root.getAttribute('data-email'); if (to) a.innerHTML += '<a class="btn btn--outline" href="mailto:' + esc(to) + '?subject=' + encodeURIComponent('Quotation request') + '&body=' + encodeURIComponent(waText(d, body)) + '">Email us</a>'; }
+      if (a.innerHTML) say('').appendChild(a).parentNode.classList.add('msg-wide');
     });
   }
 

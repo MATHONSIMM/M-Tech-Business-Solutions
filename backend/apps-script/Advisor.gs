@@ -121,42 +121,113 @@ function advisorParse_(b) {
   }
 }
 
+/**
+ * Every request from the assistant lands in the system first (Requests inbox + lead + quotation), whichever way the
+ * client wants it: by email, on WhatsApp, or both. Only then is the email sent / the WhatsApp link handed back.
+ */
 function advisorQuote_(b) {
-  if (b.website || b.company_site) return { quoteId: 'Q-0000', summary: '' }; // honeypot
+  if (b.website || b.company_site) return { quoteId: 'Q-0000', requestId: 'REQ-0000', summary: '' }; // honeypot
   publicRateLimit_();
-  const name = safe_(b.name, 80), email = cleanEmail_(b.email);
+  const channel = b.channel === 'whatsapp' ? 'WhatsApp' : b.channel === 'both' ? 'Email and WhatsApp' : 'Email';
+  const name = safe_(b.name, 80), email = String(b.email || '').trim() ? cleanEmail_(b.email) : '';
+  const phoneRaw = String(b.phone || '').replace(/[^\d+ ()-]/g, '').slice(0, 25);
   if (name.replace(/^'/, '').length < 2) throw userError_('Please enter your name.');
-  if (!email) throw userError_('Please enter your email address so we can send your quotation.');
+  if (channel !== 'WhatsApp' && !email) throw userError_('Please enter your email address so we can send your quotation.');
+  if (channel === 'WhatsApp' && phoneRaw.replace(/\D/g, '').length < 9) throw userError_('Please enter your WhatsApp number so we can reply to you.');
   if (!b.consent) throw userError_('Please agree to the terms and to us contacting you about this quotation.');
-  const phone = b.phone ? "'" + String(b.phone).replace(/[^\d+ ()-]/g, '').slice(0, 25) : '';
+  const phone = phoneRaw ? "'" + phoneRaw : '';
   const company = safe_(b.company, 120);
   const choice = b.choice === 'subscription' ? 'subscription' : 'onceoff';
   const est = estimateQuote_(b.spec || {});
   const spec = est.spec;
-  // client: reuse by email, otherwise a new prospect
-  let client = readTable_('Clients').find(c => String(c.Email).toLowerCase() === email);
-  const clientId = client ? client.ClientID : writeRow_('clients', { Name: company.replace(/^'/, '') ? company : name, ContactPerson: name, Email: email, Phone: phone, Industry: safe_(spec.industry, 80), Status: 'Prospect', Notes: 'Created by M-Tech Assist on the website.' });
-  client = readTable_('Clients').find(c => c.ClientID === clientId);
   const sub = choice === 'subscription';
+  const plainName = name.replace(/^'/, ''), plainCompany = company.replace(/^'/, '');
+  // client: reuse by email (or phone when there is no email), otherwise a new prospect
+  const digits = phoneRaw.replace(/\D/g, '').slice(-9);
+  let client = readTable_('Clients').find(c => (email && String(c.Email).toLowerCase() === email) || (!email && digits && String(c.Phone).replace(/\D/g, '').slice(-9) === digits));
+  const clientId = client ? client.ClientID : writeRow_('clients', { Name: plainCompany ? company : name, ContactPerson: name, Email: email, Phone: phone, Industry: safe_(spec.industry, 80), Status: 'Prospect', Notes: 'Created by M-Tech Assist on the website.' });
+  client = readTable_('Clients').find(c => c.ClientID === clientId);
   const lines = sub ? est.subscription.lines : est.onceOff.lines;
+  const summary = quoteSummaryText_(est, choice);
   const leadId = writeRow_('leads', { Name: name, Company: company, Email: email, Phone: phone, Service: NEED_SERVICE[spec.need] || 'Other', Source: 'Website', Stage: 'Proposal sent',
-    Value: est.onceOff.total, Message: 'From M-Tech Assist (website).\n' + quoteSummaryText_(est, choice) + '\n\n' + specText_(spec), ClientID: clientId, NextAction: 'Follow up on the assistant quotation', NextDate: ymd_(new Date(Date.now() + 2 * 86400000)) });
+    Value: est.onceOff.total, Message: 'From M-Tech Assist (website), wants it by ' + channel + '.\n' + summary + '\n\n' + specText_(spec), ClientID: clientId, NextAction: 'Confirm the assistant quotation with the client', NextDate: ymd_(new Date(Date.now() + 86400000)) });
   const totals = quoteTotals_(lines);
   const validDays = Number(setting_('quote_valid_days')) || 30;
   const quoteId = writeRow_('quotes', Object.assign({ ClientID: clientId, LeadID: leadId, Title: est.packageName + (sub ? ': monthly subscription (' + est.subscription.plan + ')' : ': once-off'), Lines: JSON.stringify(lines),
-    Status: 'Sent', ValidUntil: ymd_(new Date(Date.now() + validDays * 86400000)), CreatedBy: 'M-Tech Assist', Option: sub ? 'Subscription' : 'Once-off', Monthly: sub ? est.subscription.monthly : '',
+    Status: email ? 'Sent' : 'Draft', ValidUntil: ymd_(new Date(Date.now() + validDays * 86400000)), CreatedBy: 'M-Tech Assist', Option: sub ? 'Subscription' : 'Once-off', Monthly: sub ? est.subscription.monthly : '',
     Spec: JSON.stringify(spec), Notes: est.needsDiscovery ? 'This is a starting estimate. We will confirm the full scope and price after a short discovery call.' : '' }, totals));
-  writeCell_(entity_('leads'), leadId, 'Updated', new Date());
-  log_('website', 'assistant_quote', quoteId, name + ': ' + est.packageName + ', ' + (sub ? 'monthly' : 'once-off'));
+  const requestId = writeRow_('requests', { Channel: channel, Name: name, Company: company, Email: email, Phone: phone, Industry: safe_(spec.industry, 80), Package: est.packageName,
+    Option: sub ? 'Subscription' : 'Once-off', OnceOff: est.onceOff.total, Monthly: est.subscription.monthly, Upfront: est.subscription.upfront === null ? '' : est.subscription.upfront,
+    Spec: JSON.stringify(spec), Message: spec.notes ? safe_(spec.notes, 1500) : '', QuoteID: quoteId, LeadID: leadId, ClientID: clientId, Status: 'New',
+    NextAction: 'Confirm the quotation with the client', NextDate: ymd_(new Date(Date.now() + 86400000)) });
+  log_('website', 'request_received', requestId, plainName + ': ' + est.packageName + ', ' + (sub ? 'monthly' : 'once-off') + ', by ' + channel + ' (quote ' + quoteId + ')');
   const q = view_('quotes', findRow_(entity_('quotes'), quoteId));
-  const sent = mailQuote_(q, view_('clients', client), est, email);
+  const sent = email ? mailQuote_(q, view_('clients', client), est, email) : false;
+  if (sent) log_('website', 'quote_emailed', quoteId, 'to ' + email);
   const notify = notifyList_();
-  if (notify.length) sendMail_(notify.join(','), 'New assistant quotation ' + quoteId + ': ' + name.replace(/^'/, '') + (company ? ' (' + company.replace(/^'/, '') + ')' : ''),
-    `<p><b>${esc_(name)}</b> built a quotation with M-Tech Assist on the website.</p><p>Email: ${esc_(email)}${phone ? '<br>Phone: ' + esc_(phone.replace(/^'/, '')) : ''}</p>` +
-    `<p style="white-space:pre-wrap">${esc_(quoteSummaryText_(est, choice))}\n\n${esc_(specText_(spec))}</p>${siteLink_('/portal/#/quotes/' + quoteId, 'Open the quotation')}`, { replyTo: email });
+  if (notify.length) sendMail_(notify.join(','), 'New website request ' + requestId + ': ' + plainName + (plainCompany ? ' (' + plainCompany + ')' : '') + ' via ' + channel,
+    `<p><b>${esc_(name)}</b> built a quotation with M-Tech Assist and wants it by <b>${esc_(channel)}</b>.</p><p>${email ? 'Email: ' + esc_(email) + '<br>' : ''}${phoneRaw ? 'Phone / WhatsApp: ' + esc_(phoneRaw) : ''}</p>` +
+    `<p style="white-space:pre-wrap">${esc_(summary)}\n\n${esc_(specText_(spec))}</p>${siteLink_('/portal/#/requests/' + requestId, 'Open the request')}`, email ? { replyTo: email } : {});
   const wa = waNumber_();
-  const waText = 'Hi M-Tech, I built a quotation with M-Tech Assist.\nReference: ' + quoteId + '\nName: ' + name.replace(/^'/, '') + (company ? '\nCompany: ' + company.replace(/^'/, '') : '') + '\n' + quoteSummaryText_(est, choice);
-  return { quoteId, leadId, emailed: !!sent, summary: quoteSummaryText_(est, choice), whatsapp: wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent(waText) : '', phone: setting_('company_phone') };
+  const waText = 'Hi M-Tech, I built a quotation with M-Tech Assist.\nRequest: ' + requestId + ' (quote ' + quoteId + ')\nName: ' + plainName + (plainCompany ? '\nCompany: ' + plainCompany : '') + '\n' + summary;
+  return { requestId, quoteId, leadId, emailed: !!sent, channel, summary, whatsapp: wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent(waText) : '', phone: setting_('company_phone') };
+}
+
+/* ---------- staff: website requests inbox ---------- */
+
+function patchRow_(e, id, data) {
+  withLock_(() => {
+    const sh = sheet_(e.tab); const rows = sh.getDataRange().getValues();
+    const idx = rows.findIndex((r, i) => i > 0 && r[0] === id);
+    if (idx < 1) throw userError_('That record no longer exists.', 'notfound');
+    const h = TABS[e.tab];
+    Object.keys(data).forEach(k => { const c = h.indexOf(k); if (c !== -1) sh.getRange(idx + 1, c + 1).setValue(data[k]); });
+    const u = h.indexOf('Updated'); if (u !== -1) sh.getRange(idx + 1, u + 1).setValue(new Date());
+  });
+}
+
+/** A note on the request's timeline (a call with the client, what was agreed, ...). */
+function requestNote_(b) {
+  const user = requirePerm_(b.token, 'leads.edit');
+  const e = entity_('requests'), r = mustFind_(e, b.id);
+  const note = String(b.note || '').trim().slice(0, 2000);
+  if (note.length < 2) throw userError_('Type a note first.');
+  const patch = {};
+  if (b.status && REQ_STATUSES.indexOf(b.status) !== -1 && b.status !== r.Status) patch.Status = b.status;
+  if (r.Status === 'New' && !patch.Status) patch.Status = 'In discussion';
+  if (!r.Owner) patch.Owner = user.Email;
+  patchRow_(e, r.RequestID, patch);
+  log_(user.Email, 'note', r.RequestID, note.replace(/^[=+\-@]/, "'$&"));
+  if (patch.Status) log_(user.Email, 'request_status', r.RequestID, r.Status + ' → ' + patch.Status);
+  return { ok: true, status: patch.Status || r.Status };
+}
+
+/** Staff checked the request: mark it confirmed, take ownership, optionally email the client the (latest) quotation. */
+function requestConfirm_(b) {
+  const user = requirePerm_(b.token, 'leads.edit');
+  const e = entity_('requests'), r = mustFind_(e, b.id);
+  patchRow_(e, r.RequestID, { Status: 'Confirmed', Owner: r.Owner || user.Email, NextAction: 'Agree the scope and send the agreement', NextDate: ymd_(new Date(Date.now() + 2 * 86400000)) });
+  log_(user.Email, 'request_confirmed', r.RequestID, b.note ? String(b.note).slice(0, 500) : 'Quotation checked and confirmed');
+  let emailed = '';
+  if (b.email) {
+    if (!can_(user, 'quotes.approve')) throw userError_('Confirmed. You need approval rights to email the quotation.');
+    if (!r.QuoteID) throw userError_('Confirmed, but there is no quotation linked to email.');
+    emailed = sendQuote_({ token: b.token, id: r.QuoteID, to: r.Email || undefined }).to;
+  }
+  if (r.LeadID) { try { const l = findRow_(entity_('leads'), r.LeadID); if (l && ['New', 'Contacted', 'Discovery call'].indexOf(l.Stage) !== -1) writeCell_(entity_('leads'), r.LeadID, 'Stage', 'Proposal sent'); } catch (x) { /* lead removed */ } }
+  return { ok: true, emailed };
+}
+
+/** Request outcome: accepted (lead won) or declined (lead lost). */
+function requestClose_(b) {
+  const user = requirePerm_(b.token, 'leads.edit');
+  const e = entity_('requests'), r = mustFind_(e, b.id);
+  const won = b.outcome === 'accepted';
+  patchRow_(e, r.RequestID, { Status: won ? 'Accepted' : 'Declined', NextAction: '', NextDate: '' });
+  log_(user.Email, won ? 'request_accepted' : 'request_declined', r.RequestID, String(b.note || '').slice(0, 500));
+  if (r.QuoteID) { try { const q = findRow_(entity_('quotes'), r.QuoteID); if (q && q.Status !== (won ? 'Accepted' : 'Declined')) setQuoteStatus_({ token: b.token, id: r.QuoteID, status: won ? 'Accepted' : 'Declined' }); } catch (x) { /* no permission or quote gone: request still closed */ } }
+  if (r.LeadID && !won) { try { writeCell_(entity_('leads'), r.LeadID, 'Stage', 'Lost'); } catch (x) { /* lead removed */ } }
+  return { ok: true };
 }
 
 /* ---------- staff: quote builder ---------- */
@@ -168,6 +239,7 @@ function estimateAction_(b) {
 
 function quoteFromSpec_(b) {
   const user = requirePerm_(b.token, 'quotes.edit');
+  if (b.requestId) { const rq = mustFind_(entity_('requests'), b.requestId); b.clientId = b.clientId || rq.ClientID; b.leadId = b.leadId || rq.LeadID; }
   const est = estimateQuote_(b.spec || {});
   const opts = b.option === 'both' ? ['onceoff', 'subscription'] : [b.option === 'subscription' ? 'subscription' : 'onceoff'];
   const ids = opts.map(o => {
@@ -179,6 +251,13 @@ function quoteFromSpec_(b) {
     return r.id;
   });
   log_(user.Email, 'quote_builder', ids.join(', '), est.packageName);
+  if (b.requestId) {
+    const re = entity_('requests'), rq = mustFind_(re, b.requestId);
+    const subFirst = opts[0] === 'subscription';
+    patchRow_(re, rq.RequestID, { QuoteID: ids[0], Package: est.packageName, Option: subFirst ? 'Subscription' : 'Once-off', OnceOff: est.onceOff.total, Monthly: est.subscription.monthly,
+      Upfront: est.subscription.upfront === null ? '' : est.subscription.upfront, Spec: JSON.stringify(est.spec), Status: ['Accepted', 'Declined'].indexOf(rq.Status) === -1 ? 'Revised' : rq.Status, Owner: rq.Owner || user.Email });
+    log_(user.Email, 'request_revised', rq.RequestID, 'New quotation ' + ids.join(' and ') + ': ' + est.packageName + ', once-off ' + est.onceOff.total + ', monthly ' + est.subscription.monthly);
+  }
   return { ids, estimate: est };
 }
 
@@ -205,4 +284,7 @@ Object.assign(ACTIONS, {
   estimate: estimateAction_,
   quoteFromSpec: quoteFromSpec_,
   sendQuote: sendQuote_,
+  requestNote: requestNote_,
+  requestConfirm: requestConfirm_,
+  requestClose: requestClose_,
 });
