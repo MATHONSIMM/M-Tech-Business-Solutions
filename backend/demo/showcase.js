@@ -84,7 +84,8 @@ function loadShowcase_(key) {
   const L = P.leads.map((l, i) => seedRow_('leads', { Name: dm(l[0]), Company: dm(l[1]), Email: 'lead' + (i + 1) + '@example.com', Service: l[2], Source: l[3], Stage: l[4], Value: l[5], Message: l[6], Owner: owner,
     NextAction: l[4] === 'Won' || l[4] === 'Lost' ? '' : 'Follow up', NextDate: l[4] === 'Won' || l[4] === 'Lost' ? '' : d(i - 1), LostReason: l[4] === 'Lost' ? 'Went with another supplier' : '', Demo: Y }));
   const Pj = P.projects.map(p => {
-    const id = seedRow_('projects', { Name: dm(p[0]), ClientID: p[1] >= 0 ? C[p[1]] : '', Service: p[2], Model: 'Once-off', Package: p[2], Stage: p[3], Health: p[4], Start: d(p[5]), Due: d(p[6]), Value: p[7] || '', Owner: owner, Demo: Y });
+    const n0 = p[8].length, done0 = p[3] === 'Testing' || p[3] === 'Launch' ? n0 - 1 : p[3] === 'Build' ? Math.ceil(n0 / 2) : p[3] === 'Design' ? 1 : 0;
+    const id = seedRow_('projects', { Progress: Math.round(done0 / n0 * 100), Name: dm(p[0]), ClientID: p[1] >= 0 ? C[p[1]] : '', Service: p[2], Model: 'Once-off', Package: p[2], Stage: p[3], Health: p[4], Start: d(p[5]), Due: d(p[6]), Value: p[7] || '', Owner: owner, Demo: Y });
     const n = p[8].length, done = p[3] === 'Testing' || p[3] === 'Launch' ? n - 1 : p[3] === 'Build' ? Math.ceil(n / 2) : p[3] === 'Design' ? 1 : 0;
     p[8].forEach((t, k) => seedRow_('tasks', { ProjectID: id, Title: t, Owner: owner, Due: d(p[5] + Math.round((p[6] - p[5]) * (k + 1) / n)), Priority: k === done ? 'High' : 'Normal', Status: k < done ? 'Done' : k === done ? 'In progress' : 'To do', Completed: k < done ? iso(p[5] + k * 3) : '', CreatedBy: 'demo', Demo: Y }));
     return id;

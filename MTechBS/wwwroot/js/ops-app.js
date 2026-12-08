@@ -363,7 +363,7 @@
         (hook.top || '') +
         '<div class="detail-grid"><div class="detail-main">' + (hook.main || '') +
         '<section class="card"><div class="card-header"><h2 class="card-title">Details</h2></div><div class="detail-fields">' + fields.map(function (f) { return '<div class="' + (f.full ? 'full' : '') + '"><div class="detail-field-label">' + esc(f.l) + '</div><div class="detail-field-value">' + fieldValue(f, r) + '</div></div>'; }).join('') + '</div></section>' +
-        Object.keys(d.related || {}).filter(function (k) { return !(hook.skipRelated || []).includes(k); }).map(function (k) {
+        Object.keys(d.related || {}).filter(function (k) { return !(hook.skipRelated || []).includes(k) && !(PROFILE && PROFILE.hide.indexOf(k) !== -1); }).map(function (k) {
           var rows = d.related[k];
           var add = hook.add && hook.add[k] ? '<button class="btn btn--ghost btn--sm" data-add="' + k + '">+ Add</button>' : '';
           if (!rows.length) return '<section class="card card--empty"><div class="card-header"><h2 class="card-title">' + RELATED_LABEL[k] + ' <span class="count-pill">0</span></h2><span class="text-muted">None yet</span>' + add + '</div></section>';
@@ -591,7 +591,7 @@
       if (k.openTickets !== undefined) cards.push(['handshake', k.openTickets, 'Open support tickets', 'client requests', '#/tickets']);
       if (k.collectedThisMonth !== undefined) cards.push(['receipt', moneyShort(k.collectedThisMonth), 'Collected this month', moneyShort(k.invoicedThisMonth) + ' invoiced', '#/payments']);
       var c = d.charts;
-      var html = '<div class="page-intro"><div><h1>' + (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ', ' + esc((S.me.name || 'there').split(' ')[0]) + '</h1><p>Everything across leads, projects, systems and money.</p></div><div class="toolbar-right">' +
+      var html = '<div class="page-intro"><div><h1>' + (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ', ' + esc((S.me.name || 'there').split(' ')[0]) + '</h1><p>' + esc(PROFILE ? PROFILE.intro : 'Everything across leads, projects, systems and money.') + '</p></div><div class="toolbar-right">' +
         (can('leads.edit') ? '<button class="btn btn--ghost btn--sm" data-q-new="leads">+ Lead</button>' : '') + (can('projects.edit') || can('tasks.edit.own') ? '<button class="btn btn--ghost btn--sm" data-q-new="tasks">+ Task</button>' : '') + (can('quotes.edit') ? '<button class="btn btn--primary btn--sm" data-q-new="quotes">+ Quotation</button>' : '') + '</div></div>' +
         '<div class="kpi-grid">' + cards.map(function (x, i) { return '<a class="kpi kpi--' + (i % 8) + '" href="' + x[4] + '"><div class="kpi-icon">' + ic(x[0]) + '</div><div class="kpi-value">' + esc(x[1]) + '</div><div class="kpi-label">' + esc(x[2]) + '</div><div class="kpi-sub">' + esc(x[3]) + '</div></a>'; }).join('') + '</div>';
       html += '<div class="dash-grid">';
@@ -941,6 +941,7 @@
     var parts = (location.hash || '#/dashboard').replace(/^#\/?/, '').split('/').map(decodeURIComponent);
     var name = parts[0] || 'dashboard', id = parts[1];
     var r = ROUTES[name];
+    if (PROFILE && PROFILE.hide.indexOf(name) !== -1) { location.hash = '#/dashboard'; return; }
     if (!r || (r[1] && !can(r[1]))) { var first = NAV.reduce(function (a, g) { return a.concat(g.items); }, []).find(function (i) { return can(i[3]); }); if (name !== (first && first[0])) { location.hash = '#/' + (first ? first[0] : 'account'); return; } }
     setActive(name);
     document.body.classList.remove('side-open');
@@ -961,6 +962,123 @@
   $('#side-toggle').addEventListener('click', function () { document.body.classList.toggle('side-open'); });
   $('#side-scrim').addEventListener('click', function () { document.body.classList.remove('side-open'); });
   // light/dark switch is handled by js/theme-init.js (shared with the website)
+
+  /* ---------------- showcase profiles: each demo business gets its own menu, words, stages, colours and logo ---------------- */
+  var PROFILES = {
+    construction: {
+      brand: ['NB', 'Ndlovu Builders', 'Construction management'], kind: 'construction company',
+      intro: 'Here is what is happening on site and in the office: jobs in progress, quotes out, progress payments and call-outs.',
+      hide: ['systems', 'quote-builder'],
+      groups: { Pipeline: 'Sales', Delivery: 'Site work', Finance: 'Money', Company: 'Company' },
+      nav: { requests: ['Quote requests', 'mail'], leads: ['Enquiries', 'users'], projects: ['Jobs', 'layers'], tasks: ['Job tasks', 'check'], tickets: ['Call-outs and defects', 'handshake'], subscriptions: ['Maintenance contracts', 'calendar'] },
+      words: [['website requests', 'quote requests'], ['website request', 'quote request'], ['projects', 'jobs'], ['project', 'job'], ['leads', 'enquiries'], ['lead', 'enquiry'], ['open support tickets', 'open call-outs'], ['support tickets', 'call-outs'], ['support ticket', 'call-out'], ['tickets', 'call-outs'], ['ticket', 'call-out'], ['subscriptions', 'maintenance contracts'], ['subscription', 'maintenance contract'], ['monthly recurring', 'contract income'], ['packages asked for', 'work asked for']],
+      values: { Discovery: 'Site visit', Design: 'Plans and approvals', Build: 'Construction', Testing: 'Inspection', Launch: 'Handover', Support: 'Defects period', 'Discovery call': 'Site visit', 'Proposal sent': 'Quote sent' },
+      hideKpi: ['Systems live'], hideSections: ['Our systems'],
+      tour: [['#/dashboard', '.kpi-grid', 'Your business at a glance', 'Quote requests, enquiries, jobs on site, money owed and call-outs, all on one screen.'],
+        ['#/dashboard', '.proglist', 'Job progress', 'Every active job with its stage, how many tasks are done and whether it is running late.'],
+        ['#/requests', '#ops-view .card', 'Quote requests', 'Requests from the website land here. Price them, send the quotation and follow up.'],
+        ['#/projects', '#ops-view .card', 'Jobs', 'Each job from site visit to handover, with its tasks, team and due date.'],
+        ['#/invoices', '#ops-view .card', 'Progress payments', 'Deposits and progress payments per job, with overdue invoices flagged.'],
+        ['#/tickets', '#ops-view .card', 'Call-outs and defects', 'Client call-outs and defects during the warranty period, so nothing is forgotten.']]
+    },
+    salon: {
+      brand: ['GS', 'Glow Studio', 'Salon and spa'], kind: 'beauty salon',
+      intro: 'Today at the studio: booking requests, upcoming bookings and events, memberships and payments.',
+      hide: ['systems', 'tasks', 'tickets', 'quote-builder'],
+      groups: { Pipeline: 'Clients', Delivery: 'Bookings', Finance: 'Money', Company: 'Studio' },
+      nav: { requests: ['Booking requests', 'calendar'], leads: ['Enquiries', 'users'], clients: ['Clients', 'user'], projects: ['Bookings and events', 'star'], quotes: ['Package quotes', 'file'], subscriptions: ['Memberships', 'users'] },
+      words: [['website requests', 'booking requests'], ['website request', 'booking request'], ['projects', 'bookings'], ['project', 'booking'], ['leads', 'enquiries'], ['lead', 'enquiry'], ['subscriptions', 'memberships'], ['subscription', 'membership'], ['monthly recurring', 'membership income'], ['quotations', 'quotes'], ['quotation', 'quote'], ['packages asked for', 'treatments asked for']],
+      values: { Discovery: 'Enquiry', Design: 'Consultation', Build: 'Confirmed', Testing: 'Trial run', Launch: 'Event day', Support: 'Aftercare', 'Discovery call': 'Consultation', 'Proposal sent': 'Quote sent', 'Custom': 'Membership' },
+      hideKpi: ['Systems live', 'My open tasks', 'Open support tickets'], hideSections: ['Our systems', 'My tasks', 'Next 14 days', 'Project progress'],
+      tour: [['#/dashboard', '.kpi-grid', 'The studio at a glance', 'Booking requests, enquiries, upcoming bookings, membership income and payments.'],
+        ['#/requests', '#ops-view .card', 'Booking requests', 'Requests from the website and WhatsApp land here with the treatment and price.'],
+        ['#/projects', '#ops-view .card', 'Bookings and events', 'Bridal parties, wellness days and promotions, from enquiry to aftercare.'],
+        ['#/subscriptions', '#ops-view .card', 'Memberships', 'Monthly memberships billed automatically, with who is active and who is due.'],
+        ['#/clients', '#ops-view .card', 'Client history', 'Every client with their bookings, quotes and payments in one place.']]
+    },
+    travel: {
+      brand: ['KT', 'Kruger Trails Tours', 'Tours and safaris'], kind: 'tour operator',
+      intro: 'Your trips at a glance: new trip requests, tours being planned, deposits due and corporate accounts.',
+      hide: ['systems', 'tickets', 'quote-builder'],
+      groups: { Pipeline: 'Sales', Delivery: 'Tours', Finance: 'Money', Company: 'Company' },
+      nav: { requests: ['Trip requests', 'compass'], leads: ['Enquiries', 'users'], clients: ['Guests and accounts', 'users'], projects: ['Tours', 'compass'], tasks: ['Trip checklists', 'check'], subscriptions: ['Corporate accounts', 'briefcase'] },
+      words: [['website requests', 'trip requests'], ['website request', 'trip request'], ['projects', 'tours'], ['project', 'tour'], ['leads', 'enquiries'], ['lead', 'enquiry'], ['my open tasks', 'my open checklist items'], ['tasks', 'checklist items'], ['task', 'checklist item'], ['subscriptions', 'corporate accounts'], ['subscription', 'corporate account'], ['monthly recurring', 'account income'], ['clients', 'guests'], ['client', 'guest'], ['packages asked for', 'trips asked for']],
+      values: { Discovery: 'Enquiry', Design: 'Planning', Build: 'Booked', Testing: 'Final checks', Launch: 'On tour', Support: 'Follow-up', 'Discovery call': 'Call back', 'Proposal sent': 'Quote sent', 'Custom': 'Corporate' },
+      hideKpi: ['Systems live', 'Open support tickets'], hideSections: ['Our systems'],
+      tour: [['#/dashboard', '.kpi-grid', 'Your trips at a glance', 'Trip requests, enquiries, tours being planned, deposits and corporate income.'],
+        ['#/requests', '#ops-view .card', 'Trip requests', 'Requests from the website land here with the dates, group size and price.'],
+        ['#/projects', '#ops-view .card', 'Tours', 'Each tour from enquiry to follow-up, with its checklist: lodges, permits, guides and transfers.'],
+        ['#/invoices', '#ops-view .card', 'Deposits and balances', 'Deposits and balances per tour, with overdue payments flagged.'],
+        ['#/reports', '#ops-view', 'Reports', 'Bookings, revenue and busy months, ready to export.']]
+    },
+    retail: {
+      brand: ['MT', 'Mzansi Threads', 'Clothing and printing'], kind: 'retail and online shop',
+      intro: 'Today in the shop: new order requests, orders in production, customer queries and money in.',
+      hide: ['systems', 'tasks', 'subscriptions', 'quote-builder'],
+      groups: { Pipeline: 'Sales', Delivery: 'Orders', Finance: 'Money', Company: 'Shop' },
+      nav: { requests: ['Order requests', 'mail'], leads: ['Sales leads', 'users'], clients: ['Customers', 'users'], projects: ['Orders', 'briefcase'], tickets: ['Customer queries', 'handshake'] },
+      words: [['website requests', 'order requests'], ['website request', 'order request'], ['projects', 'orders'], ['project', 'order'], ['clients', 'customers'], ['client', 'customer'], ['open support tickets', 'open customer queries'], ['support tickets', 'customer queries'], ['support ticket', 'customer query'], ['tickets', 'customer queries'], ['ticket', 'customer query'], ['packages asked for', 'products asked for']],
+      values: { Discovery: 'New order', Design: 'Artwork', Build: 'In production', Testing: 'Quality check', Launch: 'Dispatched', Support: 'Delivered', 'Discovery call': 'Sample request', 'Proposal sent': 'Quote sent' },
+      hideKpi: ['Systems live', 'My open tasks', 'Monthly recurring'], hideSections: ['Our systems', 'My tasks', 'Next 14 days', 'Project progress'],
+      tour: [['#/dashboard', '.kpi-grid', 'The shop at a glance', 'Order requests, sales leads, orders in production, money owed and customer queries.'],
+        ['#/requests', '#ops-view .card', 'Order requests', 'Bulk and custom orders from the website and WhatsApp land here.'],
+        ['#/projects', '#ops-view .card', 'Orders', 'Every order from artwork to production, quality check and dispatch.'],
+        ['#/tickets', '#ops-view .card', 'Customer queries', 'Returns, sizing and delivery questions, assigned and tracked to the end.'],
+        ['#/invoices', '#ops-view .card', 'Invoices and payments', 'Deposits for big orders and payments, with overdue invoices flagged.']]
+    },
+  };
+  var PROFILE = null;
+  function applyProfile(key) {
+    var P = PROFILES[key]; if (!P) return;
+    PROFILE = P;
+    document.documentElement.setAttribute('data-showcase', key);
+    var b = $('.sidebar-brand');
+    if (b) b.innerHTML = '<a href="#/dashboard" class="sc-brand"><span class="sc-mark">' + esc(P.brand[0]) + '</span><span><b>' + esc(P.brand[1]) + '</b><small>' + esc(P.brand[2]) + '</small></span></a><small>Demo · built by M-Tech</small>';
+    NAV.forEach(function (g) {
+      if (P.groups[g.g]) g.g = P.groups[g.g];
+      g.items = g.items.filter(function (i) { return P.hide.indexOf(i[0]) === -1; }).map(function (i) { var n = P.nav[i[0]]; return n ? [i[0], n[0], n[1] || i[2], i[3]] : i; });
+    });
+    if (P.tour) TOUR = P.tour;
+    // words, stage names and hidden parts, applied to whatever the app draws
+    var words = P.words.concat([['m-tech assist', 'the website assistant']]).map(function (w) { return [new RegExp('\\b' + w[0].replace(/[-]/g, '\\-') + '\\b', 'gi'), w[1]]; });
+    var fix = function (str) {
+      return words.reduce(function (s, w) { return s.replace(w[0], function (m) { var r = w[1]; return m[0] === m[0].toUpperCase() && m[0] !== m[0].toLowerCase() ? r[0].toUpperCase() + r.slice(1) : r; }); }, str);
+    };
+    var done = new WeakSet();
+    var tidy = function (root) {
+      // hide parts that do not belong to this kind of business
+      P.hide.forEach(function (h) { $$('a[href^="#/' + h + '"],[data-q-new="' + h + '"]', root).forEach(function (a) { if (!a.closest('#ops-nav')) a.remove(); }); });
+      $$('.kpi', root).forEach(function (k) { var l = $('.kpi-label', k); if (l && !done.has(l.firstChild) && P.hideKpi.some(function (x) { return l.textContent.indexOf(x) === 0; })) k.remove(); });
+      $$('.card', root).forEach(function (c) { var t = $('.card-title', c); if (t && !done.has(t.firstChild) && P.hideSections.some(function (x) { return t.textContent.trim().indexOf(x) === 0; })) c.remove(); });
+      $$('.badge, option, .stage-label, .board-head b, .funnel-label, .proglist-top .badge', root).forEach(function (e) { var v = e.textContent.trim(); if (P.values[v]) e.textContent = P.values[v]; });
+      var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n, list = [];
+      while ((n = tw.nextNode())) { if (!done.has(n) && n.nodeValue.trim() && !(n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) && !(n.parentNode.closest && n.parentNode.closest('.showcase-bar,.sc-bubble,.tour-pop'))) list.push(n); }
+      list.forEach(function (t) { var v = fix(t.nodeValue); if (v !== t.nodeValue) t.nodeValue = v; done.add(t); });
+      $$('input[placeholder]', root).forEach(function (i) { i.placeholder = fix(i.placeholder); });
+    };
+    var shell = $('.app-shell') || document.body, busy = false;
+    new MutationObserver(function () { if (busy) return; busy = true; try { tidy(shell); document.title = fix(document.title).replace('M-Tech Operations Centre', P.brand[1] + ' (demo)'); } finally { busy = false; } })
+      .observe(shell, { childList: true, subtree: true });
+    tidy(shell);
+  }
+  function showBubble(key) {
+    var P = PROFILES[key], kind = P ? P.kind : 'services business', name = P ? P.brand[1] : 'M-Tech';
+    var w = document.createElement('div'); w.className = 'sc-bubble';
+    w.innerHTML = '<button type="button" class="sc-bubble-btn" aria-label="About this demo"><span class="sc-dot"></span>M</button>' +
+      '<div class="sc-bubble-card" role="status"><button type="button" class="sc-x" aria-label="Close">&times;</button><b>Every business is different</b>' +
+      '<p>This is a demo for a ' + esc(kind) + ' (' + esc(name) + '). We build each system to its own specification: the menu, the words, the steps, the colours and the logo all follow how that business works.</p>' +
+      '<p class="sc-small">Everything here is sample data marked "(demo)". Nothing is saved or sent.</p>' +
+      '<div class="sc-acts"><a class="btn btn--primary btn--sm" href="' + BASE + '/contact/">Get a system like this</a><button type="button" class="btn btn--ghost btn--sm" data-sc-tour>Take the tour</button></div></div>';
+    document.body.appendChild(w);
+    var open = function (on) { w.classList.toggle('open', on); };
+    w.addEventListener('click', function (e) {
+      if (e.target.closest('.sc-x')) open(false);
+      else if (e.target.closest('.sc-bubble-btn')) open(!w.classList.contains('open'));
+      else if (e.target.closest('[data-sc-tour]')) { open(false); startTour(); }
+    });
+    var k = 'mtech-bubble-' + key, seen = false; try { seen = sessionStorage.getItem(k) === '1'; sessionStorage.setItem(k, '1'); } catch (x) { seen = true; }
+    setTimeout(function () { w.classList.add('ready'); if (!seen) setTimeout(function () { if (!$('.tour-layer')) open(true); else { var t = setInterval(function () { if (!$('.tour-layer')) { clearInterval(t); open(true); } }, 800); } }, 600); }, 400);
+  }
 
   /* ---------------- guided tour (used in the showcase demo) ---------------- */
   var TOUR = [
@@ -1029,10 +1147,10 @@
     $('#ops-name').textContent = S.me.name || S.me.email; $('#ops-role').textContent = S.me.role === 'SUPER_ADMIN' ? 'Super admin' : (S.me.jobTitle || 'Staff');
     $('#ops-avatar').textContent = initials(S.me.name || S.me.email);
     if (A.showcase) {
-      if (A.showcase !== 'agency') NAV.forEach(function (g) { g.items = g.items.filter(function (i) { return i[0] !== 'quote-builder'; }); });
+      applyProfile(A.showcase);
       var info = SHOWCASE_INFO[A.showcase] || ['Demo', ''];
       var ban = document.createElement('div'); ban.className = 'showcase-bar';
-      ban.innerHTML = '<span class="showcase-tag">Live demo</span><span class="showcase-text"><b>' + esc(info[0]) + '</b> · sample data, every record marked "(demo)". Nothing here is real or sent anywhere.</span>' +
+      ban.innerHTML = '<span class="showcase-tag">Live demo</span><span class="showcase-text"><b>' + esc(info[0]) + (PROFILE ? ' · ' + esc(PROFILE.brand[1]) : '') + '</b> · Please note: this is a demo with sample data, every record marked "(demo)". Each system we build follows that business\'s own specification, workflow and branding.</span>' +
         '<span class="showcase-acts"><button type="button" class="btn btn--sm btn--white" data-tour>Take the tour</button><a class="btn btn--sm btn--ghost-light" href="' + BASE + '/demo/">Switch industry</a><button type="button" class="btn btn--sm btn--ghost-light" data-exit-demo>Exit demo</button></span>';
       var content = $('.app-content'); content.insertBefore(ban, content.firstChild);
       var old = $('.demo-banner'); if (old) old.remove();
@@ -1044,6 +1162,7 @@
     drawNav(); wireSearch();
     window.addEventListener('hashchange', route);
     route();
+    if (A.showcase) showBubble(A.showcase);
     if (A.showcase) { var tk = 'mtech-tour-' + A.showcase; var seen = false; try { seen = sessionStorage.getItem(tk) === '1'; sessionStorage.setItem(tk, '1'); } catch (x) { seen = true; } if (!seen) setTimeout(startTour, 900); }
   }).catch(function (e) { if (e.code !== 'auth') view.innerHTML = '<div class="empty"><p>' + esc(e.message) + '</p><a class="btn btn--primary btn--sm" href="' + BASE + '/portal/login/">Sign in again</a></div>'; });
 })();
