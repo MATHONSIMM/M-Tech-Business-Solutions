@@ -85,6 +85,7 @@ function createGas(opts) {
     Utilities: {
       getUuid: () => opts.uuid(),
       DigestAlgorithm: { SHA_256: 'sha256' },
+      newBlob: (data, type, name) => ({ getAs: () => ({ setName() { return this; }, data, type: 'application/pdf' }) }),
       computeDigest: (alg, s) => toSigned(opts.sha256(typeof s === 'string' ? enc(s) : Uint8Array.from(s, b => b & 255))),
     },
     UrlFetchApp: {
@@ -546,7 +547,7 @@ function revokeSessions_(email) {
 const APP = {
   name: 'M-Tech Business Solutions',
   short: 'M-Tech',
-  version: '1.0.0',
+  version: '1.1.0',
   sessionDays: 7,
   privilegedSessionHours: 12,
   codeMinutes: 15,
@@ -567,7 +568,7 @@ const TABS = {
     'LastDeploy', 'Health', 'HealthCode', 'LastChecked', 'Notes', 'Updated', 'Demo'],
   Tickets: ['TicketID', 'Created', 'ClientID', 'SystemID', 'Subject', 'Detail', 'Priority', 'Status', 'Owner', 'Minutes', 'Resolved', 'Updated', 'Demo'],
   Quotes: ['QuoteID', 'Created', 'ClientID', 'LeadID', 'ProjectID', 'Title', 'Lines', 'Subtotal', 'VatRate', 'Vat', 'Total', 'Status', 'ValidUntil', 'Notes',
-    'CreatedBy', 'Updated', 'Demo'],
+    'CreatedBy', 'Updated', 'Demo', 'Option', 'Monthly', 'Spec'],
   Invoices: ['InvoiceID', 'Created', 'ClientID', 'ProjectID', 'QuoteID', 'SubscriptionID', 'Kind', 'Period', 'Lines', 'Subtotal', 'VatRate', 'Vat', 'Total',
     'Status', 'Issued', 'Due', 'Notes', 'CreatedBy', 'Updated', 'Demo'],
   Payments: ['PaymentID', 'Created', 'InvoiceID', 'ClientID', 'Amount', 'Date', 'Method', 'Reference', 'Status', 'RecordedBy', 'VerifiedBy', 'VerifiedAt', 'Notes', 'Demo'],
@@ -1228,7 +1229,7 @@ const ENTITIES = {
       Priority: ['enum', { opts: PRIORITIES, def: 'Normal' }], Status: ['enum', { opts: TICKET_STATUSES, def: 'Open' }], Owner: ['staff'], Minutes: ['num'] } },
   quotes: { tab: 'Quotes', id: 'QuoteID', prefix: 'Q-', view: 'quotes.view', edit: 'quotes.edit', title: r => r.Title,
     fields: { ClientID: ['ref', { to: 'clients', req: 1 }], LeadID: ['ref', { to: 'leads' }], ProjectID: ['ref', { to: 'projects' }], Title: ['text', { req: 1, max: 160 }],
-      Lines: ['lines'], ValidUntil: ['date'], Notes: ['long', { max: 2000 }] } },
+      Lines: ['lines'], ValidUntil: ['date'], Notes: ['long', { max: 2000 }], Option: ['enum', { opts: ['Once-off', 'Subscription'] }], Monthly: ['money'], Spec: ['long', { max: 3000 }] } },
   invoices: { tab: 'Invoices', id: 'InvoiceID', prefix: 'INV-', view: 'invoices.view', edit: 'invoices.edit', title: r => r.InvoiceID,
     fields: { ClientID: ['ref', { to: 'clients', req: 1 }], ProjectID: ['ref', { to: 'projects' }], QuoteID: ['ref', { to: 'quotes' }], SubscriptionID: ['ref', { to: 'subscriptions' }],
       Kind: ['enum', { opts: INVOICE_KINDS, def: 'Once-off' }], Period: ['text', { max: 7 }], Lines: ['lines'], Issued: ['date'], Due: ['date'],
@@ -1308,6 +1309,7 @@ function view_(name, r) {
   });
   o.id = r[e.id];
   if ('Lines' in o) o.Lines = parseLines_(r.Lines);
+  if (name === 'quotes' && o.Spec) { try { o.SpecObj = JSON.parse(String(o.Spec)); } catch (e) { o.SpecObj = null; } }
   if (name === 'invoices') Object.assign(o, invoiceMoney_(r));
   if (name === 'subscriptions') Object.assign(o, subProgress_(r));
   if (name === 'tasks') o.Overdue = o.Status !== 'Done' && !!o.Due && day_(o.Due) < startOfToday_();
@@ -1719,9 +1721,11 @@ function dailySystemCheck() {
 const SETTING_KEYS = { company_name: 'Company name on documents', company_reg: 'Company registration number', company_vat_no: 'VAT number', company_email: 'Email on documents',
   company_phone: 'Phone on documents', company_address: 'Address on documents', vat_registered: 'VAT registered (yes / no)', vat_rate: 'VAT rate %',
   invoice_terms_days: 'Days to pay an invoice', quote_valid_days: 'Days a quotation is valid', bank_name: 'Bank', bank_account_name: 'Account name',
-  bank_account_no: 'Account number', bank_branch: 'Branch code', document_footer: 'Footer on quotations and invoices', terms_url: 'Terms and conditions link' };
+  bank_account_no: 'Account number', bank_branch: 'Branch code', document_footer: 'Footer on quotations and invoices', terms_url: 'Terms and conditions link',
+  whatsapp_number: 'WhatsApp number for clients (with country code)', notify_email: 'Who gets new website quotations (emails, comma separated; blank = owner)' };
 const SETTING_DEFAULTS = { company_name: 'M-Tech Business Solutions', vat_registered: 'no', vat_rate: '15', invoice_terms_days: '7', quote_valid_days: '30',
-  document_footer: 'Thank you for your business. All terms and conditions apply.', terms_url: 'https://mathonsimm.github.io/M-Tech-Business-Solutions/terms/' };
+  document_footer: 'Thank you for your business. All terms and conditions apply.', terms_url: 'https://mathonsimm.github.io/M-Tech-Business-Solutions/terms/',
+  company_phone: '072 259 2240', whatsapp_number: '27722592240' };
 
 let SETTINGS_CACHE_ = null;
 function setting_(k) {
@@ -2124,6 +2128,404 @@ function removeDemo_() {
   log_(String(prop_('OWNER_EMAIL') || 'setup'), 'demo_removed', 'Demo', n + ' rows');
   return 'Removed ' + n + ' demo records.';
 }
+
+/* ======================= Pricing.gs ======================= */
+/**
+ * M-Tech pricing engine: client specifications → recommended package, once-off price and monthly option.
+ * Pure JavaScript with no Google services, so the same file runs in Apps Script (authoritative, used for
+ * every quotation that is saved or emailed) and in the browser (instant answers in the website assistant
+ * and the staff quote builder). scripts/build_backend.py copies it to wwwroot/js/pricing-engine.js.
+ *
+ * Prices come from "M-Tech Business Solutions Pricing & Packages" (Dec 2026); add-on ranges from the
+ * Commercial & Pricing Framework. Estimates exclude VAT. The final price is always confirmed in a
+ * written proposal. Change prices here, in PRICE_BOOK, and nowhere else.
+ */
+
+var PRICE_BOOK = {
+  version: '2026-12',
+  order: ['starter', 'professional', 'premium', 'custom'],
+  tiers: {
+    starter: { name: 'M-Tech Starter', price: 6500, from: false, pages: 5, plan: 'M-Tech Launch', monthly: 699, onboarding: 1500, care: 'Basic Care', careMonthly: 349,
+      blurb: 'A professional website for a credible online presence: up to 5 pages, WhatsApp and contact form, basic SEO.' },
+    professional: { name: 'M-Tech Professional', price: 11500, from: false, pages: 10, plan: 'M-Tech Business', monthly: 1299, onboarding: 2500, care: 'Professional Care', careMonthly: 699,
+      blurb: 'A stronger website that brings in enquiries: up to 10 pages, custom design, quote-request forms, portfolio and analytics.' },
+    premium: { name: 'M-Tech Premium', price: 18500, from: false, pages: 15, plan: 'M-Tech Growth', monthly: 2299, onboarding: 4500, care: 'Business Care', careMonthly: 1199,
+      blurb: 'A distinctive, polished site: up to 15 pages, premium design, interactive sections and a booking or quotation request interface.' },
+    custom: { name: 'M-Tech Custom Solutions', price: 25000, from: true, pages: 99, plan: 'M-Tech Enterprise', monthly: 3999, onboarding: null, care: 'Advanced Systems Care', careMonthly: 1999,
+      blurb: 'A tailored website or business system with specialised features and integrations, scoped after a discovery call.' },
+  },
+  /** Once-off add-ons: [low, high] from the framework; estimates use the middle, rounded to R500. */
+  addons: {
+    booking: { name: 'Online booking integration', range: [2500, 6000] },
+    payments: { name: 'Payment gateway integration (online payments)', range: [2500, 5000] },
+    portal: { name: 'Customer portal (client sign-in)', range: [5000, 12000] },
+    admin: { name: 'Admin portal with lead tracking and dashboard', range: [6000, 15000] },
+    reporting: { name: 'Advanced reporting dashboard', range: [6000, 15000] },
+    chatbot: { name: 'AI chatbot integration', range: [5000, 12000] },
+    waAuto: { name: 'WhatsApp automation', range: [4000, 10000] },
+    quoteSystem: { name: 'Advanced quotation system', range: [4000, 8000] },
+    email: { name: 'Business email set-up', range: [500, 1000] },
+  },
+  /** Features a monthly plan already includes (no extra once-off charge on a subscription). */
+  planIncludes: {
+    'M-Tech Launch': [],
+    'M-Tech Business': ['quoteForm'],
+    'M-Tech Growth': ['quoteForm', 'admin', 'reporting', 'booking'],
+    'M-Tech Enterprise': ['quoteForm', 'admin', 'reporting', 'booking', 'portal', 'integrations', 'payments', 'quoteSystem'],
+  },
+  termMonths: 24,
+  schedule: [['Deposit to book and start', 50], ['At the agreed development milestone', 30], ['Before final handover', 20]],
+};
+
+/** What the questions and the free-text reader understand. Labels are shown to clients and staff. */
+var SPEC_OPTIONS = {
+  need: [['new', 'A new website'], ['redesign', 'Redo my current website'], ['web+system', 'Website and a business system'], ['system', 'A business system only'], ['unsure', 'Not sure yet']],
+  pages: [[5, 'Up to 5 pages'], [10, '6 to 10 pages'], [15, '11 to 15 pages'], [20, 'More than 15 pages']],
+  design: [['simple', 'Simple and clean'], ['custom', 'Custom, matched to my brand'], ['premium', 'Premium, stand-out design']],
+  features: [['quoteForm', 'Quote or enquiry forms'], ['gallery', 'Gallery or portfolio'], ['booking', 'Online bookings'], ['shop', 'Sell online (shop and payments)'],
+    ['portal', 'Customer sign-in area'], ['admin', 'Staff admin, lead tracking and dashboard'], ['reporting', 'Reports and dashboards'], ['chatbot', 'AI chatbot'],
+    ['waAuto', 'WhatsApp automation'], ['quoteSystem', 'Quotation system for my staff'], ['integrations', 'Connect to other software'], ['email', 'Business email addresses'], ['blog', 'News or blog']],
+  timeline: [['asap', 'As soon as possible'], ['1-2m', 'In the next 1 to 2 months'], ['flexible', 'Flexible']],
+};
+
+function round500_(n) { return Math.round(n / 500) * 500; }
+function tierIndex_(t) { return PRICE_BOOK.order.indexOf(t); }
+function maxTier_(a, b) { return tierIndex_(b) > tierIndex_(a) ? b : a; }
+function pagesLabel_(n) { return labelOf_(SPEC_OPTIONS.pages, n) === String(n) ? n + (n === 1 ? ' page' : ' pages') : labelOf_(SPEC_OPTIONS.pages, n); }
+function labelOf_(list, v) { for (var i = 0; i < list.length; i++) if (String(list[i][0]) === String(v)) return list[i][1]; return String(v || ''); }
+
+/** Cleans a spec from any source (form, chat, AI) so only known values are used. */
+function normaliseSpec_(s) {
+  s = s || {};
+  var pick = function (list, v, def) { for (var i = 0; i < list.length; i++) if (String(list[i][0]) === String(v)) return list[i][0]; return def; };
+  var feats = (Array.isArray(s.features) ? s.features : String(s.features || '').split(',')).map(function (f) { return String(f).trim(); });
+  var known = SPEC_OPTIONS.features.map(function (f) { return f[0]; });
+  return {
+    need: pick(SPEC_OPTIONS.need, s.need, 'new'),
+    industry: String(s.industry || '').replace(/[<>=+@]/g, '').slice(0, 60),
+    pages: Number(s.pages) > 0 ? Math.min(200, Math.round(Number(s.pages))) : 5,
+    design: pick(SPEC_OPTIONS.design, s.design, 'custom'),
+    features: known.filter(function (k) { return feats.indexOf(k) !== -1; }),
+    timeline: pick(SPEC_OPTIONS.timeline, s.timeline, 'flexible'),
+    notes: String(s.notes || '').replace(/[<>]/g, '').slice(0, 1500),
+  };
+}
+
+/**
+ * The quote. Returns the recommended package with the reasons, the once-off option (lines, total, payment
+ * schedule, suggested care plan) and the 24-month subscription option (plan, monthly fee, upfront amount).
+ */
+function estimateQuote_(input) {
+  var s = normaliseSpec_(input), P = PRICE_BOOK, has = function (f) { return s.features.indexOf(f) !== -1; };
+  var tier = 'starter', why = [];
+  var bump = function (t, reason) { if (tierIndex_(t) > tierIndex_(tier)) { tier = t; } why.push(reason); };
+  if (s.pages > 15) bump('custom', 'more than 15 pages'); else if (s.pages > 10) bump('premium', 'up to 15 pages'); else if (s.pages > 5) bump('professional', 'up to 10 pages');
+  if (s.design === 'premium') bump('premium', 'a premium, stand-out design'); else if (s.design === 'custom') bump('professional', 'a custom design matched to your brand');
+  if (has('quoteForm') || has('gallery') || has('blog')) bump('professional', 'enquiry forms, portfolio or news sections');
+  if (has('shop')) bump('premium', 'selling online');
+  if (has('admin')) bump('premium', 'a staff admin area');
+  if (s.need === 'web+system' || s.need === 'system' || has('integrations')) bump('custom', s.need === 'system' ? 'a business system' : has('integrations') ? 'connections to other software' : 'a website plus a business system');
+  if (!why.length) why.push('a simple, professional presence');
+  var T = P.tiers[tier];
+
+  var addonLine = function (id) { var a = P.addons[id]; return { id: id, name: a.name, low: a.range[0], high: a.range[1], price: round500_((a.range[0] + a.range[1]) / 2) }; };
+  var custom = tier === 'custom';
+  var once = [];
+  if (has('booking') && tierIndex_(tier) < tierIndex_('premium')) once.push(addonLine('booking'));
+  if (has('shop')) once.push(addonLine('payments'));
+  if (has('portal') && !custom) once.push(addonLine('portal'));
+  if (has('admin') && !custom) once.push(addonLine('admin'));
+  if (has('reporting') && !has('admin') && !custom) once.push(addonLine('reporting'));
+  if (has('quoteSystem') && !custom) once.push(addonLine('quoteSystem'));
+  if (has('chatbot')) once.push(addonLine('chatbot'));
+  if (has('waAuto')) once.push(addonLine('waAuto'));
+  if (has('email')) once.push(addonLine('email'));
+  var addSum = once.reduce(function (t, a) { return t + a.price; }, 0);
+  var total = T.price + addSum;
+
+  // monthly plan: same level, but a staff admin area needs at least Growth; systems need Enterprise
+  var planTier = tier;
+  if (has('admin') && tierIndex_(planTier) < tierIndex_('premium')) planTier = 'premium';
+  var PT = P.tiers[planTier];
+  var incl = P.planIncludes[PT.plan] || [];
+  var subAdd = [];
+  ['booking', 'payments', 'portal', 'admin', 'reporting', 'quoteSystem', 'chatbot', 'waAuto', 'email'].forEach(function (id) {
+    var feature = id === 'payments' ? 'shop' : id;
+    if (!has(feature)) return;
+    if (id === 'reporting' && has('admin')) return;
+    if (incl.indexOf(id) !== -1 || (id === 'payments' && incl.indexOf('payments') !== -1)) return;
+    if (id === 'booking' && tierIndex_(planTier) >= tierIndex_('premium')) return;
+    subAdd.push(addonLine(id));
+  });
+  var subAddSum = subAdd.reduce(function (t, a) { return t + a.price; }, 0);
+
+  var linesOnce = [{ d: T.name + (T.from ? ' (from)' : '') + ': ' + T.blurb, q: 1, p: T.price }].concat(once.map(function (a) { return { d: a.name, q: 1, p: a.price }; }));
+  var linesSub = (PT.onboarding ? [{ d: 'Onboarding fee: ' + PT.plan + ' (once-off)', q: 1, p: PT.onboarding }] : []).concat(subAdd.map(function (a) { return { d: a.name + ' (once-off)', q: 1, p: a.price }; }));
+  var careTier = P.tiers[tier];
+  return {
+    spec: s, priceBook: P.version, tier: tier, packageName: T.name, from: !!T.from, reasons: why, blurb: T.blurb,
+    onceOff: { base: T.price, addons: once, total: total, from: !!T.from || custom, lines: linesOnce,
+      schedule: P.schedule.map(function (x) { return { label: x[0] + ' (' + x[1] + '%)', pct: x[1], amount: Math.round(total * x[1]) / 100 }; }),
+      care: { name: careTier.care, monthly: careTier.careMonthly, from: tier === 'custom' } },
+    subscription: { plan: PT.plan, monthly: PT.monthly, monthlyFrom: planTier === 'custom', onboarding: PT.onboarding, addons: subAdd,
+      upfront: PT.onboarding === null ? null : PT.onboarding + subAddSum, upfrontFrom: planTier === 'custom', termMonths: P.termMonths, lines: linesSub,
+      includes: incl.map(function (f) { return labelOf_(SPEC_OPTIONS.features, f); }) },
+    needsDiscovery: custom || s.need === 'unsure',
+  };
+}
+
+/** Reads a typed description ("a 12 page site with bookings and a shop") into spec fields. Free, no AI needed. */
+function parseSpecText_(text) {
+  var t = ' ' + String(text || '').toLowerCase() + ' ', out = { features: [] };
+  var f = function (id) { if (out.features.indexOf(id) === -1) out.features.push(id); };
+  var m = /(\d{1,3})\s*(?:-|to)?\s*(?:\d{1,3}\s*)?(?:pages?|page site|page website)/.exec(t);
+  if (m) out.pages = Number(m[1]);
+  if (/redesign|revamp|redo|update my (current |existing )?(web)?site|existing (web)?site|new look/.test(t)) out.need = 'redesign';
+  if (/(system|software|app\b|application|operations|crm|erp|back ?office|manage (my|our) (staff|jobs|clients|stock))/.test(t)) out.need = /(web)?site/.test(t) ? 'web+system' : 'system';
+  if (/premium|luxury|high[- ]end|stand ?out|award|wow/.test(t)) out.design = 'premium'; else if (/simple|basic|clean|cheap|one page|landing page/.test(t)) out.design = 'simple'; else if (/brand|custom design|unique/.test(t)) out.design = 'custom';
+  if (/quot(e|ation) (request|form)|enquir|inquir|contact form|request a quote/.test(t)) f('quoteForm');
+  if (/gallery|portfolio|photos of (my|our) work|projects page/.test(t)) f('gallery');
+  if (/book(ing)?s?\b|appointment|reservation|schedul/.test(t)) f('booking');
+  if (/shop|e-?commerce|sell (online|products)|online store|cart|checkout|payments? online|accept payments/.test(t)) f('shop');
+  if (/portal|log ?in|sign ?in|client area|customer account|members/.test(t)) f('portal');
+  if (/admin|dashboard|lead tracking|track (leads|jobs|orders)|staff area|manage leads/.test(t)) f('admin');
+  if (/report/.test(t)) f('reporting');
+  if (/chat ?bot|\bai\b|artificial intelligence|virtual assistant/.test(t)) f('chatbot');
+  if (/whatsapp (automation|bot|auto)|auto(matic)? (whatsapp|replies)/.test(t)) f('waAuto');
+  if (/quotation system|generate quotes|quote builder/.test(t)) f('quoteSystem');
+  if (/integrat|connect (to|with)|sync|api\b|xero|sage|quickbooks|pastel/.test(t)) f('integrations');
+  if (/business email|email address|@ ?my domain|company email/.test(t)) f('email');
+  if (/blog|news|articles/.test(t)) f('blog');
+  var inds = [['construction', /construct|build(er|ing)|renovat|plumb|electric|roof|aluminium|weld/], ['travel', /travel|tour|safari|lodge|guest ?house|b&b|accommodation/],
+    ['retail', /retail|shop|store|boutique|clothing/], ['hospitality', /restaurant|cafe|catering|hotel|events?\b/], ['professional services', /account|law|legal|consult|agency|insurance|finance/],
+    ['healthcare', /clinic|doctor|dental|dentist|medical|health|pharmacy|physio/], ['beauty', /salon|beauty|spa|barber|nails/], ['education', /school|tutor|academy|training|college/]];
+  for (var i = 0; i < inds.length; i++) if (inds[i][1].test(t)) { out.industry = inds[i][0]; break; }
+  if (/asap|urgent|this week|next week|as soon as/.test(t)) out.timeline = 'asap';
+  return out;
+}
+
+/** Plain-text summary used in WhatsApp messages and emails. */
+function quoteSummaryText_(q, choice) {
+  var R = function (n) { return 'R ' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
+  var o = q.onceOff, s = q.subscription, lines = [];
+  lines.push('Recommended: ' + q.packageName);
+  lines.push('Once-off: ' + (o.from ? 'from ' : '') + R(o.total) + ' (50% deposit ' + R(o.schedule[0].amount) + ')');
+  lines.push('Monthly: ' + (s.monthlyFrom ? 'from ' : '') + R(s.monthly) + '/month for ' + s.termMonths + ' months' + (s.upfront !== null ? ' + ' + R(s.upfront) + ' once-off onboarding' : ' + onboarding confirmed after discovery'));
+  if (choice) lines.push('Preferred option: ' + (choice === 'subscription' ? 'Monthly subscription' : 'Once-off'));
+  return lines.join('\n');
+}
+
+if (typeof module !== 'undefined') module.exports = { PRICE_BOOK: PRICE_BOOK, SPEC_OPTIONS: SPEC_OPTIONS, estimateQuote_: estimateQuote_, parseSpecText_: parseSpecText_, normaliseSpec_: normaliseSpec_, quoteSummaryText_: quoteSummaryText_ };
+
+/* ======================= Advisor.gs ======================= */
+/**
+ * M-Tech Assist (website) and the staff quote builder.
+ *
+ *  advisorParse  (public)  typed description → specification fields. Free keyword reader by default; if the Script
+ *                          Property ANTHROPIC_API_KEY is set, Claude reads the text instead (it only fills in fields;
+ *                          it never sets prices).
+ *  advisorQuote  (public)  specification + contact details → prospect client, lead and quotation (prices from the
+ *                          pricing engine in Pricing.gs), the quotation emailed to the client with its reference
+ *                          number, and a notification emailed to M-Tech.
+ *  estimate      (staff)   specification → both options, for the quote builder screen.
+ *  quoteFromSpec (staff)   specification → draft quotation(s) for a client.
+ *  sendQuote     (staff)   emails a quotation (with PDF) to the client and marks it sent.
+ */
+
+/* ---------- quotation email ---------- */
+
+function R_(n) { return 'R ' + Number(n || 0).toFixed(2).replace(/\.00$/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+function waNumber_() { return String(setting_('whatsapp_number') || '').replace(/\D/g, ''); }
+
+/** HTML quotation used for the email body and the PDF. q = quote row (view), client = client row (view), est = engine result or null. */
+function quoteHtml_(q, client, est, forPdf) {
+  const v = k => esc_(setting_(k));
+  const lines = (q.Lines || []).map(l => `<tr><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0">${esc_(l.d)}</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right">${esc_(l.q)}</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right">${R_(l.p)}</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right">${R_(l.q * l.p)}</td></tr>`).join('');
+  const sub = String(q.Option) === 'Subscription';
+  const vatRow = Number(q.VatRate) ? `<tr><td colspan="3" style="padding:6px 10px;text-align:right">VAT ${q.VatRate}%</td><td style="padding:6px 10px;text-align:right">${R_(q.Vat)}</td></tr>` : '';
+  let terms = '';
+  if (sub) {
+    terms = `<p style="margin:14px 0 0"><b>Monthly subscription:</b> ${R_(q.Monthly)} per month for 24 months after go-live, billed monthly in advance (debit order preferred). The amount above is payable once-off before work starts. When all 24 months are paid, the website deliverables made for you become yours.</p>`;
+  } else {
+    const t = Number(q.Total) || 0;
+    terms = `<p style="margin:14px 0 0"><b>Payment schedule:</b> 50% deposit ${R_(t * .5)} to book and start · 30% ${R_(t * .3)} at the agreed development milestone · 20% ${R_(t * .2)} before final handover.</p>`;
+  }
+  let alt = '';
+  if (est) {
+    const o = est.onceOff, s = est.subscription;
+    alt = `<div style="margin-top:18px;padding:14px 16px;border-radius:10px;background:#f1f5fb"><b style="display:block;margin-bottom:6px">Your options for ${esc_(est.packageName)}</b>` +
+      `Once-off: ${o.from ? 'from ' : ''}<b>${R_(o.total)}</b> excl. VAT, paid 50% / 30% / 20%.${o.care ? ' Optional ' + esc_(o.care.name) + ' ' + (o.care.from ? 'from ' : '') + R_(o.care.monthly) + '/month.' : ''}<br>` +
+      `Monthly: ${s.monthlyFrom ? 'from ' : ''}<b>${R_(s.monthly)} per month</b> for 24 months${s.upfront !== null ? ' + ' + R_(s.upfront) + ' once-off onboarding' : ' + onboarding confirmed after a discovery call'} (${esc_(s.plan)}).</div>`;
+  }
+  const wa = waNumber_();
+  const contact = [setting_('company_email') ? v('company_email') : '', setting_('company_phone') ? v('company_phone') : '', wa ? 'WhatsApp +' + esc_(wa) : ''].filter(Boolean).join(' · ');
+  return `<div style="font-family:Arial,sans-serif;color:#0f172a;font-size:14px;line-height:1.55;max-width:680px">
+    <table style="width:100%;border-collapse:collapse;border-bottom:3px solid #1d4ed8;margin-bottom:16px"><tr>
+      <td style="padding-bottom:12px"><b style="font-size:18px">${v('company_name')}</b><br><span style="color:#64748b;font-size:12px">${esc_([setting_('company_reg') ? 'Reg ' + setting_('company_reg') : '', setting_('company_vat_no') ? 'VAT ' + setting_('company_vat_no') : '', setting_('company_address')].filter(Boolean).join(' · '))}</span></td>
+      <td style="padding-bottom:12px;text-align:right"><b style="font-size:22px;color:#1d4ed8">Quotation</b><br>No. <b>${esc_(q.QuoteID)}</b><br><span style="font-size:12px">Date ${esc_(ymd_(q.Created) || ymd_(new Date()))} · valid until ${esc_(q.ValidUntil)}</span></td></tr></table>
+    <p style="margin:0 0 12px">Prepared for <b>${esc_(client ? client.Name : '')}</b>${client && client.ContactPerson && client.ContactPerson !== client.Name ? ' (' + esc_(client.ContactPerson) + ')' : ''}<br>${esc_(String(q.Title || ''))}</p>
+    <table style="width:100%;border-collapse:collapse"><thead><tr style="background:#0f172a;color:#fff"><th style="text-align:left;padding:8px 10px">Description</th><th style="padding:8px 10px;text-align:right">Qty</th><th style="padding:8px 10px;text-align:right">Unit price</th><th style="padding:8px 10px;text-align:right">Amount</th></tr></thead>
+      <tbody>${lines}</tbody>
+      <tfoot><tr><td colspan="3" style="padding:6px 10px;text-align:right">Subtotal</td><td style="padding:6px 10px;text-align:right">${R_(q.Subtotal)}</td></tr>${vatRow}
+      <tr><td colspan="3" style="padding:8px 10px;text-align:right;font-weight:bold;border-top:2px solid #0f172a">${sub ? 'Once-off amount' : 'Total'}${Number(q.VatRate) ? '' : ' (no VAT charged)'}</td><td style="padding:8px 10px;text-align:right;font-weight:bold;border-top:2px solid #0f172a">${R_(q.Total)}</td></tr></tfoot></table>
+    ${terms}${alt}
+    ${q.Notes ? '<p style="margin:14px 0 0;white-space:pre-wrap">' + esc_(String(q.Notes)) + '</p>' : ''}
+    <p style="margin:18px 0 0">To accept, reply to this email${wa ? ' or WhatsApp us on +' + esc_(wa) : ''} with your quotation number <b>${esc_(q.QuoteID)}</b>. Prices are estimates from our current price list; your final scope and price are confirmed in a written proposal before work starts.</p>
+    <p style="margin:14px 0 0;font-size:12px;color:#64748b">${esc_(setting_('document_footer'))} Terms and conditions: ${esc_(setting_('terms_url'))}<br>${contact}</p></div>`;
+}
+
+function mailQuote_(q, client, est, to) {
+  if (!to) return false;
+  const html = quoteHtml_(q, client, est);
+  let attachments;
+  try { if (typeof BROWSER_DEMO_ === 'undefined' || !BROWSER_DEMO_) attachments = [Utilities.newBlob('<html><body>' + html + '</body></html>', 'text/html', q.QuoteID + '.html').getAs('application/pdf').setName('M-Tech quotation ' + q.QuoteID + '.pdf')]; } catch (e) { attachments = undefined; }
+  return sendMail_(to, 'Your M-Tech quotation ' + q.QuoteID, `<p>Hello ${esc_(String((client && client.ContactPerson) || (client && client.Name) || '').split(' ')[0])},</p><p>Thank you for your interest in ${esc_(setting_('company_name'))}. Your quotation is below${attachments ? ' and attached as a PDF' : ''}. Your reference number is <b>${esc_(q.QuoteID)}</b>.</p>` + html,
+    { attachments, raw: true, replyTo: setting_('company_email') || undefined });
+}
+
+/** People who are told about new assistant quotes: the notify_email setting (default: the owner) plus staff who handle leads. */
+function notifyList_() {
+  const list = String(setting_('notify_email') || prop_('OWNER_EMAIL') || '').split(/[,;\s]+/).map(e => e.trim().toLowerCase()).filter(e => /@/.test(e));
+  readTable_('Users').forEach(u => { if (u.Status !== 'disabled' && isStaff_(u) && can_(u, 'leads.view') && !/\.test$/.test(u.Email) && list.indexOf(u.Email) === -1) list.push(u.Email); });
+  return list;
+}
+
+/* ---------- writing records without a session (website) ---------- */
+
+function writeRow_(entity, data) {
+  const e = entity_(entity);
+  const now = new Date();
+  return withLock_(() => {
+    const id = nextId_(e.prefix);
+    sheet_(e.tab).appendRow(TABS[e.tab].map(h => (h === e.id ? id : h === 'Created' || h === 'Updated' ? now : data[h] !== undefined ? data[h] : '')));
+    return id;
+  });
+}
+function quoteTotals_(lines) {
+  const rate = vatRate_(), sub = linesTotal_(lines), vat = Math.round(sub * rate) / 100;
+  return { Subtotal: sub, VatRate: rate, Vat: vat, Total: Math.round((sub + vat) * 100) / 100 };
+}
+const NEED_SERVICE = { new: 'Website Development', redesign: 'Website Development', 'web+system': 'Software & Business Systems', system: 'Software & Business Systems', unsure: 'Other' };
+
+function specText_(s) {
+  return ['Need: ' + labelOf_(SPEC_OPTIONS.need, s.need), s.industry ? 'Industry: ' + s.industry : '', 'Pages: ' + pagesLabel_(s.pages), 'Design: ' + labelOf_(SPEC_OPTIONS.design, s.design),
+    'Features: ' + (s.features.length ? s.features.map(f => labelOf_(SPEC_OPTIONS.features, f)).join(', ') : 'none extra'), 'Timeline: ' + labelOf_(SPEC_OPTIONS.timeline, s.timeline), s.notes ? 'Notes: ' + s.notes : ''].filter(Boolean).join('\n');
+}
+
+/* ---------- public: website assistant ---------- */
+
+function advisorParse_(b) {
+  publicRateLimit_();
+  const text = String(b.text || '').trim().slice(0, 1200);
+  if (!text) return { mode: 'local', spec: {} };
+  const key = prop_('ANTHROPIC_API_KEY');
+  if (!key || (typeof BROWSER_DEMO_ !== 'undefined' && BROWSER_DEMO_)) return { mode: 'local', spec: parseSpecText_(text) };
+  try {
+    const system = 'You turn a South African small-business owner\'s description of the website or system they want into JSON. Reply with ONLY a JSON object with these optional keys: ' +
+      'need (one of: ' + SPEC_OPTIONS.need.map(x => x[0]).join(', ') + '), industry (short text), pages (number), design (one of: ' + SPEC_OPTIONS.design.map(x => x[0]).join(', ') + '), ' +
+      'features (array, from: ' + SPEC_OPTIONS.features.map(x => x[0]).join(', ') + '), timeline (one of: ' + SPEC_OPTIONS.timeline.map(x => x[0]).join(', ') + '), notes (one short sentence of anything else). ' +
+      'Only include what the text says or clearly implies. Never include prices.';
+    const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      payload: JSON.stringify({ model: prop_('ASSISTANT_MODEL') || 'claude-haiku-5-5', max_tokens: 400, temperature: 0, system, messages: [{ role: 'user', content: text }] }) });
+    if (res.getResponseCode() !== 200) throw new Error('ai ' + res.getResponseCode());
+    const out = JSON.parse(res.getContentText());
+    const raw = (out.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+    const json = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+    const local = parseSpecText_(text);
+    const merged = Object.assign({}, local, json, { features: Array.from(new Set([].concat(local.features || [], json.features || []))) });
+    return { mode: 'ai', spec: merged };
+  } catch (e) {
+    console.error('advisorParse AI', e);
+    return { mode: 'local', spec: parseSpecText_(text) };
+  }
+}
+
+function advisorQuote_(b) {
+  if (b.website || b.company_site) return { quoteId: 'Q-0000', summary: '' }; // honeypot
+  publicRateLimit_();
+  const name = safe_(b.name, 80), email = cleanEmail_(b.email);
+  if (name.replace(/^'/, '').length < 2) throw userError_('Please enter your name.');
+  if (!email) throw userError_('Please enter your email address so we can send your quotation.');
+  if (!b.consent) throw userError_('Please agree to the terms and to us contacting you about this quotation.');
+  const phone = b.phone ? "'" + String(b.phone).replace(/[^\d+ ()-]/g, '').slice(0, 25) : '';
+  const company = safe_(b.company, 120);
+  const choice = b.choice === 'subscription' ? 'subscription' : 'onceoff';
+  const est = estimateQuote_(b.spec || {});
+  const spec = est.spec;
+  // client: reuse by email, otherwise a new prospect
+  let client = readTable_('Clients').find(c => String(c.Email).toLowerCase() === email);
+  const clientId = client ? client.ClientID : writeRow_('clients', { Name: company.replace(/^'/, '') ? company : name, ContactPerson: name, Email: email, Phone: phone, Industry: safe_(spec.industry, 80), Status: 'Prospect', Notes: 'Created by M-Tech Assist on the website.' });
+  client = readTable_('Clients').find(c => c.ClientID === clientId);
+  const sub = choice === 'subscription';
+  const lines = sub ? est.subscription.lines : est.onceOff.lines;
+  const leadId = writeRow_('leads', { Name: name, Company: company, Email: email, Phone: phone, Service: NEED_SERVICE[spec.need] || 'Other', Source: 'Website', Stage: 'Proposal sent',
+    Value: est.onceOff.total, Message: 'From M-Tech Assist (website).\n' + quoteSummaryText_(est, choice) + '\n\n' + specText_(spec), ClientID: clientId, NextAction: 'Follow up on the assistant quotation', NextDate: ymd_(new Date(Date.now() + 2 * 86400000)) });
+  const totals = quoteTotals_(lines);
+  const validDays = Number(setting_('quote_valid_days')) || 30;
+  const quoteId = writeRow_('quotes', Object.assign({ ClientID: clientId, LeadID: leadId, Title: est.packageName + (sub ? ': monthly subscription (' + est.subscription.plan + ')' : ': once-off'), Lines: JSON.stringify(lines),
+    Status: 'Sent', ValidUntil: ymd_(new Date(Date.now() + validDays * 86400000)), CreatedBy: 'M-Tech Assist', Option: sub ? 'Subscription' : 'Once-off', Monthly: sub ? est.subscription.monthly : '',
+    Spec: JSON.stringify(spec), Notes: est.needsDiscovery ? 'This is a starting estimate. We will confirm the full scope and price after a short discovery call.' : '' }, totals));
+  writeCell_(entity_('leads'), leadId, 'Updated', new Date());
+  log_('website', 'assistant_quote', quoteId, name + ': ' + est.packageName + ', ' + (sub ? 'monthly' : 'once-off'));
+  const q = view_('quotes', findRow_(entity_('quotes'), quoteId));
+  const sent = mailQuote_(q, view_('clients', client), est, email);
+  const notify = notifyList_();
+  if (notify.length) sendMail_(notify.join(','), 'New assistant quotation ' + quoteId + ': ' + name.replace(/^'/, '') + (company ? ' (' + company.replace(/^'/, '') + ')' : ''),
+    `<p><b>${esc_(name)}</b> built a quotation with M-Tech Assist on the website.</p><p>Email: ${esc_(email)}${phone ? '<br>Phone: ' + esc_(phone.replace(/^'/, '')) : ''}</p>` +
+    `<p style="white-space:pre-wrap">${esc_(quoteSummaryText_(est, choice))}\n\n${esc_(specText_(spec))}</p>${siteLink_('/portal/#/quotes/' + quoteId, 'Open the quotation')}`, { replyTo: email });
+  const wa = waNumber_();
+  const waText = 'Hi M-Tech, I built a quotation with M-Tech Assist.\nReference: ' + quoteId + '\nName: ' + name.replace(/^'/, '') + (company ? '\nCompany: ' + company.replace(/^'/, '') : '') + '\n' + quoteSummaryText_(est, choice);
+  return { quoteId, leadId, emailed: !!sent, summary: quoteSummaryText_(est, choice), whatsapp: wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent(waText) : '', phone: setting_('company_phone') };
+}
+
+/* ---------- staff: quote builder ---------- */
+
+function estimateAction_(b) {
+  requirePerm_(b.token, 'quotes.view');
+  return estimateQuote_(b.spec || {});
+}
+
+function quoteFromSpec_(b) {
+  const user = requirePerm_(b.token, 'quotes.edit');
+  const est = estimateQuote_(b.spec || {});
+  const opts = b.option === 'both' ? ['onceoff', 'subscription'] : [b.option === 'subscription' ? 'subscription' : 'onceoff'];
+  const ids = opts.map(o => {
+    const sub = o === 'subscription';
+    const r = saveRecord_({ token: b.token, entity: 'quotes', data: { ClientID: b.clientId, LeadID: b.leadId || '', ProjectID: b.projectId || '',
+      Title: safe_(b.title || '', 120).replace(/^'/, '') || (est.packageName + (sub ? ': monthly subscription (' + est.subscription.plan + ')' : ': once-off')),
+      Lines: sub ? est.subscription.lines : est.onceOff.lines, Option: sub ? 'Subscription' : 'Once-off', Monthly: sub ? est.subscription.monthly : '', Spec: JSON.stringify(est.spec),
+      Notes: est.needsDiscovery ? 'This is a starting estimate. We will confirm the full scope and price after a short discovery call.' : '' } });
+    return r.id;
+  });
+  log_(user.Email, 'quote_builder', ids.join(', '), est.packageName);
+  return { ids, estimate: est };
+}
+
+function sendQuote_(b) {
+  const user = requirePerm_(b.token, 'quotes.approve');
+  const e = entity_('quotes');
+  const row = mustFind_(e, b.id);
+  if (!parseLines_(row.Lines).length) throw userError_('Add at least one line before sending.');
+  const client = findRow_(entity_('clients'), row.ClientID);
+  const to = b.to ? cleanEmail_(b.to) : String(client && client.Email || '');
+  if (!to) throw userError_('This client has no email address. Add one to the client, or type an address.');
+  let est = null;
+  try { if (row.Spec) est = estimateQuote_(JSON.parse(row.Spec)); } catch (x) { est = null; }
+  const ok = mailQuote_(view_('quotes', row), client ? view_('clients', client) : null, est, to);
+  if (!ok) throw userError_('The email could not be sent. Please try again.');
+  if (row.Status === 'Draft') setQuoteStatus_({ token: b.token, id: row.QuoteID, status: 'Sent' });
+  log_(user.Email, 'quote_emailed', row.QuoteID, 'to ' + to);
+  return { sent: true, to };
+}
+
+Object.assign(ACTIONS, {
+  advisorParse: advisorParse_,
+  advisorQuote: advisorQuote_,
+  estimate: estimateAction_,
+  quoteFromSpec: quoteFromSpec_,
+  sendQuote: sendQuote_,
+});
 
 function demoInit_() {
   if (gas.props.get('DEMO_READY') === '1') return;

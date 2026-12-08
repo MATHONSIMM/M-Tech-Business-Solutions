@@ -52,6 +52,10 @@ Send the `/exec` URL to Claude (or put it in `MTechBS/appsettings.json` → `Sit
 - **Daily system check:** Sheet menu **M-Tech Admin → Turn on daily system check**. Every morning each live system's address is checked; you get an email if one doesn't respond.
 - **Try with sample data:** **M-Tech Admin → Load demo data**. Every sample record is marked "(demo)". Remove it all with **Remove demo data**.
 
+- **M-Tech Assist (website quote assistant):** works as soon as this version is deployed. Clients answer a few questions (or type what they need), see the recommended package with a once-off price and a monthly subscription, and get the quotation by email with its reference number (a PDF is attached). You get an email for every assistant quotation, and it appears under **Leads** and **Quotations**. In **Settings** you can change *WhatsApp number for clients* and *Who gets new website quotations* (blank = the owner email). Emails are sent from the Google account that owns the script, so clients see that address as the sender.
+- **Smarter reading of typed requests (optional, paid):** add the Script property `ANTHROPIC_API_KEY` (and optionally `ASSISTANT_MODEL`). Claude then reads what clients type into the assistant. Prices always come from the price list in `Pricing.gs`, never from the AI. Without the key the free built-in reader is used.
+- **Quote builder (staff):** Operations Centre → **Quote builder**, or **Quote from specification** on a lead. Enter the client's needs and the system prices both options; create one or both quotations and email them in one step. Change prices only in `backend/apps-script/Pricing.gs` (PRICE_BOOK), then rebuild and redeploy.
+
 ## Updating the backend later
 
 When Claude sends a new version: paste the new `MTech-Backend.gs` over `Code.gs`, save, then **Deploy → Manage deployments → (your deployment) → Edit (pencil) → Version: New version → Deploy**. The `/exec` URL stays the same. If new columns were added, run **setup** once more (it only adds what is missing).

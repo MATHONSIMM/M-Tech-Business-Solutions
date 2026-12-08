@@ -77,6 +77,7 @@ function createGas(opts) {
     Utilities: {
       getUuid: () => opts.uuid(),
       DigestAlgorithm: { SHA_256: 'sha256' },
+      newBlob: (data, type, name) => ({ getAs: () => ({ setName() { return this; }, data, type: 'application/pdf' }) }),
       computeDigest: (alg, s) => toSigned(opts.sha256(typeof s === 'string' ? enc(s) : Uint8Array.from(s, b => b & 255))),
     },
     UrlFetchApp: {

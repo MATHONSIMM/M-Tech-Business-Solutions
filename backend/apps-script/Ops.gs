@@ -64,7 +64,7 @@ const ENTITIES = {
       Priority: ['enum', { opts: PRIORITIES, def: 'Normal' }], Status: ['enum', { opts: TICKET_STATUSES, def: 'Open' }], Owner: ['staff'], Minutes: ['num'] } },
   quotes: { tab: 'Quotes', id: 'QuoteID', prefix: 'Q-', view: 'quotes.view', edit: 'quotes.edit', title: r => r.Title,
     fields: { ClientID: ['ref', { to: 'clients', req: 1 }], LeadID: ['ref', { to: 'leads' }], ProjectID: ['ref', { to: 'projects' }], Title: ['text', { req: 1, max: 160 }],
-      Lines: ['lines'], ValidUntil: ['date'], Notes: ['long', { max: 2000 }] } },
+      Lines: ['lines'], ValidUntil: ['date'], Notes: ['long', { max: 2000 }], Option: ['enum', { opts: ['Once-off', 'Subscription'] }], Monthly: ['money'], Spec: ['long', { max: 3000 }] } },
   invoices: { tab: 'Invoices', id: 'InvoiceID', prefix: 'INV-', view: 'invoices.view', edit: 'invoices.edit', title: r => r.InvoiceID,
     fields: { ClientID: ['ref', { to: 'clients', req: 1 }], ProjectID: ['ref', { to: 'projects' }], QuoteID: ['ref', { to: 'quotes' }], SubscriptionID: ['ref', { to: 'subscriptions' }],
       Kind: ['enum', { opts: INVOICE_KINDS, def: 'Once-off' }], Period: ['text', { max: 7 }], Lines: ['lines'], Issued: ['date'], Due: ['date'],
@@ -144,6 +144,7 @@ function view_(name, r) {
   });
   o.id = r[e.id];
   if ('Lines' in o) o.Lines = parseLines_(r.Lines);
+  if (name === 'quotes' && o.Spec) { try { o.SpecObj = JSON.parse(String(o.Spec)); } catch (e) { o.SpecObj = null; } }
   if (name === 'invoices') Object.assign(o, invoiceMoney_(r));
   if (name === 'subscriptions') Object.assign(o, subProgress_(r));
   if (name === 'tasks') o.Overdue = o.Status !== 'Done' && !!o.Due && day_(o.Due) < startOfToday_();
@@ -555,9 +556,11 @@ function dailySystemCheck() {
 const SETTING_KEYS = { company_name: 'Company name on documents', company_reg: 'Company registration number', company_vat_no: 'VAT number', company_email: 'Email on documents',
   company_phone: 'Phone on documents', company_address: 'Address on documents', vat_registered: 'VAT registered (yes / no)', vat_rate: 'VAT rate %',
   invoice_terms_days: 'Days to pay an invoice', quote_valid_days: 'Days a quotation is valid', bank_name: 'Bank', bank_account_name: 'Account name',
-  bank_account_no: 'Account number', bank_branch: 'Branch code', document_footer: 'Footer on quotations and invoices', terms_url: 'Terms and conditions link' };
+  bank_account_no: 'Account number', bank_branch: 'Branch code', document_footer: 'Footer on quotations and invoices', terms_url: 'Terms and conditions link',
+  whatsapp_number: 'WhatsApp number for clients (with country code)', notify_email: 'Who gets new website quotations (emails, comma separated; blank = owner)' };
 const SETTING_DEFAULTS = { company_name: 'M-Tech Business Solutions', vat_registered: 'no', vat_rate: '15', invoice_terms_days: '7', quote_valid_days: '30',
-  document_footer: 'Thank you for your business. All terms and conditions apply.', terms_url: 'https://mathonsimm.github.io/M-Tech-Business-Solutions/terms/' };
+  document_footer: 'Thank you for your business. All terms and conditions apply.', terms_url: 'https://mathonsimm.github.io/M-Tech-Business-Solutions/terms/',
+  company_phone: '072 259 2240', whatsapp_number: '27722592240' };
 
 let SETTINGS_CACHE_ = null;
 function setting_(k) {

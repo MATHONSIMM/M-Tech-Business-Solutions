@@ -41,7 +41,7 @@
     { g: 'Overview', items: [['dashboard', 'Dashboard', 'grid', 'dashboard.view']] },
     { g: 'Pipeline', items: [['leads', 'Leads', 'users', 'leads.view'], ['clients', 'Clients', 'briefcase', 'clients.view']] },
     { g: 'Delivery', items: [['projects', 'Projects', 'layers', 'projects.view'], ['tasks', 'Tasks', 'checksquare', 'projects.view'], ['systems', 'Systems', 'monitor', 'systems.view'], ['tickets', 'Support', 'handshake', 'support.view']] },
-    { g: 'Finance', items: [['quotes', 'Quotations', 'file', 'quotes.view'], ['invoices', 'Invoices', 'receipt', 'invoices.view'], ['payments', 'Payments', 'money', 'invoices.view'], ['subscriptions', 'Subscriptions', 'calendar', 'subs.view']] },
+    { g: 'Finance', items: [['quotes', 'Quotations', 'file', 'quotes.view'], ['quote-builder', 'Quote builder', 'bulb', 'quotes.edit'], ['invoices', 'Invoices', 'receipt', 'invoices.view'], ['payments', 'Payments', 'money', 'invoices.view'], ['subscriptions', 'Subscriptions', 'calendar', 'subs.view']] },
     { g: 'Company', items: [['reports', 'Reports', 'chart', 'reports.view'], ['team', 'Team and access', 'user', 'users.view'], ['activity', 'Activity log', 'clock', 'audit.view'], ['settings', 'Settings', 'settings', 'settings.view']] },
   ];
   function drawNav() {
@@ -381,7 +381,7 @@
     leads: function (r) {
       var acts = '';
       if (can('leads.edit') && can('projects.edit') && !r.ProjectID && r.Stage !== 'Lost') acts += '<button class="btn btn--cyan btn--sm" data-convert>' + ic('rocket') + ' Won: create client and project</button>';
-      if (can('quotes.edit')) acts += '<button class="btn btn--ghost btn--sm" data-quote>' + ic('file') + ' New quotation</button>';
+      if (can('quotes.edit')) acts += '<a class="btn btn--cyan btn--sm" href="#/quote-builder/' + encodeURIComponent(r.id) + '">' + ic('bulb') + ' Quote from specification</a><button class="btn btn--ghost btn--sm" data-quote>' + ic('file') + ' New quotation</button>';
       return { actions: acts, add: can('quotes.edit') ? { quotes: { LeadID: r.id, ClientID: r.ClientID } } : null,
         top: r.Message ? '<section class="card note-card"><div class="detail-field-label">Their message</div><p class="pre">' + esc(r.Message) + '</p></section>' : '',
         click: function (e) {
@@ -430,8 +430,11 @@
         if (r.Status === 'Sent') acts += '<button class="btn btn--cyan btn--sm" data-qs="Accepted">' + ic('check') + ' Accepted</button><button class="btn btn--ghost btn--sm" data-qs="Declined">Declined</button>';
       }
       if (r.Status === 'Accepted' && can('invoices.edit')) acts += '<button class="btn btn--primary btn--sm" data-toinv>' + ic('receipt') + ' Create invoice</button>';
+      if (can('quotes.approve') && r.Status !== 'Declined') acts += '<button class="btn btn--ghost btn--sm" data-email>' + ic('mail') + ' Email to client</button>';
       acts += '<button class="btn btn--ghost btn--sm" data-print>' + ic('file') + ' Print / PDF</button>';
-      return { actions: acts, noEdit: !d.canEdit, main: docLines(r), click: function (e) {
+      var optTop = r.Option ? '<section class="card note-card"><div class="detail-field-label">Payment option</div><p><b>' + esc(r.Option) + '</b>' + (r.Option === 'Subscription' && r.Monthly ? ': ' + money(r.Monthly) + ' per month for 24 months, plus the once-off amount below.' : ': paid 50% / 30% / 20%.') + (r.CreatedBy === 'M-Tech Assist' ? ' Built by the client with M-Tech Assist on the website.' : '') + '</p></section>' : '';
+      return { actions: acts, noEdit: !d.canEdit, top: optTop, main: docLines(r), click: function (e) {
+        if (e.target.closest('[data-email]')) confirmBox('Email quotation ' + r.id + ' to the client' + (r.Status === 'Draft' ? ' and mark it sent' : '') + '?', 'Send email').then(function (y) { if (y) api('sendQuote', { id: r.id }).then(function (x) { toast('Emailed to ' + x.to); rerender(); }).catch(fail); });
         var qs = e.target.closest('[data-qs]'); if (qs) api('quoteStatus', { id: r.id, status: qs.getAttribute('data-qs') }).then(function () { toast('Quotation ' + qs.getAttribute('data-qs').toLowerCase()); rerender(); }).catch(fail);
         if (e.target.closest('[data-print]')) printDoc('quote', r, d);
         if (e.target.closest('[data-toinv]')) {
@@ -506,8 +509,9 @@
         '<div class="cols"><div class="box"><h3>' + (isInv ? 'Bill to' : 'Prepared for') + '</h3><p><b>' + esc(c.Name) + '</b>' + (c.ContactPerson ? '<br>' + esc(c.ContactPerson) : '') + (c.Address ? '<br>' + esc(c.Address) : '') + (c.Email ? '<br>' + esc(c.Email) : '') + (c.VatNumber ? '<br>VAT ' + esc(c.VatNumber) : '') + '</p></div>' +
         '<div class="box"><h3>' + (isInv ? 'For' : 'Project') + '</h3><p>' + esc(isInv ? (r.Kind + (r.Period ? ' · ' + r.Period : '') + (r.QuoteID ? ' · quotation ' + r.QuoteID : '')) : r.Title) + (r.ProjectID ? '<br>' + esc(nm(r.ProjectID)) : '') + '</p></div>' + bank + '</div>' +
         '<table><thead><tr><th>Description</th><th class="n">Qty</th><th class="n">Unit price</th><th class="n">Amount</th></tr></thead><tbody>' + lines + '</tbody><tfoot><tr><td colspan="3" class="n">Subtotal</td><td class="n">' + money(r.Subtotal, 1) + '</td></tr>' +
-        (Number(r.VatRate) ? '<tr><td colspan="3" class="n">VAT ' + r.VatRate + '%</td><td class="n">' + money(r.Vat, 1) + '</td></tr>' : '') + '<tr class="grand"><td colspan="3" class="n">Total' + (Number(r.VatRate) ? '' : ' (no VAT charged)') + '</td><td class="n">' + money(r.Total, 1) + '</td></tr>' +
+        (Number(r.VatRate) ? '<tr><td colspan="3" class="n">VAT ' + r.VatRate + '%</td><td class="n">' + money(r.Vat, 1) + '</td></tr>' : '') + '<tr class="grand"><td colspan="3" class="n">' + (!isInv && r.Option === 'Subscription' ? 'Once-off amount' : 'Total') + (Number(r.VatRate) ? '' : ' (no VAT charged)') + '</td><td class="n">' + money(r.Total, 1) + '</td></tr>' +
         (isInv && Number(r.Paid) ? '<tr><td colspan="3" class="n">Paid</td><td class="n">' + money(r.Paid, 1) + '</td></tr><tr class="grand"><td colspan="3" class="n">Balance due</td><td class="n">' + money(r.Balance, 1) + '</td></tr>' : '') + '</tfoot></table>' +
+        (!isInv && r.Option === 'Subscription' && r.Monthly ? '<p class="notes"><b>Monthly subscription:</b> ' + money(r.Monthly) + ' per month for 24 months after go-live, billed monthly in advance. The total above is payable once-off before work starts.</p>' : !isInv && r.Option === 'Once-off' ? '<p class="notes"><b>Payment schedule:</b> 50% deposit ' + money(r.Total * .5) + ', 30% ' + money(r.Total * .3) + ' at the agreed milestone, 20% ' + money(r.Total * .2) + ' before handover.</p>' : '') +
         (r.Notes ? '<p class="notes">' + esc(r.Notes) + '</p>' : '') +
         '<p class="foot">' + esc(v.document_footer || '') + ' Terms and conditions: ' + esc(v.terms_url || document.body.getAttribute('data-terms') || '') + '</p></body></html>';
       var w = window.open('', '_blank');
@@ -645,6 +649,86 @@
     });
   }
 
+
+  /* ---------------- quote builder: specification → automatic once-off and monthly quotations ---------------- */
+  function quoteBuilderPage(presetLead) {
+    setTitle('Quote builder');
+    var E = window.estimateQuote_, O = window.SPEC_OPTIONS;
+    if (typeof E !== 'function') { view.innerHTML = '<div class="empty"><p>The pricing engine did not load. Refresh the page.</p></div>'; return; }
+    return Promise.all([refOptions('clients'), presetLead ? api('get', { entity: 'leads', id: presetLead }).catch(function () { return null; }) : null]).then(function (res) {
+      var clients = res[0], lead = res[1] && res[1].record;
+      var spec = { need: 'new', industry: '', pages: 5, design: 'custom', features: [], timeline: 'flexible', notes: '' };
+      if (lead) { var pre = window.parseSpecText_(lead.Message || ''); Object.keys(pre).forEach(function (k) { spec[k] = pre[k]; }); }
+      var sel = function (name, list, v) { return '<select class="form-control" name="' + name + '">' + list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(v) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
+      view.innerHTML = '<div class="page-intro"><div><h1>Quote builder</h1><p>Enter what the client needs. The system picks the package and prices both options from the M-Tech price list: once-off and monthly subscription.</p></div></div>' +
+        '<div class="qb-grid"><form class="card qb-form" data-qb>' +
+        '<div class="form-grid">' +
+        '<label class="form-group full"><span class="form-label">Client</span><select class="form-control" name="client" required><option value="">Choose a client…</option>' + clients.map(function (c) { return '<option value="' + esc(c[0]) + '"' + (lead && lead.ClientID === c[0] ? ' selected' : '') + '>' + esc(c[1]) + '</option>'; }).join('') + '</select>' +
+        '<small class="form-hint">Not listed? Add the client first' + (lead ? '' : ', or start from a lead') + '.</small></label>' +
+        '<label class="form-group full"><span class="form-label">Paste or type what they asked for (optional)</span><textarea class="form-control" name="desc" rows="3" placeholder="e.g. 8 page website for a guest house with online bookings and a gallery">' + esc(lead ? lead.Message : '') + '</textarea>' +
+        '<button type="button" class="btn btn--ghost btn--sm qb-read" data-read>' + ic('bulb') + ' Fill in from this text</button></label>' +
+        '<label class="form-group"><span class="form-label">What they need</span>' + sel('need', O.need, spec.need) + '</label>' +
+        '<label class="form-group"><span class="form-label">Industry</span><input class="form-control" name="industry" maxlength="60" value="' + esc(spec.industry) + '"></label>' +
+        '<label class="form-group"><span class="form-label">Number of pages</span><input class="form-control" type="number" min="1" max="200" name="pages" value="' + esc(spec.pages) + '"></label>' +
+        '<label class="form-group"><span class="form-label">Design</span>' + sel('design', O.design, spec.design) + '</label>' +
+        '<label class="form-group"><span class="form-label">Timeline</span>' + sel('timeline', O.timeline, spec.timeline) + '</label>' +
+        '<div class="form-group full"><span class="form-label">Features</span><div class="qb-feats">' + O.features.map(function (f) { return '<label class="check"><input type="checkbox" name="f" value="' + f[0] + '"' + (spec.features.indexOf(f[0]) !== -1 ? ' checked' : '') + '> ' + esc(f[1]) + '</label>'; }).join('') + '</div></div>' +
+        '<label class="form-group full"><span class="form-label">Other notes (saved with the specification)</span><textarea class="form-control" name="notes" rows="2"></textarea></label>' +
+        '</div></form><div class="qb-result" data-result></div></div>';
+      var f = $('[data-qb]'), out = $('[data-result]');
+      function read() {
+        spec = { need: f.need.value, industry: f.industry.value, pages: Number(f.pages.value) || 5, design: f.design.value, timeline: f.timeline.value, notes: f.notes.value,
+          features: $$('[name=f]:checked', f).map(function (x) { return x.value; }) };
+        return spec;
+      }
+      function lineTable(lines, total, label) {
+        return '<table class="data-table doc-table"><tbody>' + lines.map(function (l) { return '<tr><td>' + esc(l.d) + '</td><td class="num">' + money(l.p) + '</td></tr>'; }).join('') +
+          '</tbody><tfoot><tr class="grand"><td>' + label + '</td><td class="num">' + money(total) + '</td></tr></tfoot></table>';
+      }
+      function draw() {
+        var q = E(read()), o = q.onceOff, sb = q.subscription;
+        out.innerHTML = '<section class="card qb-pack"><span class="card-sub">Recommended package</span><h2 class="card-title">' + esc(q.packageName) + '</h2><p class="text-muted">Because of ' + esc(q.reasons.join(', ')) + '.</p>' +
+          (q.needsDiscovery ? '<p class="qb-warn">' + ic('info', 'ic-xs') + ' Starting estimate: confirm the full scope on a discovery call.</p>' : '') + '</section>' +
+          '<section class="card"><div class="card-header"><h2 class="card-title">Option 1: Once-off</h2><b class="qb-big">' + (o.from ? 'from ' : '') + money(o.total) + '</b></div>' + lineTable(o.lines.map(function (l) { return { d: l.d.split(':')[0], p: l.p }; }), o.total, 'Total excl. VAT') +
+          '<p class="text-muted qb-small">' + o.schedule.map(function (x) { return esc(x.label) + ' ' + money(x.amount); }).join(' · ') + '<br>Optional ' + esc(o.care.name) + ' ' + (o.care.from ? 'from ' : '') + money(o.care.monthly) + '/month.</p></section>' +
+          '<section class="card"><div class="card-header"><h2 class="card-title">Option 2: Monthly subscription</h2><b class="qb-big">' + (sb.monthlyFrom ? 'from ' : '') + money(sb.monthly) + '<small>/month</small></b></div>' +
+          '<p class="text-muted qb-small">' + esc(sb.plan) + ', ' + sb.termMonths + ' months' + (sb.includes.length ? '. Includes ' + esc(sb.includes.join(', ').toLowerCase()) : '') + '.</p>' +
+          (sb.lines.length ? lineTable(sb.lines, sb.upfront || 0, 'Once-off before work starts') : '<p class="text-muted">Onboarding fee confirmed after the discovery call.</p>') + '</section>' +
+          (can('quotes.edit') ? '<section class="card qb-actions"><label class="check"><input type="checkbox" name="mail"' + (can('quotes.approve') ? '' : ' disabled') + '> Email to the client straight away' + (can('quotes.approve') ? '' : ' (needs approval rights)') + '</label>' +
+          '<div class="qb-btns"><button class="btn btn--primary btn--sm" data-make="both">Create both quotations</button><button class="btn btn--ghost btn--sm" data-make="onceoff">Once-off only</button><button class="btn btn--ghost btn--sm" data-make="subscription">Monthly only</button></div></section>' : '');
+      }
+      f.addEventListener('input', function (e) { if (e.target.name !== 'desc' && e.target.name !== 'client') draw(); });
+      f.addEventListener('change', function (e) { if (e.target.name !== 'desc' && e.target.name !== 'client') draw(); });
+      f.addEventListener('submit', function (e) { e.preventDefault(); });
+      $('[data-read]').addEventListener('click', function () {
+        var t = f.desc.value.trim(); if (!t) { toast('Type or paste their request first.', 'bad'); return; }
+        var p = window.parseSpecText_(t);
+        if (p.need) f.need.value = p.need; if (p.industry) f.industry.value = p.industry; if (p.pages) f.pages.value = p.pages; if (p.design) f.design.value = p.design; if (p.timeline) f.timeline.value = p.timeline;
+        (p.features || []).forEach(function (x) { var c = $('[name=f][value="' + x + '"]', f); if (c) c.checked = true; });
+        draw(); toast('Filled in from the text. Check the answers.');
+      });
+      out.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-make]'); if (!b) return;
+        if (!f.client.value) { toast('Choose the client first.', 'bad'); f.client.focus(); return; }
+        b.disabled = true;
+        var mail = $('[name=mail]', out) && $('[name=mail]', out).checked;
+        api('quoteFromSpec', { clientId: f.client.value, leadId: lead ? lead.id : '', option: b.getAttribute('data-make'), spec: read() }).then(function (x) {
+          invalidate('quotes');
+          if (!mail) return x;
+          return x.ids.reduce(function (pr, id) { return pr.then(function () { return api('sendQuote', { id: id }); }); }, Promise.resolve())
+            .then(function () { return x; }, function (err) { x.mailError = err; return x; });
+        }).then(function (x) {
+          var what = x.ids.length > 1 ? 'Quotations ' + x.ids.join(' and ') : 'Quotation ' + x.ids[0];
+          if (x.mailError) toast(what + ' created, but not emailed: ' + (x.mailError.message || 'email failed'), 'bad');
+          else toast(what + (mail ? ' emailed' : ' created'));
+          go('#/quotes/' + x.ids[0]);
+        })
+          .catch(function (err) { b.disabled = false; fail(err); });
+      });
+      draw();
+    });
+  }
+
   /* ---------------- team and access ---------------- */
   function teamPage() {
     setTitle('Team and access');
@@ -769,7 +853,7 @@
   /* ---------------- router ---------------- */
   var ROUTES = {
     dashboard: [dashboard, 'dashboard.view'], leads: ['leads', 'leads.view'], clients: ['clients', 'clients.view'], projects: ['projects', 'projects.view'], tasks: [tasksPage, 'projects.view'],
-    systems: [systemsPage, 'systems.view'], tickets: ['tickets', 'support.view'], quotes: ['quotes', 'quotes.view'], invoices: ['invoices', 'invoices.view'], payments: [paymentsPage, 'invoices.view'],
+    systems: [systemsPage, 'systems.view'], tickets: ['tickets', 'support.view'], quotes: ['quotes', 'quotes.view'], 'quote-builder': [quoteBuilderPage, 'quotes.edit'], invoices: ['invoices', 'invoices.view'], payments: [paymentsPage, 'invoices.view'],
     subscriptions: [subsPage, 'subs.view'], reports: [reportsPage, 'reports.view'], team: [teamPage, 'users.view'], activity: [activityPage, 'audit.view'], settings: [settingsPage, 'settings.view'], account: [accountPage, null],
   };
   var INTRO = { leads: 'Enquiries and opportunities, from first contact to won or lost. Website enquiries arrive here automatically.', clients: 'Everyone we work for, with their projects, systems, money and plans.',
@@ -786,7 +870,7 @@
     document.body.classList.remove('side-open');
     var fresh = view.cloneNode(false); view.parentNode.replaceChild(fresh, view); view = fresh; // drop old listeners
     view.innerHTML = '<p class="table-loading">Loading…</p>';
-    var p = id && ENTITY_ROUTE[name] ? detailPage(ENTITY_ROUTE[name], id) : typeof r[0] === 'function' ? r[0]() : listPage(r[0], { intro: INTRO[r[0]] });
+    var p = id && ENTITY_ROUTE[name] ? detailPage(ENTITY_ROUTE[name], id) : typeof r[0] === 'function' ? r[0](id) : listPage(r[0], { intro: INTRO[r[0]] });
     Promise.resolve(p).then(function () { view.focus({ preventScroll: true }); window.scrollTo(0, 0); }).catch(function (e) { view.innerHTML = '<div class="empty">' + ic('info') + '<p>' + esc(e.message || 'Could not load this page.') + '</p><a class="btn btn--ghost btn--sm" href="#/dashboard">Back to the dashboard</a></div>'; });
   }
   var ENTITY_ROUTE = { leads: 'leads', clients: 'clients', projects: 'projects', tasks: 'tasks', systems: 'systems', tickets: 'tickets', quotes: 'quotes', invoices: 'invoices', payments: 'payments', subscriptions: 'subscriptions' };

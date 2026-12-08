@@ -1,0 +1,52 @@
+@inject Microsoft.Extensions.Options.IOptions<MTechBS.Models.SiteSettings> SiteOptions
+@{
+    var site = SiteOptions.Value;
+}
+@* M-Tech Assist: floating quote assistant with WhatsApp and call buttons. Logic in wwwroot/js/assist.js, prices from pricing-engine.js. *@
+<div class="assist" id="assist" data-api="@site.ApiUrl" data-wa="@(site.HasWhatsApp ? site.WhatsApp : "")" data-tel="@(site.HasPhone ? site.Phone : "")" data-email="@site.Email">
+    <div class="assist-dock" aria-label="Talk to M-Tech">
+        @if (site.HasWhatsApp)
+        {
+            <a class="dock-btn dock-wa" href="@site.WhatsAppLink("Hi M-Tech, I'd like to talk about a project.")" target="_blank" rel="noopener" aria-label="Chat with M-Tech on WhatsApp">
+                @Html.Icon("whatsapp")<span class="dock-tip">WhatsApp us</span>
+            </a>
+        }
+        @if (site.HasPhone)
+        {
+            <a class="dock-btn dock-call" href="tel:@site.Phone" aria-label="Call M-Tech on @site.PhoneDisplay">
+                @Html.Icon("phone")<span class="dock-tip">Call @site.PhoneDisplay</span>
+            </a>
+        }
+        <button type="button" class="dock-main" id="assist-open" aria-haspopup="dialog" aria-controls="assist-panel" aria-expanded="false">
+            <span class="dock-ring" aria-hidden="true"></span>
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
+            <span class="dock-label">Get a quote</span>
+        </button>
+    </div>
+
+    <section class="assist-panel" id="assist-panel" role="dialog" aria-labelledby="assist-title" hidden>
+        <header class="assist-head">
+            <span class="assist-avatar" aria-hidden="true">M</span>
+            <div>
+                <h2 id="assist-title">M-Tech Assist</h2>
+                <p>Instant website and system quotes</p>
+            </div>
+            <div class="assist-head-actions">
+                @if (site.HasWhatsApp) { <a class="assist-hbtn" href="@site.WhatsAppLink("Hi M-Tech, I'd like to talk about a project.")" target="_blank" rel="noopener" aria-label="WhatsApp">@Html.Icon("whatsapp")</a> }
+                @if (site.HasPhone) { <a class="assist-hbtn" href="tel:@site.Phone" aria-label="Call">@Html.Icon("phone")</a> }
+                <button type="button" class="assist-hbtn" id="assist-restart" aria-label="Start again"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/></svg></button>
+                <button type="button" class="assist-hbtn" id="assist-close" aria-label="Close">@Html.Icon("close")</button>
+            </div>
+        </header>
+        <div class="assist-log" id="assist-log" aria-live="polite"></div>
+        <div class="assist-choices" id="assist-choices"></div>
+        <form class="assist-input" id="assist-form" autocomplete="off">
+            <label class="sr-only" for="assist-text">Type your answer</label>
+            <input id="assist-text" type="text" maxlength="600" placeholder="Type what you need, e.g. a 6 page site with bookings" />
+            <button type="submit" aria-label="Send"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+        </form>
+        <p class="assist-foot">Estimates exclude VAT. <a href="/terms" id="assist-terms" target="_blank">Terms and conditions apply.</a></p>
+    </section>
+</div>
+<script src="~/js/pricing-engine.js" asp-append-version="true" defer></script>
+<script src="~/js/assist.js" asp-append-version="true" defer></script>

@@ -19,7 +19,7 @@
 const APP = {
   name: 'M-Tech Business Solutions',
   short: 'M-Tech',
-  version: '1.0.0',
+  version: '1.1.0',
   sessionDays: 7,
   privilegedSessionHours: 12,
   codeMinutes: 15,
@@ -40,7 +40,7 @@ const TABS = {
     'LastDeploy', 'Health', 'HealthCode', 'LastChecked', 'Notes', 'Updated', 'Demo'],
   Tickets: ['TicketID', 'Created', 'ClientID', 'SystemID', 'Subject', 'Detail', 'Priority', 'Status', 'Owner', 'Minutes', 'Resolved', 'Updated', 'Demo'],
   Quotes: ['QuoteID', 'Created', 'ClientID', 'LeadID', 'ProjectID', 'Title', 'Lines', 'Subtotal', 'VatRate', 'Vat', 'Total', 'Status', 'ValidUntil', 'Notes',
-    'CreatedBy', 'Updated', 'Demo'],
+    'CreatedBy', 'Updated', 'Demo', 'Option', 'Monthly', 'Spec'],
   Invoices: ['InvoiceID', 'Created', 'ClientID', 'ProjectID', 'QuoteID', 'SubscriptionID', 'Kind', 'Period', 'Lines', 'Subtotal', 'VatRate', 'Vat', 'Total',
     'Status', 'Issued', 'Due', 'Notes', 'CreatedBy', 'Updated', 'Demo'],
   Payments: ['PaymentID', 'Created', 'InvoiceID', 'ClientID', 'Amount', 'Date', 'Method', 'Reference', 'Status', 'RecordedBy', 'VerifiedBy', 'VerifiedAt', 'Notes', 'Demo'],

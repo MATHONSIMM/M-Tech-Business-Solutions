@@ -12,7 +12,7 @@ Order matters: Vendor, Security, Core, Ops, Seed.
 import pathlib, datetime
 root = pathlib.Path(__file__).resolve().parent.parent
 gs = root / "backend" / "apps-script"
-order = ["Vendor.gs", "Security.gs", "Core.gs", "Ops.gs", "Seed.gs"]
+order = ["Vendor.gs", "Security.gs", "Core.gs", "Ops.gs", "Seed.gs", "Pricing.gs", "Advisor.gs"]
 code = "".join(f"\n/* ======================= {f} ======================= */\n" + (gs / f).read_text(encoding="utf-8") for f in order)
 
 out = gs / "dist" / "MTech-Backend.gs"
@@ -72,3 +72,8 @@ src = (root / "frontend" / "ops-app.src.js").read_text(encoding="utf-8")
 app = root / "MTechBS" / "wwwroot" / "js" / "ops-app.js"
 app.write_text(src.replace("__ICONS__", json.dumps(icons)), encoding="utf-8")
 print("wrote", app.relative_to(root), f"{app.stat().st_size // 1024} KB")
+
+# 4. pricing engine for the browser (website assistant and quote builder): same file as the backend
+pe = root / "MTechBS" / "wwwroot" / "js" / "pricing-engine.js"
+pe.write_text("/* M-Tech pricing engine (copied from backend/apps-script/Pricing.gs by scripts/build_backend.py, do not edit here). */\n" + (gs / "Pricing.gs").read_text(encoding="utf-8"), encoding="utf-8")
+print("wrote", pe.relative_to(root))
