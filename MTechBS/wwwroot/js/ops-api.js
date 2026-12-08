@@ -5,14 +5,16 @@
   'use strict';
   var root = document.documentElement;
   var BASE = root.getAttribute('data-base') || '';
-  var API = (document.body && document.body.getAttribute('data-api-url')) || '';
-  var KEY = 'mtech-ops-session';
+  var SHOW = ''; try { SHOW = sessionStorage.getItem('mtech-showcase') || ''; } catch (e) { SHOW = ''; }
+  // showcase (client demo) always runs in this browser, never against the live backend, and keeps its own session
+  var API = SHOW ? '' : ((document.body && document.body.getAttribute('data-api-url')) || '');
+  var KEY = SHOW ? 'mtech-ops-showcase-session' : 'mtech-ops-session';
   var demoLoading = null;
 
   function loadDemo() {
     if (window.MTechDemo) return Promise.resolve();
     if (!demoLoading) demoLoading = new Promise(function (res, rej) {
-      var s = document.createElement('script'); s.src = BASE + '/js/demo-backend.js?v=1'; s.onload = res; s.onerror = function () { rej(new Error('demo')); }; document.head.appendChild(s);
+      var s = document.createElement('script'); s.src = BASE + '/js/demo-backend.js?v=3'; s.onload = res; s.onerror = function () { rej(new Error('demo')); }; document.head.appendChild(s);
     });
     return demoLoading;
   }
@@ -34,7 +36,7 @@
     return p.then(function (data) {
       if (!data || !data.ok) {
         var err = new ApiError((data && data.error) || 'Something went wrong.', data && data.code);
-        if (err.code === 'auth' && action !== 'signIn') { clear(); if (!/\/portal\/login/.test(location.pathname)) location.href = BASE + '/portal/login/?next=' + encodeURIComponent(location.hash || ''); }
+        if (err.code === 'auth' && action !== 'signIn') { clear(); if (SHOW) location.href = BASE + '/demo/'; else if (!/\/portal\/login/.test(location.pathname)) location.href = BASE + '/portal/login/?next=' + encodeURIComponent(location.hash || ''); }
         throw err;
       }
       return data.data;
@@ -45,6 +47,7 @@
   function save(t, remember) { try { (remember ? localStorage : sessionStorage).setItem(KEY, t); } catch (e) { } }
   function clear() { try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch (e) { } }
 
-  window.OpsApi = { call: call, token: token, save: save, clear: clear, demo: !API, base: BASE, loadDemo: loadDemo,
+  window.OpsApi = { call: call, token: token, save: save, clear: clear, demo: !API, showcase: SHOW, base: BASE, loadDemo: loadDemo,
+    exitShowcase: function () { clear(); try { sessionStorage.removeItem('mtech-showcase'); } catch (e) { } },
     resetDemo: function () { return loadDemo().then(function () { window.MTechDemo.reset(); clear(); }); } };
 })();

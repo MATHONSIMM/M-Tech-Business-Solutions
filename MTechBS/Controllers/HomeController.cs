@@ -65,6 +65,9 @@ public class HomeController : Controller
     /// <summary>Private page where a client reads and accepts a quotation (link from the quotation email; not in the sitemap).</summary>
     [HttpGet("/accept")] public IActionResult Accept() => View();
 
+    /// <summary>Live demo of the M-Tech business system: pick an industry and explore it with sample data.</summary>
+    [HttpGet("/demo")] public IActionResult Demo() => View();
+
     [HttpGet("/terms")]
     public IActionResult Terms() => View();
 
@@ -72,7 +75,7 @@ public class HomeController : Controller
     public IActionResult Sitemap()
     {
         var b = _site.BaseUrl.TrimEnd('/');
-        var paths = new[] { "/", "/about", "/services", "/solutions", "/portfolio", "/pricing", "/insights", "/contact", "/careers", "/privacy", "/terms" }
+        var paths = new[] { "/", "/about", "/services", "/solutions", "/portfolio", "/pricing", "/demo", "/insights", "/contact", "/careers", "/privacy", "/terms" }
             .Concat(MTechBS.Data.Content.Services.Select(s => "/services/" + s.Slug))
             .Concat(MTechBS.Data.Content.Industries.Select(i => "/solutions/" + i.Slug))
             .Concat(MTechBS.Data.Content.Insights.Select(i => "/insights/" + i.Slug));

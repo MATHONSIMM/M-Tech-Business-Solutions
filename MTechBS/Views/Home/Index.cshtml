@@ -128,19 +128,53 @@
     </div>
 </section>
 
+<section class="section">
+    <div class="container split assist-feature">
+        <div>
+            <p class="eyebrow">Instant quotes</p>
+            <h2>Know what it costs in about a minute.</h2>
+            <p class="muted" style="font-size:1.08rem">Answer a few quick questions, or just type what you need. M-Tech Assist recommends the right package and shows you both ways to pay: once-off, or a monthly subscription.</p>
+            <ul class="ticks" style="margin:20px 0 28px">
+                <li>@Html.Icon("check") <span><b>Both options side by side</b>: once-off price with a 50% deposit, or a fixed monthly fee</span></li>
+                <li>@Html.Icon("check") <span><b>Your quotation by email or WhatsApp</b>, with a reference number</span></li>
+                <li>@Html.Icon("check") <span><b>Accept online</b> when you're ready and we get started straight away</span></li>
+            </ul>
+            <div class="btn-row">
+                <a href="/contact" class="btn btn--primary" data-assist>Get an instant quote @Html.Icon("arrow")</a>
+                <a href="/demo" class="btn btn--outline">Try the live demo</a>
+            </div>
+        </div>
+        <div class="assist-preview reveal" aria-hidden="true">
+            <div class="ap-head"><span class="ap-avatar">M</span><div><b>M-Tech Assist</b><small>Instant website and system quotes</small></div></div>
+            <div class="ap-body">
+                <div class="ap-msg ap-bot">What can we build for you?</div>
+                <div class="ap-msg ap-me">An 8 page site for my guest house with online bookings</div>
+                <div class="ap-msg ap-bot">Got it: 8 pages; online bookings. Here is what I recommend.</div>
+                <div class="ap-card">
+                    <span>Recommended for you</span><b>M-Tech Professional</b>
+                    <div class="ap-opts"><div><small>Pay once-off</small><b>R 16 000</b></div><div class="ap-sub"><small>Monthly</small><b>R 1 299<em>/month</em></b></div></div>
+                </div>
+            </div>
+            <p class="ap-note">Example of the assistant. Prices come from our current price list and exclude VAT.</p>
+        </div>
+    </div>
+</section>
+
 <section class="section section--dark">
     <div class="container">
         <div class="section-head">
-            <p class="eyebrow">How we work</p>
-            <h2>From first conversation to launch</h2>
-            <p style="color:#94a3b8">A clear process, so you always know what's next and what it costs.</p>
+            <p class="eyebrow">How it works</p>
+            <h2>From first question to launch</h2>
+            <p style="color:#94a3b8">A clear path, so you always know what's next and what it costs.</p>
         </div>
-        <div class="process">
-            <div class="process-step"><div class="value-icon">@Html.Icon("search")</div><h3>Discover</h3><p>We learn how your business works and what's slowing it down.</p></div>
-            <div class="process-step"><div class="value-icon">@Html.Icon("compass")</div><h3>Blueprint</h3><p>A written plan with scope, cost and timeline before any build.</p></div>
-            <div class="process-step"><div class="value-icon">@Html.Icon("code")</div><h3>Build &amp; test</h3><p>Built in small steps, each one tested on real screens.</p></div>
-            <div class="process-step"><div class="value-icon">@Html.Icon("rocket")</div><h3>Launch &amp; support</h3><p>Go-live, training, a user guide and support afterwards.</p></div>
-        </div>
+        <ol class="timeline reveal-group">
+            <li class="reveal"><span class="tl-num">1</span><div class="value-icon">@Html.Icon("bulb")</div><h3>Get a quote</h3><p>Use M-Tech Assist or talk to us. You get a written quotation with both payment options.</p></li>
+            <li class="reveal"><span class="tl-num">2</span><div class="value-icon">@Html.Icon("check")</div><h3>Accept online</h3><p>Accept from the link in your quotation. Your project and first invoice are set up the same day.</p></li>
+            <li class="reveal"><span class="tl-num">3</span><div class="value-icon">@Html.Icon("compass")</div><h3>Plan and design</h3><p>A kick-off call, your content checklist and designs you approve before we build.</p></li>
+            <li class="reveal"><span class="tl-num">4</span><div class="value-icon">@Html.Icon("code")</div><h3>Build and test</h3><p>Built in small steps and tested on real phones and computers.</p></li>
+            <li class="reveal"><span class="tl-num">5</span><div class="value-icon">@Html.Icon("rocket")</div><h3>Launch and support</h3><p>Go-live, training, a user guide and support afterwards.</p></li>
+        </ol>
+        <div class="timeline-cta"><a href="/contact" class="btn btn--white" data-assist>Start with a quote @Html.Icon("arrow")</a></div>
     </div>
 </section>
 

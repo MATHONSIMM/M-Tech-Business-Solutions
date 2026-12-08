@@ -1,7 +1,7 @@
 /* M-Tech service worker: makes the site installable and lets visited pages open offline.
    Pages: network first (always the latest), cached copy when offline.
    Styles, scripts, fonts and images: served from cache, refreshed in the background. */
-const VERSION = 'mtech-v12';
+const VERSION = 'mtech-v13';
 const SCOPE = self.registration.scope;               // e.g. https://mathonsimm.github.io/M-Tech-Business-Solutions/
 const CORE = ['', 'site.webmanifest', 'images/brand/mtech-logo.png', 'images/brand/icon-192.png'].map(p => SCOPE + p);
 

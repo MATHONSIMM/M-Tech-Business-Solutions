@@ -193,6 +193,7 @@ const OWNER = 'owner@example.com';
   ok(wquote.Status === 'Draft', 'quote stays Draft until staff send it (no email given)');
   const rdash = await must('dashboard', { token: T });
   ok(rdash.kpis.newRequests >= 2 && rdash.attention.some(a => a.kind === 'request' && a.id === wq.requestId), 'dashboard shows new website requests');
+  ok(rdash.funnel && rdash.funnel.steps.length === 4 && rdash.funnel.steps[1][1] >= 2 && Array.isArray(rdash.progress) && 'target' in rdash.kpis && rdash.charts.requests.length === 6, 'dashboard has sales funnel, project progress and target');
   const inbox = await must('list', { token: T, entity: 'requests' });
   ok(inbox.rows[0].id === wq.requestId, 'inbox lists the newest request first');
   ok((await must('search', { token: T, q: 'Bongani' })).results.some(x => x.entity === 'requests'), 'requests are searchable');

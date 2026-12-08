@@ -175,7 +175,7 @@
                 <h2>Quick links</h2>
                 <ul>
                     <li><a href="/">Home</a></li><li><a href="/services">Services</a></li><li><a href="/solutions">Solutions</a></li><li><a href="/portfolio">Portfolio</a></li>
-                    <li><a href="/pricing">Pricing</a></li><li><a href="/insights">Insights</a></li><li><a href="/about">About</a></li><li><a href="/contact">Contact</a></li>
+                    <li><a href="/pricing">Pricing</a></li><li><a href="/demo">Live demo</a></li><li><a href="/insights">Insights</a></li><li><a href="/about">About</a></li><li><a href="/contact">Contact</a></li>
                 </ul>
             </div>
             <div class="footer-col">
@@ -213,6 +213,7 @@
 
     @if (ViewData["HideAssist"] is not true) { <partial name="~/Views/Shared/_Assist.cshtml" /> }
     <script src="~/js/site.js" asp-append-version="true" defer></script>
+    <script src="~/js/reveal.js" asp-append-version="true" defer></script>
     @RenderSection("Scripts", required: false)
 <partial name="~/Views/Shared/_InstallHelp.cshtml" />
 <script src="~/js/pwa.js" asp-append-version="true" defer></script>

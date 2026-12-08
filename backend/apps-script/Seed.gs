@@ -67,7 +67,7 @@ function seedRow_(entity, data) {
   const e = entity_(entity);
   const id = nextId_(e.prefix);
   const now = new Date();
-  const row = TABS[e.tab].map(h => (h === e.id ? id : h === 'Created' || h === 'Updated' ? now : data[h] !== undefined ? data[h] : ''));
+  const row = TABS[e.tab].map(h => (h === e.id ? id : h === 'Created' ? (data.Created || now) : h === 'Updated' ? now : data[h] !== undefined ? data[h] : ''));
   withLock_(() => sheet_(e.tab).appendRow(row));
   return id;
 }

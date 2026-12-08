@@ -597,6 +597,23 @@
       html += '<div class="dash-grid">';
       if (c.invoiced) html += '<section class="card span-2"><div class="card-header"><div><h2 class="card-title">Money in</h2><span class="card-sub">Invoiced and collected, last 6 months</span></div><div class="chart-legend"><span><i style="background:#2563eb"></i>Invoiced</span><span><i style="background:#06b6d4"></i>Collected</span></div></div><div class="chart-box" id="ch-money"></div></section>';
       else if (c.leads) html += '<section class="card span-2"><div class="card-header"><div><h2 class="card-title">Leads per month</h2></div></div><div class="chart-box" id="ch-leads"></div></section>';
+      if (k.target !== undefined && k.collectedThisMonth !== undefined) {
+        var tg = k.target, pctT = tg ? Math.min(100, Math.round(k.collectedThisMonth / tg * 100)) : 0, R0 = 2 * Math.PI * 52;
+        html += '<section class="card target-card"><div class="card-header"><div><h2 class="card-title">This month</h2><span class="card-sub">' + new Date().toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' }) + '</span></div>' + (can('settings.manage') ? '<a class="card-sub" href="#/settings">' + (tg ? 'Change target' : 'Set a target') + '</a>' : '') + '</div>' +
+          (tg ? '<div class="ring-wrap"><svg viewBox="0 0 120 120" class="ring" role="img" aria-label="' + pctT + '% of target collected"><circle cx="60" cy="60" r="52" class="ring-bg"/><circle cx="60" cy="60" r="52" class="ring-fg" stroke-dasharray="' + (R0 * pctT / 100) + ' ' + R0 + '"/></svg><div class="ring-label"><b>' + pctT + '%</b><small>of target</small></div></div>' +
+            '<div class="target-rows"><div><span>Collected</span><b>' + money(k.collectedThisMonth) + '</b></div><div><span>Target</span><b>' + money(tg) + '</b></div><div><span>Still to go</span><b>' + money(Math.max(0, tg - k.collectedThisMonth)) + '</b></div><div><span>Invoiced</span><b>' + money(k.invoicedThisMonth) + '</b></div></div>'
+          : '<div class="target-rows"><div><span>Collected</span><b>' + money(k.collectedThisMonth) + '</b></div><div><span>Invoiced</span><b>' + money(k.invoicedThisMonth) + '</b></div></div><p class="text-muted small-note">Set a monthly target in Settings to track progress here.</p>') + '</section>';
+      }
+      if (d.funnel) {
+        var fs = d.funnel.steps, fmax = Math.max.apply(null, fs.map(function (x) { return x[1]; }).concat([1]));
+        html += '<section class="card span-2"><div class="card-header"><div><h2 class="card-title">Sales funnel</h2><span class="card-sub">Last ' + d.funnel.days + ' days</span></div><a class="card-sub" href="#/requests">Website requests</a></div>' +
+          '<ol class="funnel">' + fs.map(function (x, i) { var conv = i >= 2 && fs[i - 1][1] ? Math.round(x[1] / fs[i - 1][1] * 100) : null; return '<li><span class="funnel-label">' + esc(x[0]) + '</span><span class="funnel-bar"><i style="width:' + Math.max(4, Math.round(x[1] / fmax * 100)) + '%"></i></span><b>' + x[1] + '</b>' + (conv !== null ? '<small title="of the step above">' + conv + '%</small>' : '<small></small>') + '</li>'; }).join('') + '</ol>' +
+          '<div class="funnel-stats"><div><span>Win rate</span><b>' + d.funnel.winRate + '%</b></div><div><span>Average deal</span><b>' + money(d.funnel.avgDeal) + '</b></div><div><span>Won value</span><b>' + money(d.funnel.acceptedValue) + '</b></div><div><span>New monthly income</span><b>' + money(d.funnel.monthlyWon) + '</b></div><div><span>Accepted online</span><b>' + d.funnel.acceptedOnline + '</b></div></div></section>';
+      }
+      if (c.requests) html += '<section class="card"><div class="card-header"><div><h2 class="card-title">Requests and wins</h2><span class="card-sub">Last 6 months</span></div><div class="chart-legend"><span><i style="background:#2563eb"></i>Requests</span><span><i style="background:#12b76a"></i>Accepted</span></div></div><div class="chart-box chart-box--sm" id="ch-req"></div></section>';
+      if (d.progress && d.progress.length) html += '<section class="card span-2"><div class="card-header"><div><h2 class="card-title">Project progress</h2><span class="card-sub">Active projects, from completed tasks</span></div><a class="card-sub" href="#/projects">All projects</a></div><ul class="proglist">' +
+        d.progress.map(function (p) { return '<li><a href="#/projects/' + encodeURIComponent(p.id) + '"><div class="proglist-top"><b>' + esc(p.name) + '</b><span>' + badge(p.stage) + (p.health && p.health !== 'On track' ? badge(p.health) : '') + '</span></div><div class="proglist-bar"><i class="' + (p.late ? 'late' : '') + '" style="width:' + p.pct + '%"></i></div><small>' + esc(p.client) + (p.pkg ? ' · ' + esc(p.pkg) : '') + ' · ' + p.done + ' of ' + p.tasks + ' tasks · ' + p.pct + '%' + (p.due ? ' · due ' + date(p.due) + (p.late ? ' (late)' : '') : '') + '</small></a></li>'; }).join('') + '</ul></section>';
+      if (c.packages && c.packages.length) html += '<section class="card"><div class="card-header"><div><h2 class="card-title">Packages asked for</h2><span class="card-sub">Website requests, last 90 days</span></div></div><div class="chart-box chart-box--sm" id="ch-pkg"></div></section>';
       html += '<section class="card"><div class="card-header"><h2 class="card-title">Needs attention</h2><span class="count-pill">' + d.attention.length + '</span></div>' + (d.attention.length ? '<ul class="attn">' + d.attention.map(function (a) { var href = { request: 'requests', lead: 'leads', project: 'projects', task: 'tasks', invoice: 'invoices', system: 'systems', ticket: 'tickets', payments: 'payments', billing: 'subscriptions' }[a.kind]; return '<li><a href="#/' + href + (a.id ? '/' + a.id : '') + '"><span class="attn-ic attn-' + a.kind + '">' + ic({ request: 'mail', lead: 'users', project: 'layers', task: 'checksquare', invoice: 'receipt', system: 'monitor', ticket: 'handshake', payments: 'money', billing: 'calendar' }[a.kind]) + '</span><span>' + esc(a.text) + (a.when ? '<small>' + date(a.when) + '</small>' : '') + '</span></a></li>'; }).join('') + '</ul>' : '<div class="empty small">' + ic('check') + '<p>Nothing urgent. Nice.</p></div>') + '</section>';
       if (d.systems && d.systems.length) html += '<section class="card span-3"><div class="card-header"><div><h2 class="card-title">Our systems</h2><span class="card-sub">Everything we run and build, with live links</span></div><div class="toolbar-right"><button class="btn btn--ghost btn--sm" data-check-all>' + ic('shield') + ' Check all now</button><a class="btn btn--ghost btn--sm" href="#/systems">All systems</a></div></div><div class="sys-grid">' + d.systems.map(sysCard).join('') + '</div></section>';
       if (c.pipeline) html += '<section class="card"><div class="card-header"><h2 class="card-title">Sales pipeline</h2><a class="card-sub" href="#/leads">Leads</a></div><ul class="pipe">' + c.pipeline.map(function (p) { var max = Math.max.apply(null, c.pipeline.map(function (x) { return x[1]; }).concat(1)); return '<li><div class="pipe-row"><span>' + esc(p[0]) + '</span><b>' + p[1] + (p[2] ? ' · ' + moneyShort(p[2]) : '') + '</b></div><div class="bar"><i style="width:' + (p[1] / max * 100) + '%"></i></div></li>'; }).join('') + '</ul></section>';
@@ -609,6 +626,8 @@
       if (c.invoiced) lineChart($('#ch-money'), c.months, [{ name: 'Invoiced', data: c.invoiced, color: '#2563eb' }, { name: 'Collected', data: c.collected, color: '#06b6d4' }], true);
       else if (c.leads) lineChart($('#ch-leads'), c.months, [{ name: 'Leads', data: c.leads, color: '#2563eb' }]);
       if (c.projects) barChart($('#ch-proj'), c.projects);
+      if (c.requests) lineChart($('#ch-req'), c.months, [{ name: 'Requests', data: c.requests, color: '#2563eb' }, { name: 'Accepted', data: c.accepted, color: '#12b76a' }]);
+      if (c.packages && c.packages.length) barChart($('#ch-pkg'), c.packages);
       view.addEventListener('click', function (e) {
         var qn = e.target.closest('[data-q-new]'); if (qn) { var en = qn.getAttribute('data-q-new'); editForm(en).then(function (id) { go('#/' + en + '/' + id); }); }
         if (e.target.closest('[data-check-all]')) { e.target.closest('[data-check-all]').disabled = true; api('checkSystems', {}).then(function (x) { var dn = x.checked.filter(function (c) { return !c.up; }); toast(x.checked.length + ' checked' + (dn.length ? ', ' + dn.length + ' not responding' : ', all responding'), dn.length ? 'bad' : 'ok'); rerender(); }).catch(fail); }
@@ -861,7 +880,7 @@
     setTitle('Settings');
     return api('settings').then(function (s) {
       S.settings = s;
-      var groups = [['Company on documents', ['company_name', 'company_reg', 'company_vat_no', 'company_email', 'company_phone', 'company_address']], ['VAT and terms', ['vat_registered', 'vat_rate', 'invoice_terms_days', 'quote_valid_days', 'terms_url', 'document_footer']], ['Bank details on invoices', ['bank_name', 'bank_account_name', 'bank_account_no', 'bank_branch']]];
+      var groups = [['Company on documents', ['company_name', 'company_reg', 'company_vat_no', 'company_email', 'company_phone', 'company_address']], ['VAT and terms', ['vat_registered', 'vat_rate', 'invoice_terms_days', 'quote_valid_days', 'terms_url', 'document_footer']], ['Website assistant and dashboard', ['whatsapp_number', 'notify_email', 'monthly_target']], ['Bank details on invoices', ['bank_name', 'bank_account_name', 'bank_account_no', 'bank_branch']]];
       view.innerHTML = '<div class="page-intro"><div><h1>Settings</h1><p>Details printed on quotations and invoices. Bank details are stored in the private Google Sheet, never in the website code.</p></div></div>' +
         '<form class="settings-form" novalidate><div class="settings-grid">' + groups.map(function (g) { return '<section class="card"><div class="card-header"><h2 class="card-title">' + g[0] + '</h2></div>' + g[1].filter(function (k) { return k in s.values; }).map(function (k) {
           var v = s.values[k];
@@ -943,15 +962,88 @@
   $('#side-scrim').addEventListener('click', function () { document.body.classList.remove('side-open'); });
   // light/dark switch is handled by js/theme-init.js (shared with the website)
 
-  if (!A.token()) { location.href = BASE + '/portal/login/?next=' + encodeURIComponent(location.hash || ''); return; }
-  Promise.all([api('me'), api('settings')]).then(function (res) {
+  /* ---------------- guided tour (used in the showcase demo) ---------------- */
+  var TOUR = [
+    ['#/dashboard', '.kpi-grid', 'Everything at a glance', 'The dashboard pulls together leads, projects, money and systems. Every card opens the detail behind it.'],
+    ['#/dashboard', '.funnel', 'See where sales come from', 'The sales funnel follows enquiries through to accepted quotations, with the win rate and average deal size.'],
+    ['#/dashboard', '.target-card', 'Track the month', 'Money collected against the monthly target, updated as payments are recorded.'],
+    ['#/requests', '#ops-view .card', 'Requests from the website', 'Every request from the website assistant lands here, whether the client chose email or WhatsApp. Staff add updates, revise and confirm.'],
+    ['#/leads', '#ops-view .card', 'Sales pipeline', 'Leads move from New to Won. Switch to the board view to drag the picture into focus.'],
+    ['#/projects', '#ops-view .card', 'Projects and tasks', 'Each job has its stage, health, due date and task list. When a client accepts a quotation online, the project and tasks are created automatically.'],
+    ['#/invoices', '#ops-view .card', 'Invoices and payments', 'Deposits, progress payments and subscriptions. Overdue invoices are flagged and payments are verified by finance.'],
+    ['#/reports', '#ops-view', 'Reports', 'Revenue, pipeline, workload and support reports for any period, ready to export.'],
+  ];
+  function startTour() {
+    var i = 0, layer = document.createElement('div'); layer.className = 'tour-layer';
+    layer.innerHTML = '<div class="tour-spot"></div><div class="tour-pop" role="dialog" aria-live="polite"><span class="tour-step"></span><h3></h3><p></p><div class="tour-acts"><button type="button" class="btn btn--ghost btn--sm" data-t="skip">Skip</button><span><button type="button" class="btn btn--ghost btn--sm" data-t="back">Back</button><button type="button" class="btn btn--primary btn--sm" data-t="next">Next</button></span></div></div>';
+    document.body.appendChild(layer);
+    var spot = $('.tour-spot', layer), pop = $('.tour-pop', layer);
+    function place() {
+      var st = TOUR[i], el = document.querySelector(st[1]);
+      $('.tour-step', pop).textContent = (i + 1) + ' of ' + TOUR.length; $('h3', pop).textContent = st[2]; $('p', pop).textContent = st[3];
+      $('[data-t=back]', pop).disabled = i === 0; $('[data-t=next]', pop).textContent = i === TOUR.length - 1 ? 'Finish' : 'Next';
+      if (!el) { spot.style.opacity = 0; pop.className = 'tour-pop tour-pop--center'; return; }
+      var html = document.documentElement, prev = html.style.scrollBehavior; html.style.scrollBehavior = 'auto';
+      el.scrollIntoView({ block: el.getBoundingClientRect().height > window.innerHeight * 0.6 ? 'start' : 'center', behavior: 'instant' });
+      window.scrollBy(0, el.getBoundingClientRect().top < 90 ? -(90 - el.getBoundingClientRect().top) : 0); html.style.scrollBehavior = prev;
+      var r = el.getBoundingClientRect(), pad = 8, h = Math.min(r.height, window.innerHeight * 0.6);
+      spot.style.opacity = 1; spot.style.left = (r.left - pad) + 'px'; spot.style.top = (r.top - pad) + 'px'; spot.style.width = (r.width + pad * 2) + 'px'; spot.style.height = (h + pad * 2) + 'px';
+      pop.className = 'tour-pop';
+      var below = r.top + h + 16 + 200 < window.innerHeight, w = Math.min(360, window.innerWidth - 24);
+      pop.style.left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12)) + 'px';
+      var top = below ? r.top + h + 18 : r.top - 18 - pop.offsetHeight;
+      if (top < 12 || top + pop.offsetHeight > window.innerHeight - 12) top = Math.max(12, window.innerHeight - pop.offsetHeight - 16);
+      pop.style.top = top + 'px';
+    }
+    function show() {
+      var st = TOUR[i];
+      if (location.hash.split('?')[0] !== st[0]) { location.hash = st[0]; }
+      var tries = 0; (function wait() { if (document.querySelector(st[1]) || tries++ > 30) setTimeout(place, 120); else setTimeout(wait, 100); })();
+    }
+    function end() { layer.remove(); window.removeEventListener('resize', place); }
+    layer.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-t]'); if (!b) return;
+      var t = b.getAttribute('data-t');
+      if (t === 'skip') return end();
+      if (t === 'back' && i > 0) { i--; show(); }
+      if (t === 'next') { if (i === TOUR.length - 1) return end(); i++; show(); }
+    });
+    document.addEventListener('keydown', function esc_(e) { if (e.key === 'Escape') { end(); document.removeEventListener('keydown', esc_); } });
+    window.addEventListener('resize', place);
+    show();
+  }
+  var SHOWCASE_INFO = {
+    agency: ['M-Tech Business Solutions', 'Our own operations: website requests, quotations, projects, systems and billing.'],
+    construction: ['Construction and trades', 'Jobs, site progress, quotations, progress payments and maintenance contracts.'],
+    salon: ['Salon, beauty and wellness', 'Bookings, bridal packages, memberships and client follow-ups.'],
+    travel: ['Travel and tours', 'Enquiries, tour packages, bookings, deposits and corporate accounts.'],
+    retail: ['Retail and online shop', 'Orders, corporate uniforms, wholesale accounts and customer support.'] };
+  var signedIn = A.token() ? Promise.resolve() : A.showcase
+    ? A.loadDemo().then(function () { return api('signIn', { email: window.MTechDemo.login.email, password: window.MTechDemo.login.password }); }).then(function (r) { A.save(r.token, false); })
+    : null;
+  if (!signedIn) { location.href = BASE + '/portal/login/?next=' + encodeURIComponent(location.hash || ''); return; }
+  signedIn.then(function () { return Promise.all([api('me'), api('settings')]); }).then(function (res) {
     S.me = res[0]; S.settings = res[1]; S.lists = res[1].lists;
     (S.me.staff || []).forEach(function (u) { S.names[u.email] = u.name; });
     if (!S.me.isStaff) { view.innerHTML = '<div class="empty"><p>This account is not a staff account.</p></div>'; return; }
     $('#ops-name').textContent = S.me.name || S.me.email; $('#ops-role').textContent = S.me.role === 'SUPER_ADMIN' ? 'Super admin' : (S.me.jobTitle || 'Staff');
     $('#ops-avatar').textContent = initials(S.me.name || S.me.email);
+    if (A.showcase) {
+      if (A.showcase !== 'agency') NAV.forEach(function (g) { g.items = g.items.filter(function (i) { return i[0] !== 'quote-builder'; }); });
+      var info = SHOWCASE_INFO[A.showcase] || ['Demo', ''];
+      var ban = document.createElement('div'); ban.className = 'showcase-bar';
+      ban.innerHTML = '<span class="showcase-tag">Live demo</span><span class="showcase-text"><b>' + esc(info[0]) + '</b> · sample data, every record marked "(demo)". Nothing here is real or sent anywhere.</span>' +
+        '<span class="showcase-acts"><button type="button" class="btn btn--sm btn--white" data-tour>Take the tour</button><a class="btn btn--sm btn--ghost-light" href="' + BASE + '/demo/">Switch industry</a><button type="button" class="btn btn--sm btn--ghost-light" data-exit-demo>Exit demo</button></span>';
+      var content = $('.app-content'); content.insertBefore(ban, content.firstChild);
+      var old = $('.demo-banner'); if (old) old.remove();
+      ban.addEventListener('click', function (e) {
+        if (e.target.closest('[data-tour]')) startTour();
+        if (e.target.closest('[data-exit-demo]')) { A.exitShowcase(); location.href = BASE + '/'; }
+      });
+    }
     drawNav(); wireSearch();
     window.addEventListener('hashchange', route);
     route();
+    if (A.showcase) { var tk = 'mtech-tour-' + A.showcase; var seen = false; try { seen = sessionStorage.getItem(tk) === '1'; sessionStorage.setItem(tk, '1'); } catch (x) { seen = true; } if (!seen) setTimeout(startTour, 900); }
   }).catch(function (e) { if (e.code !== 'auth') view.innerHTML = '<div class="empty"><p>' + esc(e.message) + '</p><a class="btn btn--primary btn--sm" href="' + BASE + '/portal/login/">Sign in again</a></div>'; });
 })();

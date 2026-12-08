@@ -568,7 +568,7 @@ const SETTING_KEYS = { company_name: 'Company name on documents', company_reg: '
   company_phone: 'Phone on documents', company_address: 'Address on documents', vat_registered: 'VAT registered (yes / no)', vat_rate: 'VAT rate %',
   invoice_terms_days: 'Days to pay an invoice', quote_valid_days: 'Days a quotation is valid', bank_name: 'Bank', bank_account_name: 'Account name',
   bank_account_no: 'Account number', bank_branch: 'Branch code', document_footer: 'Footer on quotations and invoices', terms_url: 'Terms and conditions link',
-  whatsapp_number: 'WhatsApp number for clients (with country code)', notify_email: 'Who gets new website quotations (emails, comma separated; blank = owner)' };
+  whatsapp_number: 'WhatsApp number for clients (with country code)', monthly_target: 'Monthly revenue target (rand, for the dashboard)', notify_email: 'Who gets new website quotations (emails, comma separated; blank = owner)' };
 const SETTING_DEFAULTS = { company_name: 'M-Tech Business Solutions', vat_registered: 'no', vat_rate: '15', invoice_terms_days: '7', quote_valid_days: '30',
   document_footer: 'Thank you for your business. All terms and conditions apply.', terms_url: 'https://mathonsimm.github.io/M-Tech-Business-Solutions/terms/',
   company_phone: '072 259 2240', whatsapp_number: '27722592240' };
@@ -641,6 +641,19 @@ function dashboard_(b) {
     out.kpis.newRequests = reqs.filter(r => r.Status === 'New').length;
     out.kpis.openRequests = reqs.filter(r => REQ_OPEN.indexOf(r.Status) !== -1).length;
     reqs.filter(r => r.Status === 'New').slice(-6).reverse().forEach(r => out.attention.unshift({ kind: 'request', id: r.RequestID, text: 'New website request: ' + r.Name + (r.Company ? ' (' + r.Company + ')' : '') + ', ' + r.Package + ' via ' + r.Channel, when: ymd_(r.Created) }));
+    // sales funnel, last 90 days: website requests → quotations sent → accepted
+    const since = today - 90 * 86400000, quotes = readTable_('Quotes');
+    const sentQ = quotes.filter(q => day_(q.Created) >= since && ['Sent', 'Accepted', 'Declined', 'Expired'].indexOf(q.Status) !== -1);
+    const accQ = quotes.filter(q => q.Status === 'Accepted' && day_(q.AcceptedAt || q.Updated) >= since);
+    const leads90 = readTable_('Leads').filter(l => day_(l.Created) >= since).length;
+    out.funnel = { days: 90, steps: [['Enquiries and leads', leads90], ['Website requests', reqs.filter(r => day_(r.Created) >= since).length], ['Quotations sent', sentQ.length], ['Accepted', accQ.length]],
+      acceptedValue: accQ.reduce((a, q) => a + num_(q.Total), 0), acceptedOnline: accQ.filter(q => q.AcceptedBy).length,
+      monthlyWon: accQ.filter(q => q.Option === 'Subscription').reduce((a, q) => a + num_(q.Monthly), 0),
+      winRate: sentQ.length ? Math.round(accQ.length / sentQ.length * 100) : 0, avgDeal: accQ.length ? Math.round(accQ.reduce((a, q) => a + num_(q.Total), 0) / accQ.length) : 0 };
+    out.charts.requests = months.map(m => reqs.filter(r => period_(r.Created) === m).length);
+    out.charts.accepted = months.map(m => quotes.filter(q => q.Status === 'Accepted' && period_(q.AcceptedAt || q.Updated) === m).length);
+    const pk = {}; reqs.filter(r => day_(r.Created) >= since).forEach(r => { const k = String(r.Package || 'Other').replace('M-Tech ', ''); pk[k] = (pk[k] || 0) + 1; });
+    out.charts.packages = Object.keys(pk).sort((a, b) => pk[b] - pk[a]).map(k => [k, pk[k]]);
     reqs.filter(r => REQ_OPEN.indexOf(r.Status) !== -1 && r.NextDate && day_(r.NextDate) < today + 86400000).slice(0, 4).forEach(r => out.attention.push({ kind: 'request', id: r.RequestID, text: 'Follow up request from ' + r.Name + (r.NextAction ? ': ' + r.NextAction : ''), when: ymd_(r.NextDate) }));
   }
   if (C('projects.view')) {
@@ -657,6 +670,11 @@ function dashboard_(b) {
     active.filter(p => p.Due && day_(p.Due) >= today && day_(p.Due) <= in14).forEach(p => out.deadlines.push({ kind: 'project', id: p.ProjectID, text: p.Name, sub: p.Stage, when: ymd_(p.Due) }));
     tasks.filter(t => t.Status !== 'Done' && t.Due && day_(t.Due) >= today && day_(t.Due) <= in14).forEach(t => out.deadlines.push({ kind: 'task', id: t.TaskID, text: t.Title, sub: (namesMap_()[t.ProjectID] || 'Task'), when: ymd_(t.Due) }));
     out.deadlines.sort((a, c) => a.when < c.when ? -1 : 1); out.deadlines = out.deadlines.slice(0, 8);
+    out.progress = active.map(p => {
+      const pt = tasks.filter(t => t.ProjectID === p.ProjectID), done = pt.filter(t => t.Status === 'Done').length;
+      const pct = pt.length ? Math.round(done / pt.length * 100) : num_(p.Progress);
+      return { id: p.ProjectID, name: p.Name, client: namesMap_()[p.ClientID] || '', pkg: p.Package || p.Model || '', stage: p.Stage, health: p.Health, pct, tasks: pt.length, done, due: ymd_(p.Due), late: p.Due && day_(p.Due) < today };
+    }).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1).slice(0, 8);
     out.myTasks = tasks.filter(t => t.Status !== 'Done' && String(t.Owner).toLowerCase() === user.Email).sort((a, c) => (day_(a.Due) || 9e15) - (day_(c.Due) || 9e15)).slice(0, 6).map(t => view_('tasks', t));
   }
   if (C('invoices.view')) {
@@ -667,6 +685,7 @@ function dashboard_(b) {
     out.kpis.collectedThisMonth = pays.filter(p => day_(p.Date) >= monthStart).reduce((s, p) => s + num_(p.Amount), 0);
     out.kpis.outstanding = money.reduce((s, m) => s + m.Balance, 0);
     out.kpis.overdueAmount = money.filter(m => m.Shown === 'Overdue').reduce((s, m) => s + m.Balance, 0);
+    out.kpis.target = num_(setting_('monthly_target'));
     out.kpis.unverified = pays.filter(p => p.Status !== 'Verified').length;
     out.charts.invoiced = months.map(m => invs.filter(i => period_(i.Issued) === m).reduce((s, i) => s + num_(i.Total), 0));
     out.charts.collected = months.map(m => pays.filter(p => period_(p.Date) === m).reduce((s, p) => s + num_(p.Amount), 0));

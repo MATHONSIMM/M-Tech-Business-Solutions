@@ -102,10 +102,10 @@ public static class Content
             new[] { "Search, filters and sorting", "Cart with running total", "Order requests with order numbers", "Customer accounts" },
             "https://mathonsimm.github.io/wimva-projects-pty-ltd/shop.html", "2026"),
         new("mtech-operations", "M-Tech Operations Centre", "M-Tech Business Solutions (our own system)", "Dashboards",
-            "Our own operations system: leads, clients, quotations, invoices, projects and tasks in one dashboard with live charts.",
+            "The system we run M-Tech on: website requests from M-Tech Assist, quotations clients accept online, projects that set themselves up, invoices, subscriptions and live reports. Try it with sample data for your industry.",
             "mtech-operations", null,
-            new[] { "Lead pipeline", "Quotes and invoices", "Project progress", "Team workload" },
-            "/portal/login", "2026"),
+            new[] { "Website requests by email or WhatsApp", "Online quotation acceptance", "Automatic projects and invoices", "Sales funnel and revenue dashboard" },
+            "/demo", "2026"),
     };
 
     // Pricing source: "M-Tech Business Solutions Pricing & Packages" (Dec 2026). Add-ons and hosting-only from the

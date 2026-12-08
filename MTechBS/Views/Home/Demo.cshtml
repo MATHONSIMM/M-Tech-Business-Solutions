@@ -1,0 +1,50 @@
+@inject Microsoft.Extensions.Options.IOptions<MTechBS.Models.SiteSettings> SiteOptions
+@{
+    ViewData["Title"] = "Live demo: see your business system in action";
+    ViewData["MetaDescription"] = "Try the M-Tech business system with sample data for construction, salons, travel, retail and more: website requests, quotations, projects, invoices and reports.";
+    ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/demo";
+    var packs = new (string Key, string Icon, string Title, string Company, string Blurb, string[] Shows)[] {
+        ("construction", "layers", "Construction and trades", "Ndlovu Builders", "Track jobs from site visit to handover, with progress payments and maintenance contracts.", new[] { "Job progress by task", "Progress payments", "Maintenance contracts" }),
+        ("salon", "star", "Salon, beauty and wellness", "Glow Studio", "Bridal packages, memberships and corporate wellness days, with client follow-ups.", new[] { "Bookings and packages", "Monthly memberships", "Client history" }),
+        ("travel", "compass", "Travel and tours", "Kruger Trails Tours", "Enquiries to confirmed tours, deposits, itineraries and corporate travel accounts.", new[] { "Tour enquiries", "Deposits and balances", "Corporate accounts" }),
+        ("retail", "briefcase", "Retail and online shop", "Mzansi Threads", "Online orders, uniform contracts, wholesale accounts and customer support.", new[] { "Corporate orders", "Wholesale accounts", "Support tickets" }),
+        ("agency", "grid", "Services business (our own)", "M-Tech Business Solutions", "The system we run M-Tech on: website requests, online quote acceptance, projects and billing.", new[] { "Website assistant requests", "Online quote acceptance", "Subscriptions and billing" }),
+    };
+}
+<section class="page-hero page-hero--center demo-hero">
+    <div class="container page-hero-inner">
+        <div>
+            <p class="eyebrow">Live demo</p>
+            <h1>See your business system <span class="hl">in action</span></h1>
+            <p class="lead">Pick a business like yours and click around. Every screen works: requests, quotations, projects, invoices, payments and reports. It runs in your browser with sample data, so nothing you do is saved or sent.</p>
+        </div>
+    </div>
+</section>
+<section class="section">
+    <div class="container">
+        <div class="demo-grid reveal-group">
+            @foreach (var p in packs)
+            {
+                <article class="demo-card reveal">
+                    <div class="demo-card-icon">@Html.Icon(p.Icon)</div>
+                    <h2>@p.Title</h2>
+                    <p class="demo-company">Sample business: @p.Company</p>
+                    <p>@p.Blurb</p>
+                    <ul class="demo-shows">@foreach (var s in p.Shows) { <li>@Html.Icon("check") @s</li> }</ul>
+                    <button type="button" class="btn btn--primary" data-showcase="@p.Key">Open this demo @Html.Icon("arrow")</button>
+                </article>
+            }
+        </div>
+        <div class="demo-note">
+            @Html.Icon("info")
+            <p>All names, figures and records in the demo are made up and marked "(demo)". A short guided tour starts when you open it; you can restart it any time with <b>Take the tour</b>. Your own system is set up with your services, prices and branding.</p>
+        </div>
+        <div class="demo-cta">
+            <a class="btn btn--outline" href="/pricing">See pricing</a>
+            <a class="btn btn--primary" href="/contact" data-assist>Get a quote for your system @Html.Icon("arrow")</a>
+        </div>
+    </div>
+</section>
+@section Scripts {
+    <script src="~/js/demo-pick.js" asp-append-version="true" defer></script>
+}
