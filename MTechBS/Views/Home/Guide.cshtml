@@ -1,0 +1,44 @@
+@model Content.Guide
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["MetaDescription"] = Model.Summary;
+    ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/insights/guides/" + Model.Slug;
+    var total = Model.Sections.Sum(s => s.Items.Length);
+    var article = Content.FindInsight(Model.Related);
+    var n = 0;
+}
+<section class="art-hero">
+    <div class="container art-hero-inner">
+        <p class="eyebrow"><a href="/insights">Insights</a> &nbsp;/&nbsp; <a href="/insights#guides">Checklists</a></p>
+        <h1>@Model.Title</h1>
+        <p class="lead">@Model.Intro</p>
+    </div>
+</section>
+<section class="section section--tight" style="padding-top:0">
+    <div class="container guide-wrap" id="guide" data-guide="@Model.Slug">
+        <div class="guide-bar">
+            <div class="guide-progress"><div><b id="g-done">0</b> of @total done</div><div class="guide-track"><i id="g-fill"></i></div></div>
+            <div class="guide-acts"><button type="button" class="btn btn--outline btn--sm" data-print>Print</button><button type="button" class="btn btn--ghost btn--sm" data-reset>Reset</button></div>
+        </div>
+        @foreach (var sec in Model.Sections)
+        {
+            <section class="guide-sec">
+                <h2>@sec.Heading</h2>
+                <ul>
+                    @foreach (var item in sec.Items)
+                    {
+                        n++;
+                        <li><label><input type="checkbox" data-i="@n"><span class="g-box" aria-hidden="true"></span><span class="g-text">@item</span></label></li>
+                    }
+                </ul>
+            </section>
+        }
+        <div class="guide-done" id="g-complete" hidden>@Html.Icon("check") <b>All done.</b> Nice work. Ready for the next step? <a href="/contact" data-assist>Get an instant quote</a>.</div>
+        @if (article != null)
+        {
+            <a class="art-guide" href="/insights/@article.Slug"><span class="guide-ic">@Html.Icon("file")</span><span><small>Read the article</small><b>@article.Title</b><span>@article.Excerpt</span></span>@Html.Icon("arrow")</a>
+        }
+        <p class="guide-note">Your ticks are saved only in this browser. This checklist is general guidance and not legal or financial advice.</p>
+    </div>
+</section>
+@section Scripts { <script src="~/js/insights.js" asp-append-version="true" defer></script> }

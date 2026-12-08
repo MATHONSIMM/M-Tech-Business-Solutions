@@ -45,6 +45,20 @@ public class HomeController : Controller
         return post is null ? NotFound() : View(post);
     }
 
+    [HttpGet("/insights/guides/{slug}")]
+    public IActionResult Guide(string slug)
+    {
+        var g = MTechBS.Data.Content.FindGuide(slug);
+        return g is null ? NotFound() : View(g);
+    }
+
+    [HttpGet("/insights/tools/{slug}")]
+    public IActionResult Tool(string slug)
+    {
+        var t = MTechBS.Data.Content.FindTool(slug);
+        return t is null ? NotFound() : View(t);
+    }
+
     [HttpGet("/contact")]
     public IActionResult Contact() => View(new ContactEnquiry());
 
@@ -78,7 +92,9 @@ public class HomeController : Controller
         var paths = new[] { "/", "/about", "/services", "/solutions", "/portfolio", "/pricing", "/demo", "/insights", "/contact", "/careers", "/privacy", "/terms" }
             .Concat(MTechBS.Data.Content.Services.Select(s => "/services/" + s.Slug))
             .Concat(MTechBS.Data.Content.Industries.Select(i => "/solutions/" + i.Slug))
-            .Concat(MTechBS.Data.Content.Insights.Select(i => "/insights/" + i.Slug));
+            .Concat(MTechBS.Data.Content.Insights.Select(i => "/insights/" + i.Slug))
+            .Concat(MTechBS.Data.Content.Guides.Select(g => "/insights/guides/" + g.Slug))
+            .Concat(MTechBS.Data.Content.Tools.Select(t => "/insights/tools/" + t.Slug));
         var xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">"
             + string.Concat(paths.Select(p => $"<url><loc>{b}{p}</loc></url>")) + "</urlset>\n";
         return Content(xml, "application/xml");

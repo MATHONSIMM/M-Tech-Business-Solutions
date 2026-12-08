@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   if (!('IntersectionObserver' in window) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-  var sel = '.section-head, .section-head-row, .svc-card, .strip-card, .industry-tile, .work-card, .post-card, .care-card, .price-card, .plan-card, .value-card, .demo-card, .split > div, .timeline li, .cta-band, .reveal, .faq-item, .team-card, .process-step';
+  var sel = '.section-head, .section-head-row, .svc-card, .strip-card, .industry-tile, .work-card, .post-card, .care-card, .price-card, .plan-card, .value-card, .demo-card, .guide-card, .tool-card, .split > div, .timeline li, .cta-band, .reveal, .faq-item, .team-card, .process-step';
   var els = Array.prototype.slice.call(document.querySelectorAll(sel)).filter(function (el) { return !el.closest('.hero, .assist, header, footer, .accept-wrap'); });
   if (!els.length) return;
   document.documentElement.classList.add('anim');

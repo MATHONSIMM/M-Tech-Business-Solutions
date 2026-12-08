@@ -131,7 +131,49 @@
                     </li>
                     <li><a href="/portfolio" class="@Active("Portfolio")">Portfolio</a></li>
                     <li><a href="/pricing" class="@Active("Pricing")">Pricing</a></li>
-                    <li><a href="/insights" class="@Active("Insights", "Insight")">Insights</a></li>
+                    <li class="has-mega">
+                        <div class="mega-trigger">
+                            <a href="/insights" class="@Active("Insights", "Insight", "Guide", "Tool")">Insights &amp; Resources</a>
+                            <button class="mega-btn" type="button" aria-expanded="false" aria-controls="mega-resources" aria-label="Show insights and resources">@Html.Icon("chevron")</button>
+                        </div>
+                        <div class="mega" id="mega-resources">
+                            <div class="mega-inner mega-inner--res">
+                                <div class="mega-main">
+                                    <p class="mega-label">Latest articles</p>
+                                    <div class="mega-grid mega-grid--res">
+                                        @foreach (var a in Content.Insights.Take(6))
+                                        {
+                                            <a class="mega-ind" href="/insights/@a.Slug">
+                                                <span class="mega-thumb">@Html.Photo(a.Image, "", null, "64px")</span>
+                                                <span><b>@a.Title</b><small>@a.Category · @a.Minutes min read</small></span>
+                                            </a>
+                                        }
+                                    </div>
+                                    <a class="mega-all-link" href="/insights">All articles and resources @Html.Icon("arrow")</a>
+                                </div>
+                                <div class="mega-col">
+                                    <p class="mega-label">Free checklists</p>
+                                    @foreach (var g in Content.Guides)
+                                    {
+                                        <a class="mega-mini" href="/insights/guides/@g.Slug">@Html.Icon(g.Icon)<span>@g.Title</span></a>
+                                    }
+                                    <p class="mega-label" style="margin-top:14px">Free tools</p>
+                                    @foreach (var t in Content.Tools)
+                                    {
+                                        <a class="mega-mini" href="/insights/tools/@t.Slug">@Html.Icon(t.Icon)<span>@t.Title</span></a>
+                                    }
+                                </div>
+                                <a class="mega-feature" href="/demo">
+                                    @Html.Photo("growth-analytics", "", null, "320px")
+                                    <span class="mega-feature-body">
+                                        <small>Live demo</small>
+                                        <b>See a business system for your industry</b>
+                                        <span class="mega-link">Open the demo @Html.Icon("arrow")</span>
+                                    </span>
+                                </a>
+                            </div>
+                        </div>
+                    </li>
                     <li><a href="/about" class="@Active("About")">About</a></li>
                     <li><a href="/contact" class="@Active("Contact")">Contact</a></li>
                 </ul>
@@ -175,7 +217,7 @@
                 <h2>Quick links</h2>
                 <ul>
                     <li><a href="/">Home</a></li><li><a href="/services">Services</a></li><li><a href="/solutions">Solutions</a></li><li><a href="/portfolio">Portfolio</a></li>
-                    <li><a href="/pricing">Pricing</a></li><li><a href="/demo">Live demo</a></li><li><a href="/insights">Insights</a></li><li><a href="/about">About</a></li><li><a href="/contact">Contact</a></li>
+                    <li><a href="/pricing">Pricing</a></li><li><a href="/demo">Live demo</a></li><li><a href="/insights">Insights &amp; Resources</a></li><li><a href="/about">About</a></li><li><a href="/contact">Contact</a></li>
                 </ul>
             </div>
             <div class="footer-col">

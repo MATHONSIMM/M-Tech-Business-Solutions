@@ -22,7 +22,12 @@ public static class Content
     public record AddOn(string Name, int Min, int? Max, string Unit = "");
     public record Exclusion(string Item, string Treatment);
     public record Extra(string Name, int Price, string Summary, string Icon);
-    public record Insight(string Slug, string Title, string Category, string Image, DateTime Date, int Minutes, string Excerpt, string[] Body);
+    /// <summary>An article. Body blocks: "## heading", "- bullet", "1. step", "> tip", otherwise a paragraph.</summary>
+    public record Insight(string Slug, string Title, string Category, string Image, DateTime Date, int Minutes, string Excerpt, string[] Body, string[]? Takeaways = null);
+    /// <summary>A printable checklist with tick boxes (progress saved in the visitor's browser).</summary>
+    public record Guide(string Slug, string Title, string Icon, string Summary, string Intro, (string Heading, string[] Items)[] Sections, string Related);
+    /// <summary>A free interactive tool.</summary>
+    public record Tool(string Slug, string Title, string Icon, string Summary);
     public record Faq(string Q, string A);
 
     public static readonly Service[] Services =
@@ -226,42 +231,318 @@ public static class Content
 
     public static readonly Insight[] Insights =
     {
-        new("power-of-business-automation", "The power of business automation", "Automation", "ai-automation", new DateTime(2026, 12, 6), 5,
+        new("website-cost-south-africa-2026", "How much does a website cost in South Africa?", "Websites", "web-development", new DateTime(2026, 12, 8), 7,
+            "From a R6 500 starter site to a full business system: what drives the price, and what you should get for your money.",
+            new[] {
+                "It's the first question almost every business owner asks, and the honest answer is \"it depends\". This guide shows what it depends on, so you can budget with confidence and compare quotes fairly.",
+                "## What actually drives the price",
+                "- **Number of pages.** Each page needs planning, writing, design and testing. Five pages is a very different job from twenty.",
+                "- **Design.** A clean template-based layout costs less than a custom design built around your brand.",
+                "- **Features.** Bookings, online payments, a client sign-in area or an admin dashboard each add real development work.",
+                "- **Content.** If you supply your own wording and photos the job is quicker. Copywriting and photography add cost but often pay for themselves.",
+                "- **Integrations.** Connecting to accounting software, payment gateways or WhatsApp automation needs careful set-up and testing.",
+                "## Typical price ranges",
+                "As a guide, here is how our own packages are priced (excluding VAT):",
+                "- **Starter: R6 500.** Up to 5 pages, WhatsApp and contact form, basic SEO. Ideal for a new business that needs to look credible.",
+                "- **Professional: R11 500.** Up to 10 pages, custom design, quote-request forms, portfolio and analytics.",
+                "- **Premium: R18 500.** Up to 15 pages, premium design, interactive sections and a booking or quotation interface.",
+                "- **Custom: from R25 000.** Business systems, portals and integrations, scoped after a discovery call.",
+                "> Not sure where you fit? M-Tech Assist on our website asks a few questions and gives you a price for both payment options in about a minute.",
+                "## The costs people forget",
+                "- **Domain name:** usually a small yearly fee for a .co.za address.",
+                "- **Hosting and email:** monthly, unless they are included in a care plan or subscription.",
+                "- **Updates and support:** websites need security updates and the odd change. Budget for it or choose a plan that includes it.",
+                "## How to compare quotes",
+                "1. Check that each quote lists the same number of pages and features.",
+                "2. Ask who writes the content and who supplies the photos.",
+                "3. Ask what happens after launch: who hosts it, who fixes problems, and what changes cost.",
+                "4. Make sure you will own your domain and your content.",
+                "A cheap quote that leaves out hosting, support and content can end up costing more than a complete one. Compare the whole picture, not just the headline number."
+            },
+            new[] { "Pages, design and features drive most of the cost.", "Budget for domain, hosting and support, not just the build.", "Compare quotes like for like and confirm you'll own the site." }),
+
+        new("once-off-or-monthly-website", "Once-off or monthly: which way should you pay for your website?", "Money", "growth-analytics", new DateTime(2026, 12, 5), 5,
+            "Paying upfront and paying monthly both work. The right choice depends on your cash flow, not just the price tag.",
+            new[] {
+                "More South African agencies now offer websites on a monthly plan as well as a once-off price. Neither is \"better\": they suit different stages of a business.",
+                "## Paying once-off",
+                "You pay for the build in stages, typically a deposit to start, a payment at a milestone and the balance at handover. The website is yours from day one.",
+                "- **Good for:** established businesses with the cash available who want the lowest overall cost.",
+                "- **Remember:** hosting, updates and support are separate, so add a care plan to your budget.",
+                "## Paying monthly",
+                "You pay a smaller once-off onboarding fee and then a fixed monthly amount. Hosting, support and an agreed number of changes are usually included.",
+                "- **Good for:** new or growing businesses that would rather keep cash in the business for stock, staff or marketing.",
+                "- **Remember:** check the term, what's included each month, and when ownership passes to you.",
+                "> With our subscriptions, the website made for you becomes yours once the 24-month term is paid. Always read the agreement for the details.",
+                "## Three questions to decide",
+                "1. Would paying the full amount now put pressure on your cash flow?",
+                "2. Do you have someone to look after hosting, security and updates?",
+                "3. Do you expect to need regular changes, new pages or features in the next two years?",
+                "If you answered yes to the first or third question, a monthly plan is worth a serious look. If you have the cash and a simple site that rarely changes, once-off usually works out best."
+            },
+            new[] { "Once-off suits businesses with cash available and a stable site.", "Monthly protects cash flow and bundles support.", "Always check what's included and when you own the site." }),
+
+        new("whatsapp-for-business-enquiries", "WhatsApp for business: turn chats into paying customers", "Growth", "africa-connectivity", new DateTime(2026, 12, 3), 6,
+            "Your customers already live on WhatsApp. Here's how to handle enquiries there without losing track of them.",
+            new[] {
+                "For many South African customers, WhatsApp is the first choice for contacting a business. It's quick, personal and feels low-pressure. The challenge for the business is keeping track.",
+                "## Make it easy to start a chat",
+                "- Put a WhatsApp button on every page of your website, not just the contact page.",
+                "- Use a link that opens a chat with a helpful first message already typed, such as \"Hi, I'd like a quote for…\".",
+                "- Add the number to your Google Business Profile and social media pages.",
+                "## Set up WhatsApp Business properly",
+                "The free WhatsApp Business app gives you a business profile, opening hours, a short catalogue, quick replies and labels. Five minutes of set-up makes you look far more professional.",
+                "- **Quick replies** for your most common answers: prices, hours, directions.",
+                "- **Labels** such as New, Quoted, Paid and Follow up, so nothing gets forgotten.",
+                "- **An away message** that says when you'll reply, so nobody is left wondering.",
+                "## Don't let chats become a black hole",
+                "The biggest risk with WhatsApp is that enquiries live only on one person's phone. When that person is busy, sick or leaves, the history goes with them.",
+                "> Make sure every serious enquiry also lands in your business system with a reference number. Our website assistant does this automatically: the client can choose WhatsApp, and the request is still recorded for the team.",
+                "## Follow up within the hour",
+                "Speed wins work. A quick, friendly reply with a clear next step (a quotation, a call, a booking link) beats a perfect reply the next day.",
+                "Treat WhatsApp as a front door, not a filing cabinet. Welcome people there, then move the details into a system where your whole team can see them."
+            },
+            new[] { "Add a WhatsApp button with a pre-filled message to every page.", "Use labels and quick replies in WhatsApp Business.", "Record serious enquiries in a system, not just on one phone." }),
+
+        new("popia-website-checklist", "POPIA and your website: what small businesses need to know", "Compliance", "datacenter", new DateTime(2026, 11, 30), 7,
+            "If your website collects names, emails or phone numbers, the Protection of Personal Information Act applies to you. Here are the basics in plain language.",
+            new[] {
+                "The Protection of Personal Information Act (POPIA) sets the rules for how South African organisations collect, use, store and share personal information. A contact form that asks for a name and email address is enough for it to apply.",
+                "> This article is general information, not legal advice. For your specific situation, speak to a legal professional.",
+                "## Only collect what you need",
+                "Ask for the information you actually use. If you never call people, don't make the phone number compulsory. Less data means less risk.",
+                "## Be open about why you collect it",
+                "- Have a clear privacy notice on your website explaining what you collect, why, who you share it with and how long you keep it.",
+                "- Tell people how to ask for their information to be corrected or deleted.",
+                "- Link the privacy notice from every form.",
+                "## Get proper consent for marketing",
+                "Answering someone's enquiry is one thing; adding them to a newsletter is another. Use an unticked checkbox for marketing and keep a record of when consent was given.",
+                "## Keep it secure",
+                "- Use HTTPS on your whole website.",
+                "- Limit who in your business can see customer data, and remove access when staff leave.",
+                "- Don't keep enquiries in personal email inboxes or WhatsApp chats forever.",
+                "- Choose systems that log who did what.",
+                "## Appoint an Information Officer",
+                "Under POPIA, the head of the business is the Information Officer by default, and the role must be registered with the Information Regulator. Make sure someone owns privacy in your business.",
+                "## Plan for a breach",
+                "If personal information is accessed without permission, POPIA requires you to notify the Information Regulator and the people affected. Know in advance who would handle that.",
+                "Good privacy practice isn't only about avoiding fines. Customers trust businesses that clearly look after their information."
+            },
+            new[] { "A simple contact form brings your website under POPIA.", "Collect less, explain why, and secure what you keep.", "Register your Information Officer and plan for a breach." }),
+
+        new("local-seo-google-business-profile", "Get found on Google: local SEO for South African businesses", "Marketing", "city-network", new DateTime(2026, 11, 27), 6,
+            "When someone searches \"plumber near me\", the businesses on the map get the calls. Here's how to be one of them.",
+            new[] {
+                "Local search is the closest thing to free advertising. People searching for a service in their area are ready to buy. The aim is to appear when they look.",
+                "## Claim and complete your Google Business Profile",
+                "This free listing powers the map results and the business panel on Google. Fill in everything:",
+                "- The right category and a short, clear description of what you do.",
+                "- Your service areas or address, phone number, WhatsApp link and website.",
+                "- Opening hours, including public holidays.",
+                "- Real photos of your work, team and premises. Add new ones regularly.",
+                "## Ask for reviews, and answer them",
+                "Reviews influence both Google and customers. Ask happy clients for an honest review shortly after the job, and reply to every review, positive or negative, politely and helpfully.",
+                "> Never buy reviews or write them yourself. It breaks Google's rules and customers can usually tell.",
+                "## Make your website match",
+                "- Use the same business name, address and phone number everywhere online.",
+                "- Create a page for each main service, and mention the areas you serve in natural language.",
+                "- Make sure the site loads quickly on a phone with mobile data. Most local searches happen on phones.",
+                "## Keep it fresh",
+                "Post updates, offers or recent projects to your profile every couple of weeks. Active profiles look trustworthy to people and to Google.",
+                "Local SEO is a habit, not a one-off job. Thirty minutes a month keeps you visible where your customers are looking."
+            },
+            new[] { "A complete Google Business Profile is your most valuable free listing.", "Ask for genuine reviews and reply to all of them.", "Keep your details identical everywhere and your site fast on mobile." }),
+
+        new("signs-you-have-outgrown-spreadsheets", "7 signs your business has outgrown spreadsheets", "Systems", "tech-workspace", new DateTime(2026, 11, 24), 5,
+            "Spreadsheets are a brilliant start. These are the signs it's time for a system built around how you work.",
+            new[] {
+                "Almost every business runs on spreadsheets at first, and that's fine. They're flexible, cheap and familiar. But there comes a point where the spreadsheet starts running the business instead of the other way round.",
+                "## 1. Nobody knows which version is right",
+                "\"Quotes FINAL v3 (2).xlsx\" is a warning sign. When several copies exist, someone is always working from the wrong one.",
+                "## 2. Information gets typed more than once",
+                "If an enquiry is typed into one sheet, then a quote, then an invoice, then a job list, you're paying for the same work four times and inviting mistakes.",
+                "## 3. Only one person really understands it",
+                "When the business depends on one person's formulas, holidays become a risk.",
+                "## 4. You can't see the big picture quickly",
+                "If answering \"how much are we owed?\" or \"which jobs are late?\" takes an afternoon, you're flying blind between reports.",
+                "## 5. Follow-ups slip through the cracks",
+                "Spreadsheets don't remind anyone. Quotes go unanswered and invoices go unpaid because nobody noticed.",
+                "## 6. Staff need different access",
+                "Your sales person shouldn't see payroll, and a contractor shouldn't be able to delete your client list. Spreadsheets aren't built for permissions.",
+                "## 7. Customers expect more",
+                "Online quotes, payment links, status updates and WhatsApp replies are hard to deliver from a spreadsheet.",
+                "> You don't have to replace everything at once. Start with the process that hurts most, often enquiries and quotations, and build from there.",
+                "If three or more of these sound familiar, it's worth a conversation about a simple system built around your workflow."
+            },
+            new[] { "Duplicate versions and retyping are the first warning signs.", "Systems add reminders, permissions and instant answers.", "Replace one painful process at a time." }),
+
+        new("get-paid-faster", "Get paid faster: quotes, deposits and reminders that work", "Money", "partnership", new DateTime(2026, 11, 20), 6,
+            "Cash flow problems often start long before an invoice is late. Small changes to how you quote and bill make a big difference.",
+            new[] {
+                "Many profitable small businesses still struggle with cash flow. The work is done, but the money arrives weeks later. Most of the fix is in the process, not the chasing.",
+                "## Send quotes the same day",
+                "The longer a client waits for a quote, the cooler they get. Use templates or a quote builder so a professional quotation goes out while the conversation is fresh.",
+                "## Make accepting easy",
+                "A quote that needs printing, signing and scanning slows everything down. Let clients accept online with one click, and record who accepted and when.",
+                "## Take a deposit before you start",
+                "- A deposit confirms commitment and covers your early costs.",
+                "- Split larger jobs into milestones: for example 50% to start, 30% at an agreed milestone and 20% before handover.",
+                "- Put the payment terms on the quotation, not just the invoice.",
+                "## Invoice immediately, and clearly",
+                "- Send the invoice the day the milestone is reached.",
+                "- Include your banking details, a clear reference and the due date.",
+                "- Offer easy ways to pay, such as EFT and a card payment link.",
+                "## Remind politely and consistently",
+                "1. A friendly reminder a few days before the due date.",
+                "2. A note on the due date.",
+                "3. A firmer follow-up a week later, with a phone call.",
+                "> Automated reminders feel less personal to send and are more consistent than remembering to do it yourself.",
+                "## Know who owes you",
+                "Keep a simple view of outstanding invoices by age: current, 30 days, 60 days and older. What gets measured gets collected."
+            },
+            new[] { "Quote fast and let clients accept online.", "Always take a deposit and agree milestones upfront.", "Invoice on the day and remind on a fixed schedule." }),
+
+        new("mobile-first-websites-south-africa", "Built for phones and data costs: why mobile-first matters", "Websites", "abstract-blue", new DateTime(2026, 11, 16), 5,
+            "Most of your visitors are on a phone, often on prepaid data. A heavy, slow website quietly sends them to your competitors.",
+            new[] {
+                "In South Africa, many people browse mainly on their phones, and data still isn't cheap for everyone. A website designed on a big office screen can feel very different on a mid-range phone over mobile data.",
+                "## Speed is a feature",
+                "- Compress and resize images. A photo straight from a camera can be many times larger than it needs to be.",
+                "- Use modern image formats such as WebP.",
+                "- Avoid heavy sliders, auto-playing videos and unnecessary plugins.",
+                "## Design for thumbs",
+                "- Big, clear buttons spaced far enough apart to tap.",
+                "- Phone numbers and WhatsApp links that open the right app with one tap.",
+                "- Short forms. Every extra field loses people.",
+                "## Make the important things obvious",
+                "On a small screen, visitors want three things fast: what you do, proof you're good at it, and how to contact you. Put them at the top.",
+                "> Test your site on a real, inexpensive phone on mobile data, not just on Wi-Fi in the office. It's the quickest way to see what customers see.",
+                "## Install it like an app",
+                "Modern websites can be installed on a phone's home screen and keep working offline for key pages. It's a simple way to stay one tap away from your customers.",
+                "A fast, simple mobile site isn't a nice-to-have. It's the version of your business most customers will meet first."
+            },
+            new[] { "Most visitors meet your business on a phone.", "Light pages and compressed images save them data and time.", "Test on a real phone over mobile data." }),
+
+        new("power-of-business-automation", "The power of business automation", "Automation", "ai-automation", new DateTime(2026, 11, 12), 5,
             "Most small businesses lose hours a week to copy-and-paste. Here's how to find those hours and get them back.",
             new[] {
                 "Every business has jobs that follow the same steps every time: typing a quote, sending a reminder, updating a spreadsheet after a payment. Each one only takes a few minutes, but together they eat days every month.",
-                "Start by listing the tasks your team repeats each week. For each one, note how often it happens, how long it takes, and what goes wrong when it's rushed. The best first automation is frequent, boring and easy to get wrong.",
-                "Common wins for South African small businesses are quotations generated from a form, invoice reminders sent on a schedule, and enquiries from the website landing in one list instead of three inboxes.",
-                "Automation doesn't have to be expensive. Many of these jobs can run on tools you already pay for, such as Google Workspace, with a small amount of custom code.",
-                "Measure before and after. If a quote took 25 minutes and now takes 3, that's the business case, and it tells you which process to automate next."
-            }),
-        new("why-every-business-needs-a-website", "Why every business needs a website", "Websites", "web-development", new DateTime(2026, 12, 6), 4,
+                "## Find the right first job to automate",
+                "List the tasks your team repeats each week. For each one, note how often it happens, how long it takes, and what goes wrong when it's rushed. The best first automation is frequent, boring and easy to get wrong.",
+                "## Common wins",
+                "- Quotations generated from a form instead of typed from scratch.",
+                "- Invoice reminders sent on a schedule.",
+                "- Website and WhatsApp enquiries landing in one list instead of three inboxes.",
+                "- A project and task list created automatically when a client accepts a quote.",
+                "> Try our free admin time calculator in Insights & Resources to estimate what your repetitive tasks cost each month.",
+                "## It doesn't have to be expensive",
+                "Many of these jobs can run on tools you already pay for, such as Google Workspace, with a small amount of custom work.",
+                "## Measure before and after",
+                "If a quote took 25 minutes and now takes 3, that's the business case, and it tells you which process to automate next."
+            },
+            new[] { "Automate frequent, boring, error-prone tasks first.", "Many wins run on tools you already have.", "Measure time saved to choose the next step." }),
+
+        new("why-every-business-needs-a-website", "Why every business needs a website", "Websites", "company-building", new DateTime(2026, 11, 8), 4,
             "Social media pages come and go. A website is the one place online that you own and control.",
             new[] {
-                "Customers check you online before they call. If all they find is a Facebook page with old posts, many will move on to a competitor who looks more established.",
-                "A website works for you around the clock: it answers the common questions, shows your work, and collects enquiries while you're on site or asleep.",
-                "It also helps you show up on Google when people search for what you do in your area. Social media posts rarely do that.",
-                "A good small-business website doesn't need dozens of pages. It needs clear services, real photos of your work, prices or 'from' prices where possible, and an easy way to get in touch, including WhatsApp.",
-                "Most importantly, you own it. Platforms change their rules; your website stays yours."
-            }),
-        new("building-a-digital-strategy-for-growth", "Building a digital strategy for growth", "Strategy", "global-network", new DateTime(2026, 12, 6), 6,
+                "Customers check you online before they call. If all they find is a social media page with old posts, many will move on to a competitor who looks more established.",
+                "## It works while you don't",
+                "A website answers common questions, shows your work and collects enquiries while you're on site or asleep.",
+                "## It helps people find you",
+                "A good website helps you show up on Google when people search for what you do in your area. Social media posts rarely do that.",
+                "## What a good small-business site needs",
+                "- Clear services and the areas you cover.",
+                "- Real photos of your work.",
+                "- Prices or \"from\" prices where possible.",
+                "- An easy way to get in touch, including WhatsApp.",
+                "> Platforms change their rules and reach. Your website and your domain stay yours."
+            },
+            new[] { "Customers look you up before they call.", "A website collects enquiries around the clock.", "You own it, unlike a social media page." }),
+
+        new("building-a-digital-strategy-for-growth", "Building a digital strategy for growth", "Strategy", "global-network", new DateTime(2026, 11, 4), 6,
             "Buying software is easy. Choosing the right systems in the right order is where growth comes from.",
             new[] {
                 "A digital strategy is simply a plan for which systems you'll use, why, and in what order. Without one, businesses end up paying for tools that don't talk to each other.",
-                "Begin with your goals for the next 12 months: more leads, faster quoting, better cash flow, less admin. Each goal points to a different first project.",
-                "Then map how work flows today, from the first enquiry to the final payment. The handovers, where information is retyped or lost, are where systems help most.",
-                "Phase the work. A website and enquiry tracking might come first, quotations and invoices second, and reporting third. Each phase should pay for itself before the next begins.",
-                "Finally, decide who owns each system inside your business. Technology only works when someone is responsible for keeping it used and up to date."
-            }),
-        new("dashboards-that-drive-decisions", "Dashboards that drive decisions", "Data", "growth-analytics", new DateTime(2026, 12, 6), 5,
+                "## Start with goals, not tools",
+                "Write down your goals for the next 12 months: more leads, faster quoting, better cash flow, less admin. Each goal points to a different first project.",
+                "## Map how work flows today",
+                "Follow a job from the first enquiry to the final payment. The handovers, where information is retyped or lost, are where systems help most.",
+                "## Phase the work",
+                "1. A website and one place for enquiries.",
+                "2. Quotations and invoices.",
+                "3. Projects, tasks and reporting.",
+                "Each phase should pay for itself before the next begins.",
+                "> Decide who owns each system inside your business. Technology only works when someone is responsible for keeping it used and up to date."
+            },
+            new[] { "Goals first, then tools.", "Fix the handovers where information gets lost.", "Phase the work so each step pays for the next." }),
+
+        new("dashboards-that-drive-decisions", "Dashboards that drive decisions", "Data", "corporate-architecture", new DateTime(2026, 10, 30), 5,
             "A dashboard should answer a question in five seconds. If it doesn't, it's decoration.",
             new[] {
-                "Owners often ask for 'a dashboard' when what they need is three numbers they can trust: money in, work in progress and what needs attention today.",
-                "Start with the decisions you make every week, then choose the figures that inform them. Everything else can live in a monthly report.",
-                "Data quality matters more than design. A beautiful chart built on inconsistent spreadsheets will mislead you.",
-                "Keep the dashboard close to where work happens. When staff update records in the system, the dashboard updates itself and nobody has to compile a report."
-            }),
+                "Owners often ask for \"a dashboard\" when what they need is three numbers they can trust: money in, work in progress and what needs attention today.",
+                "## Start from decisions",
+                "List the decisions you make every week, then choose the figures that inform them. Everything else can live in a monthly report.",
+                "## Good dashboard figures for a small business",
+                "- Cash collected this month against target.",
+                "- Quotes sent and accepted (your win rate).",
+                "- Jobs that are late or at risk.",
+                "- Who owes you money, and for how long.",
+                "> Data quality matters more than design. A beautiful chart built on inconsistent spreadsheets will mislead you.",
+                "## Keep it close to the work",
+                "When staff update records in the system, the dashboard updates itself and nobody has to compile a report. See it in action in our live demo."
+            },
+            new[] { "Pick numbers that drive weekly decisions.", "Trustworthy data beats pretty charts.", "Let the dashboard update from daily work." }),
     };
+
+    public static readonly Guide[] Guides =
+    {
+        new("website-content-checklist", "Website content checklist", "file", "Everything to gather before your website build starts, so it launches on time.",
+            "Most website delays come from waiting for content. Work through this list before your kick-off and your project will move much faster.",
+            new[] {
+                ("Brand", new[] { "Logo in high resolution (SVG or large PNG)", "Brand colours and fonts, if you have them", "A short description of your business in one or two sentences", "Your tagline or slogan" }),
+                ("Pages and wording", new[] { "A list of the pages you want", "About us: your story, values and team", "Each service: what it is, who it's for, typical price or 'from' price", "Answers to the questions customers ask most (FAQ)" }),
+                ("Proof", new[] { "Photos of your work, team and premises (real photos, not stock)", "Before-and-after photos where relevant", "Client logos or case studies you have permission to share", "Genuine reviews or testimonials, with permission" }),
+                ("Contact and legal", new[] { "Phone, WhatsApp number and email to display", "Physical address or service areas", "Opening hours", "Company registration and VAT numbers, if you want them shown", "Privacy notice wording (we can help)" }),
+                ("Access", new[] { "Your domain name details (or let us register one)", "Access to Google Business Profile and social media pages", "Any existing website login" }),
+            }, "website-cost-south-africa-2026"),
+        new("website-launch-checklist", "Website launch checklist", "rocket", "The final checks before a website goes live, from forms to Google.",
+            "Use this list in the week before launch. Every item is quick to check and expensive to miss.",
+            new[] {
+                ("Content", new[] { "Spelling and grammar checked on every page", "Phone numbers, email and WhatsApp links tested", "No placeholder text or images left", "Prices and service details are current" }),
+                ("Function", new[] { "Every form sends to the right inbox and shows a thank-you message", "All links work, including footer and social links", "Bookings or payments tested end to end", "Website works on a phone, tablet and computer" }),
+                ("Speed and security", new[] { "HTTPS working on every page", "Images compressed and sized correctly", "Pages load quickly on mobile data", "Admin passwords strong and unique; two-step sign-in on where available" }),
+                ("Google and analytics", new[] { "Page titles and descriptions written for each page", "Sitemap submitted to Google Search Console", "Google Business Profile links to the new site", "Analytics installed and recording visits" }),
+                ("Compliance", new[] { "Privacy notice published and linked from forms", "Consent checkbox on forms that add people to marketing", "Cookie notice if you use tracking or advertising cookies" }),
+            }, "mobile-first-websites-south-africa"),
+        new("popia-checklist", "POPIA checklist for small businesses", "shield", "A practical starting point for handling customer information responsibly.",
+            "Work through these items to get the basics of POPIA in place. This is general guidance, not legal advice.",
+            new[] {
+                ("Responsibility", new[] { "Information Officer identified and registered with the Information Regulator", "Staff know who to ask about privacy questions" }),
+                ("Collecting information", new[] { "Forms only ask for information you actually use", "Privacy notice explains what you collect and why", "Marketing consent is opt-in and recorded" }),
+                ("Storing and protecting", new[] { "Customer data kept in a business system, not personal phones or inboxes", "Access limited by role and removed when staff leave", "Strong passwords and two-step sign-in on business accounts", "Regular backups that you have tested" }),
+                ("People's rights", new[] { "A way for people to ask to see, correct or delete their information", "A retention period for each type of record" }),
+                ("When things go wrong", new[] { "A plan for who handles a data breach", "Contact details for the Information Regulator on hand" }),
+            }, "popia-website-checklist"),
+        new("choosing-a-software-partner", "12 questions to ask before you hire a developer", "users", "Ask these before you sign, and you'll avoid the most common and costly surprises.",
+            "Whoever you choose, these questions help you compare suppliers fairly and protect your business.",
+            new[] {
+                ("Scope and price", new[] { "Is everything I need written in the quotation, page by page and feature by feature?", "What is not included?", "How are changes priced once work has started?", "What are the payment milestones?" }),
+                ("Ownership", new[] { "Will I own the domain, content and code once paid?", "Can I get my data out if I leave?" }),
+                ("Quality", new[] { "Can I see systems you've built that are running today?", "How do you test on phones and different browsers?", "How do you handle security and backups?" }),
+                ("After launch", new[] { "Who hosts it and what does that cost each month?", "How quickly do you respond to problems?", "Will I get training and a user guide?" }),
+            }, "building-a-digital-strategy-for-growth"),
+    };
+
+    public static readonly Tool[] Tools =
+    {
+        new("admin-time-calculator", "Admin time calculator", "clock", "Work out what repetitive admin costs your business each month, and what automation could save."),
+        new("payment-options-planner", "Once-off or monthly planner", "chart", "See what you'd pay to get started and each month for every package, side by side."),
+        new("website-health-check", "Website health check", "check", "Answer 12 quick questions and get a score with the fixes that matter most."),
+    };
+
+    public static Guide? FindGuide(string slug) => Guides.FirstOrDefault(g => g.Slug == slug);
+    public static Tool? FindTool(string slug) => Tools.FirstOrDefault(t => t.Slug == slug);
+    public static readonly string[] InsightCategories = Insights.Select(i => i.Category).Distinct().ToArray();
 
     public static Insight? FindInsight(string slug) => Insights.FirstOrDefault(i => i.Slug == slug);
     public static Service? FindService(string slug) => Services.FirstOrDefault(s => s.Slug == slug);

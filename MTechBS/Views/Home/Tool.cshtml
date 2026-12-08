@@ -1,0 +1,96 @@
+@model Content.Tool
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["MetaDescription"] = Model.Summary;
+    ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/insights/tools/" + Model.Slug;
+    var health = new (string Q, string Fix, string Link)[] {
+        ("Does your website load in under 3 seconds on a phone?", "Speed it up: compress images and remove heavy extras.", "/insights/mobile-first-websites-south-africa"),
+        ("Is it easy to use on a phone, with big buttons and readable text?", "Make it mobile-first: most visitors are on phones.", "/insights/mobile-first-websites-south-africa"),
+        ("Can visitors start a WhatsApp chat in one tap from any page?", "Add a WhatsApp button with a pre-filled message to every page.", "/insights/whatsapp-for-business-enquiries"),
+        ("Does every page show what you do and how to contact you?", "Put your services and contact options at the top of every page.", "/insights/why-every-business-needs-a-website"),
+        ("Do you show real photos of your work, team or premises?", "Replace stock photos with real ones. They build trust fast.", "/insights/guides/website-content-checklist"),
+        ("Do you show prices or 'from' prices?", "Add 'from' prices so visitors can qualify themselves.", "/insights/website-cost-south-africa-2026"),
+        ("Is your website secure (https with a padlock)?", "Switch on HTTPS for the whole site.", "/insights/guides/website-launch-checklist"),
+        ("Do you have a privacy notice linked from your forms?", "Publish a privacy notice: POPIA applies to contact forms.", "/insights/popia-website-checklist"),
+        ("Is your Google Business Profile complete and linked to your site?", "Claim and complete your Google Business Profile.", "/insights/local-seo-google-business-profile"),
+        ("Do enquiries land in one place where your team can see them?", "Send every enquiry to one shared list or system.", "/insights/signs-you-have-outgrown-spreadsheets"),
+        ("Have you updated the content in the last 3 months?", "Refresh services, prices and photos at least quarterly.", "/insights/local-seo-google-business-profile"),
+        ("Do you know how many enquiries your site brings in each month?", "Install analytics and track enquiries so you can improve.", "/insights/dashboards-that-drive-decisions"),
+    };
+}
+<section class="art-hero">
+    <div class="container art-hero-inner">
+        <p class="eyebrow"><a href="/insights">Insights</a> &nbsp;/&nbsp; <a href="/insights#tools">Free tools</a></p>
+        <h1>@Model.Title</h1>
+        <p class="lead">@Model.Summary</p>
+    </div>
+</section>
+<section class="section section--tight" style="padding-top:0">
+    <div class="container tool-wrap" id="tool" data-tool="@Model.Slug">
+        @if (Model.Slug == "admin-time-calculator")
+        {
+            <div class="tool-layout">
+                <div class="tool-panel">
+                    <h2>Your repetitive tasks</h2>
+                    <p class="muted">Change the examples to match your week. Add as many as you like.</p>
+                    <div class="calc-head"><span>Task</span><span>Times a week</span><span>Minutes each</span><span></span></div>
+                    <div id="calc-rows"></div>
+                    <button type="button" class="btn btn--ghost btn--sm" id="calc-add">+ Add a task</button>
+                    <div class="calc-settings">
+                        <label>Cost of an hour of staff time (R)<input type="number" id="calc-rate" min="0" step="10" value="150" inputmode="numeric"></label>
+                        <label>How much automation could save <output id="calc-pct-out">70%</output><input type="range" id="calc-pct" min="20" max="95" step="5" value="70"></label>
+                    </div>
+                </div>
+                <div class="tool-result" aria-live="polite">
+                    <span class="tr-label">Time spent each month</span><b class="tr-big" id="r-hours">0 hours</b>
+                    <div class="tr-rows"><div><span>Cost each month</span><b id="r-month">R 0</b></div><div><span>Cost each year</span><b id="r-year">R 0</b></div></div>
+                    <div class="tr-save"><span>Automation could save about</span><b id="r-save">R 0 a month</b><small id="r-save-h"></small></div>
+                    <a class="btn btn--white" href="/contact" data-assist>See what it would cost to automate @Html.Icon("arrow")</a>
+                    <p class="tr-note">An estimate to guide your thinking. Based on 4.33 weeks a month.</p>
+                </div>
+            </div>
+        }
+        else if (Model.Slug == "payment-options-planner")
+        {
+            <div class="planner-top">
+                <label>How much could you pay to get started? <output id="pl-out">R 5 000</output><input type="range" id="pl-cash" min="1000" max="30000" step="500" value="5000"></label>
+                <p class="muted">Options you can start with are highlighted. Prices exclude VAT and come from our current price list.</p>
+            </div>
+            <div class="planner-grid" id="pl-grid"></div>
+            <p class="tr-note">Once-off projects are paid 50% / 30% / 20%; the deposit is what you need to start. Monthly plans run for 24 months after go-live, and the website made for you becomes yours when the term is paid. <a href="/terms">Terms apply</a>.</p>
+        }
+        else
+        {
+            <div class="tool-layout">
+                <form class="tool-panel hc-form" id="hc-form">
+                    @for (var i = 0; i < health.Length; i++)
+                    {
+                        <fieldset class="hc-q" data-fix="@health[i].Fix" data-link="@health[i].Link">
+                            <legend><span>@(i + 1).</span> @health[i].Q</legend>
+                            <div class="hc-opts"><label><input type="radio" name="q@(i)" value="1"><span>Yes</span></label><label><input type="radio" name="q@(i)" value="0"><span>No</span></label><label><input type="radio" name="q@(i)" value="0.5"><span>Not sure</span></label></div>
+                        </fieldset>
+                    }
+                </form>
+                <div class="tool-result hc-result" aria-live="polite">
+                    <span class="tr-label">Your website score</span>
+                    <div class="hc-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="hc-bg"/><circle cx="60" cy="60" r="52" class="hc-fg" id="hc-arc"/></svg><b id="hc-score">0</b></div>
+                    <p class="hc-verdict" id="hc-verdict">Answer the questions to see your score.</p>
+                    <div class="hc-fixes" id="hc-fixes"></div>
+                    <a class="btn btn--white" href="/contact" data-assist>Get a quote to fix it @Html.Icon("arrow")</a>
+                </div>
+            </div>
+        }
+        <div class="tool-more">
+            <p class="eyebrow">More free tools</p>
+            <div class="tool-grid tool-grid--small">
+                @foreach (var t in Content.Tools.Where(x => x.Slug != Model.Slug))
+                {
+                    <a class="tool-card" href="/insights/tools/@t.Slug"><span class="tool-ic">@Html.Icon(t.Icon)</span><div><h3>@t.Title</h3><p>@t.Summary</p></div></a>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+@section Scripts {
+    <script src="~/js/insights.js" asp-append-version="true" defer></script>
+}

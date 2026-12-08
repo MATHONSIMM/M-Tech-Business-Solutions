@@ -3,33 +3,60 @@
     ViewData["Title"] = Model.Title;
     ViewData["MetaDescription"] = Model.Excerpt;
     ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/insights/" + Model.Slug;
+    var heads = ArticleText.Headings(Model.Body).ToList();
+    var url = SiteOptions.Value.BaseUrl + "/insights/" + Model.Slug;
+    var related = Content.Insights.Where(x => x.Slug != Model.Slug).OrderByDescending(x => x.Category == Model.Category).ThenByDescending(x => x.Date).Take(3).ToList();
+    var guide = Content.Guides.FirstOrDefault(g => g.Related == Model.Slug);
 }
-<section class="page-hero page-hero--center">
-    <div class="container page-hero-inner">
-        <div>
-            <p class="eyebrow"><a href="/insights">Insights</a> &nbsp;/&nbsp; @Model.Category</p>
-            <h1>@Model.Title</h1>
-            <p class="lead">@Model.Excerpt</p>
-            <p class="muted" style="margin-top:12px">M-Tech Business Solutions · @Model.Date.ToString("d MMMM yyyy") · @Model.Minutes min read</p>
-        </div>
+<div class="read-progress" aria-hidden="true"><i id="read-bar"></i></div>
+<section class="art-hero">
+    <div class="container art-hero-inner">
+        <p class="eyebrow"><a href="/insights">Insights</a> &nbsp;/&nbsp; @Model.Category</p>
+        <h1>@Model.Title</h1>
+        <p class="lead">@Model.Excerpt</p>
+        <div class="art-byline"><span class="art-avatar" aria-hidden="true">M</span><span><b>M-Tech Business Solutions</b><small>@Model.Date.ToString("d MMMM yyyy") · @Model.Minutes min read</small></span></div>
     </div>
 </section>
 <section class="section section--tight" style="padding-top:0">
-    <div class="container">
+    <div class="container art-layout">
         <article class="article">
-            <div class="article-hero">@Html.Photo(Model.Image, "", null, "(min-width: 800px) 760px, 100vw", eager: true)</div>
-            @foreach (var p in Model.Body) { <p>@p</p> }
-            <div class="article-cta"><h3>Want help applying this to your business?</h3><a href="/contact" class="btn btn--white">Talk to M-Tech @Html.Icon("arrow")</a></div>
+            <div class="article-hero">@Html.Photo(Model.Image, "", null, "(min-width: 980px) 760px, 100vw", eager: true)</div>
+            @if (Model.Takeaways is { Length: > 0 })
+            {
+                <div class="art-takeaways"><p class="art-tk-title">Key takeaways</p><ul>@foreach (var t in Model.Takeaways) { <li>@Html.Icon("check") @t</li> }</ul></div>
+            }
+            <div class="art-body">@ArticleText.Render(Model.Body)</div>
+            @if (guide != null)
+            {
+                <a class="art-guide" href="/insights/guides/@guide.Slug"><span class="guide-ic">@Html.Icon(guide.Icon)</span><span><small>Free checklist</small><b>@guide.Title</b><span>@guide.Summary</span></span>@Html.Icon("arrow")</a>
+            }
+            <div class="art-share">
+                <span>Share this article</span>
+                <a class="share-btn share-wa" href="https://wa.me/?text=@Uri.EscapeDataString(Model.Title + " " + url)" target="_blank" rel="noopener">@Html.Icon("whatsapp") WhatsApp</a>
+                <a class="share-btn" href="https://www.linkedin.com/sharing/share-offsite/?url=@Uri.EscapeDataString(url)" target="_blank" rel="noopener">LinkedIn</a>
+                <button class="share-btn" type="button" data-copy="@url">Copy link</button>
+            </div>
+            <div class="article-cta"><h3>Want help applying this to your business?</h3><div class="btn-row"><a href="/contact" class="btn btn--white" data-assist>Get an instant quote @Html.Icon("arrow")</a><a href="/demo" class="btn btn--outline-light">Try the live demo</a></div></div>
         </article>
-        <div class="section-head" style="margin-top:72px"><h2>More insights</h2></div>
+        <aside class="art-side">
+            @if (heads.Count > 1)
+            {
+                <nav class="art-toc" aria-label="On this page"><p>On this page</p><ol>@foreach (var h in heads) { <li><a href="#@ArticleText.Anchor(h)">@h</a></li> }</ol></nav>
+            }
+            <div class="art-side-card"><b>Price your project</b><p>Get a once-off and a monthly price in about a minute.</p><a href="/contact" class="btn btn--primary btn--sm" data-assist>Instant quote</a></div>
+        </aside>
+    </div>
+    <div class="container">
+        <div class="section-head" style="margin-top:72px"><h2>Keep reading</h2></div>
         <div class="post-grid">
-            @foreach (var a in Content.Insights.Where(x => x.Slug != Model.Slug).Take(3))
+            @foreach (var a in related)
             {
                 <a class="post-card" href="/insights/@a.Slug">
                     <div class="post-media">@Html.Photo(a.Image, "", null, "(min-width: 980px) 33vw, 100vw")<span class="tag">@a.Category</span></div>
-                    <div class="post-body"><h3>@a.Title</h3><p>@a.Excerpt</p><span class="link-arrow">Read more @Html.Icon("arrow")</span></div>
+                    <div class="post-body"><p class="post-date">@a.Minutes min read</p><h3>@a.Title</h3><p>@a.Excerpt</p><span class="link-arrow">Read more @Html.Icon("arrow")</span></div>
                 </a>
             }
         </div>
     </div>
 </section>
+@section Scripts { <script src="~/js/insights.js" asp-append-version="true" defer></script> }

@@ -1,38 +1,92 @@
 @{
     ViewData["Title"] = "Insights & Resources";
-    ViewData["MetaDescription"] = "Practical articles on websites, automation, dashboards and digital strategy for South African businesses, from M-Tech Business Solutions.";
+    ViewData["MetaDescription"] = "Practical guides, checklists and free tools for South African businesses: website costs, POPIA, WhatsApp, local SEO, cash flow and automation.";
     ViewData["CanonicalUrl"] = SiteOptions.Value.BaseUrl + "/insights";
     var first = Content.Insights[0];
 }
-<section class="page-hero page-hero--center">
-    <div class="container page-hero-inner">
-        <div>
-            <p class="eyebrow">Insights &amp; resources</p>
-            <h1>Stay informed with <span class="hl">practical business tips</span></h1>
-            <p class="lead">Short, useful articles on websites, systems, data and automation, written for business owners rather than developers.</p>
+<section class="res-hero">
+    <div class="container res-hero-inner">
+        <div class="res-hero-copy">
+            <p class="eyebrow eyebrow--light">Insights &amp; resources</p>
+            <h1>Smarter business, <span class="hl">one idea at a time</span></h1>
+            <p class="lead">Plain-language articles, free checklists and handy tools for South African business owners. No jargon, no fluff, just things you can use this week.</p>
+            <div class="res-search">
+                @Html.Icon("search")
+                <label class="sr-only" for="res-q">Search articles</label>
+                <input id="res-q" type="search" placeholder="Search articles, e.g. POPIA, WhatsApp, pricing" autocomplete="off">
+            </div>
+            <div class="res-stats"><span><b>@Content.Insights.Length</b> articles</span><span><b>@Content.Guides.Length</b> checklists</span><span><b>@Content.Tools.Length</b> free tools</span></div>
         </div>
-    </div>
-</section>
-
-<section class="section section--tight" style="padding-top:10px">
-    <div class="container">
-        <a class="insight-feature" href="/insights/@first.Slug">
-            <div class="if-media">@Html.Photo(first.Image, first.Title, null, "(min-width: 860px) 55vw, 100vw", eager: true)</div>
-            <div class="if-body">
-                <div class="work-meta"><span class="tag">Featured · @first.Category</span><small>@first.Minutes min read</small></div>
+        <a class="res-hero-feature" href="/insights/@first.Slug">
+            <div class="rhf-media">@Html.Photo(first.Image, first.Title, null, "(min-width: 980px) 40vw, 100vw", eager: true)</div>
+            <div class="rhf-body">
+                <span class="tag">New · @first.Category</span>
                 <h2>@first.Title</h2>
-                <p class="muted">@first.Excerpt</p>
-                <span class="link-arrow">Read the article @Html.Icon("arrow")</span>
+                <p>@first.Excerpt</p>
+                <span class="link-arrow">Read now · @first.Minutes min @Html.Icon("arrow")</span>
             </div>
         </a>
-        <div class="post-grid">
+    </div>
+    <nav class="res-jump container" aria-label="Jump to">
+        <a href="#articles">@Html.Icon("file") Articles</a><a href="#guides">@Html.Icon("check") Checklists</a><a href="#tools">@Html.Icon("chart") Free tools</a><a href="/demo">@Html.Icon("grid") Live demo</a>
+    </nav>
+</section>
+
+<section class="section" id="articles">
+    <div class="container">
+        <div class="section-head-row">
+            <div><p class="eyebrow">Articles</p><h2>Read, then do</h2></div>
+            <div class="res-chips" role="group" aria-label="Filter by topic">
+                <button type="button" class="res-chip on" data-cat="">All</button>
+                @foreach (var c in Content.InsightCategories) { <button type="button" class="res-chip" data-cat="@c">@c</button> }
+            </div>
+        </div>
+        <div class="post-grid res-grid" id="res-grid">
             @foreach (var a in Content.Insights.Skip(1))
             {
-                <a class="post-card" href="/insights/@a.Slug">
+                <a class="post-card" href="/insights/@a.Slug" data-cat="@a.Category" data-text="@(a.Title + " " + a.Excerpt + " " + a.Category)">
                     <div class="post-media">@Html.Photo(a.Image, "", null, "(min-width: 980px) 33vw, 100vw")<span class="tag">@a.Category</span></div>
                     <div class="post-body"><p class="post-date">@a.Date.ToString("d MMM yyyy") · @a.Minutes min read</p><h3>@a.Title</h3><p>@a.Excerpt</p><span class="link-arrow">Read more @Html.Icon("arrow")</span></div>
                 </a>
             }
+        </div>
+        <p class="res-empty" id="res-empty" hidden>No articles match that yet. Try another word, or <a href="/contact">ask us directly</a>.</p>
+    </div>
+</section>
+
+<section class="section section--alt" id="guides">
+    <div class="container">
+        <div class="section-head"><p class="eyebrow">Free checklists</p><h2>Tick it off, print it, share it</h2><p class="muted">Interactive checklists that remember your progress on this device. Print them or send them to your team.</p></div>
+        <div class="guide-grid">
+            @foreach (var g in Content.Guides)
+            {
+                <a class="guide-card" href="/insights/guides/@g.Slug">
+                    <span class="guide-ic">@Html.Icon(g.Icon)</span>
+                    <h3>@g.Title</h3>
+                    <p>@g.Summary</p>
+                    <span class="guide-meta">@g.Sections.Sum(x => x.Items.Length) items · @g.Sections.Length sections</span>
+                    <span class="link-arrow">Open checklist @Html.Icon("arrow")</span>
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section" id="tools">
+    <div class="container">
+        <div class="section-head"><p class="eyebrow">Free tools</p><h2>Run the numbers in a minute</h2><p class="muted">Quick calculators that work on your phone. Nothing you type leaves your device.</p></div>
+        <div class="tool-grid">
+            @foreach (var t in Content.Tools)
+            {
+                <a class="tool-card" href="/insights/tools/@t.Slug">
+                    <span class="tool-ic">@Html.Icon(t.Icon)</span>
+                    <div><h3>@t.Title</h3><p>@t.Summary</p><span class="link-arrow">Try it @Html.Icon("arrow")</span></div>
+                </a>
+            }
+            <a class="tool-card tool-card--assist" href="/contact" data-assist>
+                <span class="tool-ic">@Html.Icon("bulb")</span>
+                <div><h3>Instant website quote</h3><p>Answer a few questions and M-Tech Assist prices your website or system, once-off and monthly.</p><span class="link-arrow">Get my quote @Html.Icon("arrow")</span></div>
+            </a>
         </div>
     </div>
 </section>
@@ -50,3 +104,4 @@
         </div>
     </div>
 </section>
+@section Scripts { <script src="~/js/insights.js" asp-append-version="true" defer></script> }
