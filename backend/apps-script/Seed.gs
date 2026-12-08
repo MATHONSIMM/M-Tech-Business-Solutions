@@ -89,7 +89,7 @@ function loadCurrentWork_() {
   const kcm = ensure_('clients', 'Name', { Name: 'KCM Travel & Tours', Industry: 'Travel and tourism', Address: 'Mbombela, Mpumalanga', Status: 'Active', Owner: ownerOk,
     Website: 'https://mathonsimm.github.io/KCMTravel-Tours/', Notes: 'Website, bookings and Operations Centre built by M-Tech.' });
   const wimva = ensure_('clients', 'Name', { Name: 'WIMVA Projects (Pty) Ltd', Industry: 'Construction and metalwork', ContactPerson: 'Wilfred', Email: 'enquiries@wimvaprojects.co.za',
-    Phone: "'065 649 9256", Status: 'Active', Owner: ownerOk, Website: 'https://mathonsimm.github.io/wimva-projects-pty-ltd/',
+    Phone: "'065 649 9256", Status: 'Active', Owner: ownerOk, Website: 'https://mathonsimm.github.io/WIMVA-PROJECTS-PTY-LTD/',
     Notes: 'Aluminium windows and doors, glass balustrades, furniture and cabinetry, welding, building and renovations, patio rooms.' });
 
   const pKcm = ensure_('projects', 'Name', { Name: 'KCM Travel & Tours website and Operations Centre', ClientID: kcm, Service: 'Software & Business Systems', Model: 'Once-off',
@@ -107,7 +107,7 @@ function loadCurrentWork_() {
     LiveUrl: 'https://mathonsimm.github.io/KCMTravel-Tours/', AdminUrl: 'https://mathonsimm.github.io/KCMTravel-Tours/admin/', RepoUrl: 'https://github.com/MATHONSIMM/KCMTravel-Tours',
     Backend: 'Google Apps Script + Google Sheet (v1.7.0)', Hosting: 'GitHub Pages (free)', Notes: 'Website is live. Backend 1.7.0 to be pasted and deployed in Apps Script; then set "Signed by" and remove demo data and the test admin.' });
   const sWimva = ensure_('systems', 'Name', { Name: 'WIMVA Projects website', ClientID: wimva, ProjectID: pWimva, Type: 'Website', Status: 'In progress',
-    LiveUrl: 'https://mathonsimm.github.io/wimva-projects-pty-ltd/', RepoUrl: 'https://github.com/MATHONSIMM/WIMVA-PROJECTS-PTY-LTD', Backend: 'Static site; contact form via Formspree (to set up)',
+    LiveUrl: 'https://mathonsimm.github.io/WIMVA-PROJECTS-PTY-LTD/', RepoUrl: 'https://github.com/MATHONSIMM/WIMVA-PROJECTS-PTY-LTD', Backend: 'Static site; contact form via Formspree (to set up)',
     Hosting: 'GitHub Pages (free)', Notes: 'Client review link. Shop prices are display prices until Wilfred confirms.' });
   const sSite = ensure_('systems', 'Name', { Name: 'M-Tech website', ClientID: mtech, ProjectID: pSite, Type: 'Website', Status: 'Live',
     LiveUrl: 'https://mathonsimm.github.io/M-Tech-Business-Solutions/', RepoUrl: 'https://github.com/MATHONSIMM/M-Tech-Business-Solutions', Backend: 'ASP.NET Core 8 MVC exported to static pages',

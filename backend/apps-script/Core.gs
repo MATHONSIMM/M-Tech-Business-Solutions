@@ -589,6 +589,10 @@ function tableVersion_(name) {
   if (!TV_) { try { TV_ = CacheService.getScriptCache().getAll(Object.keys(TABS).map(t => 'tv:' + t)); } catch (e) { TV_ = {}; } }
   return TV_['tv:' + name] || '0';
 }
+/** Someone edited the Google Sheet by hand: that tab's cached copy is dropped straight away (simple trigger). */
+function onEdit(e) {
+  try { const name = e && e.range && e.range.getSheet().getName(); if (name && TABS[name]) CacheService.getScriptCache().put('tv:' + name, String(Date.now()), 21600); } catch (x) { /* cache is optional */ }
+}
 /** Called when a write lock is released: the tables touched get a new version, so old copies are ignored. */
 function dataChanged_() {
   const names = Object.keys(TOUCHED_); TOUCHED_ = {};
@@ -616,7 +620,7 @@ function sharedPut_(name, values) {
     const c = CacheService.getScriptCache(), base = 'tb:' + name + ':' + tableVersion_(name), size = 90000, put = {};
     let n = 0; for (let i = 0; i < json.length; i += size) put[base + ':' + n++] = json.slice(i, i + size);
     put[base] = String(n);
-    c.putAll(put, 21600);
+    c.putAll(put, 1800); // 30 minutes at most, as a safety net for changes made outside the app
   } catch (e) { /* cache is optional */ }
 }
 
