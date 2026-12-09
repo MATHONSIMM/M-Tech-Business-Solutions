@@ -249,7 +249,22 @@
   };
   var FILTERS = { requests: ['Status', 'Channel', 'Owner'], leads: ['Stage', 'Source', 'Owner'], clients: ['Status', 'Owner'], projects: ['Stage', 'Health', 'Owner'], tasks: ['Status', 'Priority', 'Owner'], systems: ['Status', 'Type'],
     tickets: ['Status', 'Priority', 'Owner'], quotes: ['Status'], invoices: ['Shown', 'Kind'], payments: ['Status', 'Method'], subscriptions: ['Status', 'Plan', 'Kind'] };
-  var BOARD = { leads: ['Stage', function () { return L('leadStages'); }], projects: ['Stage', function () { return L('projectStages').filter(function (s) { return s !== 'Cancelled'; }); }] };
+  /* Board view for every list: [field to group by, columns in order, can drag cards to change it] */
+  var BOARD = {
+    requests: ['Status', function () { return L('reqStatuses'); }, true],
+    leads: ['Stage', function () { return L('leadStages'); }, true],
+    clients: ['Status', function () { return L('clientStatuses'); }, true],
+    projects: ['Stage', function () { return L('projectStages').filter(function (s) { return s !== 'Cancelled'; }); }, true],
+    tasks: ['Status', function () { return L('taskStatuses'); }, true],
+    systems: ['Status', function () { return L('systemStatuses'); }, true],
+    tickets: ['Status', function () { return L('ticketStatuses'); }, true],
+    quotes: ['Status', function () { return L('quoteStatuses'); }, false],
+    invoices: ['Shown', function () { return ['Draft', 'Sent', 'Overdue', 'Part-paid', 'Paid', 'Cancelled']; }, false],
+    payments: ['Status', function () { return ['Recorded', 'Verified', 'Rejected']; }, false],
+    subscriptions: ['Status', function () { return L('subStatuses'); }, false],
+  };
+  var BOARD_DEFAULT = { requests: 1, leads: 0, projects: 1, tasks: 1, tickets: 1 };
+  function boardPref(entity) { try { var v = localStorage.getItem('mtech-view-' + entity); if (v) return v === 'board'; } catch (e) { /* storage blocked */ } return !!BOARD_DEFAULT[entity]; }
   function progress(p) { p = Number(p) || 0; return '<span class="prog"><i style="width:' + Math.min(100, p) + '%"></i></span><small>' + p + '%</small>'; }
   function health(r) { if (!r.LastChecked) return '<span class="text-muted">Not checked</span>'; return '<span class="dot dot--' + (r.Health === 'Up' ? 'up' : 'down') + '"></span>' + esc(r.Health) + ' <small>' + ago(r.LastChecked) + '</small>'; }
   function cell(c, r) {
@@ -273,7 +288,7 @@
   function listPage(entity, extra) {
     extra = extra || {};
     setTitle(TITLE[entity]);
-    var st = (S.listState[entity] = S.listState[entity] || { q: '', f: {}, board: !!BOARD[entity] && entity === 'projects' });
+    var st = (S.listState[entity] = S.listState[entity] || { q: '', f: {}, board: !!BOARD[entity] && boardPref(entity) });
     return api('list', { entity: entity }).then(function (d) {
       Object.assign(S.names, d.names || {});
       var rows = d.rows.map(function (r) { r._canEdit = d.canEdit; return r; });
@@ -299,6 +314,22 @@
         S.lastRows = shown;
       };
       draw();
+      // drag a card to another column to change its status (desktop)
+      if (BOARD[entity] && BOARD[entity][2] && d.canEdit) {
+        var dragId = null;
+        view.addEventListener('dragstart', function (e) { var c = e.target.closest('.board-card'); if (!c) return; dragId = c.getAttribute('data-id'); c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragId); } catch (x) { /* old browsers */ } });
+        view.addEventListener('dragend', function (e) { var c = e.target.closest('.board-card'); if (c) c.classList.remove('dragging'); $$('.board-col.drop').forEach(function (x) { x.classList.remove('drop'); }); });
+        view.addEventListener('dragover', function (e) { var col = e.target.closest('.board-col'); if (!col || !dragId) return; e.preventDefault(); $$('.board-col.drop').forEach(function (x) { if (x !== col) x.classList.remove('drop'); }); col.classList.add('drop'); });
+        view.addEventListener('drop', function (e) {
+          var col = e.target.closest('.board-col'); if (!col || !dragId) return; e.preventDefault();
+          var to = col.getAttribute('data-group'), key = BOARD[entity][0], r = rows.find(function (x) { return x.id === dragId; }); dragId = null;
+          col.classList.remove('drop');
+          if (!r || r[key] === to) return;
+          var from = r[key], data = { id: r.id }; data[key] = to; r[key] = to; draw();
+          api('save', { entity: entity, data: data }).then(function () { invalidate(entity); toast(esc(r.Name || r.Title || r.Subject || r.id) + ' moved to ' + to); })
+            .catch(function (err) { r[key] = from; draw(); fail(err); });
+        });
+      }
       view.addEventListener('input', function (e) { if (e.target.matches('[data-q]')) { st.q = e.target.value; draw(); } });
       view.addEventListener('change', function (e) {
         if (e.target.matches('[data-f]')) { st.f[e.target.getAttribute('data-f')] = e.target.value; draw(); }
@@ -307,7 +338,7 @@
       });
       view.addEventListener('click', function (e) {
         if (e.target.closest('[data-new]')) editForm(entity, null, extra.preset).then(function (id) { go('#/' + entity + '/' + id); });
-        var vb = e.target.closest('[data-view]'); if (vb) { st.board = vb.getAttribute('data-view') === 'board'; $$('.seg-btn').forEach(function (b) { b.classList.toggle('on', b === vb); }); draw(); }
+        var vb = e.target.closest('[data-view]'); if (vb) { st.board = vb.getAttribute('data-view') === 'board'; try { localStorage.setItem('mtech-view-' + entity, st.board ? 'board' : 'list'); } catch (x) { /* storage blocked */ } $$('[data-view]').forEach(function (b) { b.classList.toggle('on', b === vb); }); draw(); }
         if (e.target.closest('[data-export]')) {
           var cols = Object.keys(rows[0] || {}).filter(function (k) { return k[0] !== '_' && k !== 'Lines' && k !== 'id'; });
           download(entity + '-' + today() + '.csv', csv([cols].concat(S.lastRows.map(function (r) { return cols.map(function (k) { return r[k]; }); }))));
@@ -316,16 +347,38 @@
       if (extra.after) extra.after(rows, d);
     });
   }
+  function cardTitle(entity, r) { return r.Name || r.Title || r.Subject || r.Plan || (entity === 'payments' ? money(r.Amount) + ' payment' : '') || r.id; }
+  function cardSub(entity, r) {
+    if (entity === 'leads') return r.Company || r.Service;
+    if (entity === 'requests') return (r.Company || r.Email || r.Phone || '') + (r.Package ? ' · ' + r.Package : '');
+    if (entity === 'clients') return r.Industry || r.ContactPerson;
+    if (entity === 'tasks') return r.ProjectID ? nm(r.ProjectID) : '';
+    if (entity === 'systems') return r.Type || nm(r.ClientID);
+    if (entity === 'payments') return r.InvoiceID + (r.Method ? ' · ' + r.Method : '');
+    return nm(r.ClientID);
+  }
+  function cardMeta(entity, r) {
+    var out = [];
+    var amt = entity === 'requests' ? (r.Option === 'Subscription' ? r.Monthly : r.OnceOff) : (r.Value || r.Total || r.Amount || r.Monthly);
+    if (amt) out.push('<b>' + money(amt) + (entity === 'subscriptions' || (entity === 'requests' && r.Option === 'Subscription') ? '/mo' : '') + '</b>');
+    if (r.Priority && r.Priority !== 'Normal') out.push(badge(r.Priority));
+    if (entity === 'systems' && r.Health) out.push(badge(r.Health));
+    var due = r.Due || r.NextDate || r.ValidUntil || r.Date;
+    if (due) out.push('<span>' + ic('calendar', 'ic-xs') + date(due) + '</span>');
+    if (r.Owner) out.push('<span class="avatar avatar--xs" title="' + esc(nm(r.Owner)) + '">' + esc(initials(nm(r.Owner))) + '</span>');
+    return '<span class="board-meta">' + out.join('') + '</span>';
+  }
   function board(entity, rows) {
-    var key = BOARD[entity][0], groups = BOARD[entity][1]();
-    return '<div class="board">' + groups.map(function (g) {
+    var cfg = BOARD[entity], key = cfg[0], groups = cfg[1]().slice(), drag = cfg[2] && rows.length && rows[0]._canEdit;
+    rows.forEach(function (r) { if (r[key] && groups.indexOf(r[key]) === -1) groups.push(r[key]); });
+    return '<div class="board' + (drag ? ' board--drag' : '') + '">' + groups.map(function (g) {
       var items = rows.filter(function (r) { return r[key] === g; });
-      var sum = items.reduce(function (s, r) { return s + (Number(r.Value) || 0); }, 0);
-      return '<div class="board-col"><div class="board-head"><b>' + esc(g) + '</b><span>' + items.length + (sum ? ' · ' + moneyShort(sum) : '') + '</span></div>' +
+      var sum = items.reduce(function (s, r) { return s + (Number(r.Value || r.Total || r.Amount || 0) || 0); }, 0);
+      return '<div class="board-col" data-group="' + esc(g) + '"><div class="board-head"><b>' + esc(g) + '</b><span>' + items.length + (sum ? ' · ' + moneyShort(sum) : '') + '</span></div>' +
         items.map(function (r) {
-          return '<a class="board-card" href="#/' + entity + '/' + encodeURIComponent(r.id) + '"><b>' + esc(r.Name) + '</b><small>' + esc(entity === 'leads' ? (r.Company || r.Service) : nm(r.ClientID)) + '</small>' +
-            (entity === 'projects' ? progress(r.Progress) + '<span class="board-meta">' + badge(r.Health) + (r.Due ? '<span>' + ic('calendar', 'ic-xs') + date(r.Due) + '</span>' : '') + '</span>' : '<span class="board-meta">' + (r.Value ? '<b>' + money(r.Value) + '</b>' : '') + (r.Owner ? '<span class="avatar avatar--xs" title="' + esc(nm(r.Owner)) + '">' + initials(nm(r.Owner)) + '</span>' : '') + '</span>') + '</a>';
-        }).join('') + (items.length ? '' : '<p class="board-empty">None</p>') + '</div>';
+          return '<a class="board-card" data-id="' + esc(r.id) + '"' + (drag ? ' draggable="true"' : '') + ' href="#/' + entity + '/' + encodeURIComponent(r.id) + '"><span class="board-id">' + esc(r.id) + '</span><b>' + esc(cardTitle(entity, r)) + '</b><small>' + esc(cardSub(entity, r) || '') + '</small>' +
+            (entity === 'projects' ? progress(r.Progress) + '<span class="board-meta">' + badge(r.Health) + (r.Due ? '<span>' + ic('calendar', 'ic-xs') + date(r.Due) + '</span>' : '') + '</span>' : cardMeta(entity, r)) + '</a>';
+        }).join('') + (items.length ? '' : '<p class="board-empty">' + (drag ? 'Drop here' : 'None') + '</p>') + '</div>';
     }).join('') + '</div>';
   }
 
@@ -1145,7 +1198,7 @@
   if (!signedIn) { location.href = BASE + '/portal/login/?next=' + encodeURIComponent(location.hash || ''); return; }
   signedIn.then(function () {
     // one round trip when the app opens; falls back to separate calls on an older backend
-    return api('boot').then(function (b) { S.bootDash = b.dashboard; return [b.me, b.settings]; }, function () { return Promise.all([api('me'), api('settings')]); });
+    return api('boot').then(function (b) { S.bootDash = b.dashboard; S.backendVersion = b.version || '1.3'; return [b.me, b.settings]; }, function () { S.backendVersion = 'old'; return Promise.all([api('me'), api('settings')]); });
   }).then(function (res) {
     S.me = res[0]; S.settings = res[1]; S.lists = res[1].lists;
     (S.me.staff || []).forEach(function (u) { S.names[u.email] = u.name; });
@@ -1164,6 +1217,13 @@
         if (e.target.closest('[data-tour]')) startTour();
         if (e.target.closest('[data-exit-demo]')) { A.exitShowcase(); location.href = BASE + '/'; }
       });
+    }
+    // the live backend must match this app: warn administrators if Apps Script is still running an older deployment
+    var NEED = '1.4.0', cmp = function (a, b) { a = String(a).split('.').map(Number); b = b.split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0); } return 0; };
+    if (!A.demo && (S.backendVersion === 'old' || cmp(S.backendVersion, NEED) < 0) && can('settings.manage')) {
+      var warn = document.createElement('div'); warn.className = 'backend-warn';
+      warn.innerHTML = ic('info') + '<span><b>The backend needs updating.</b> Apps Script is still running an older version (' + esc(S.backendVersion === 'old' ? 'before 1.4' : S.backendVersion) + '), so some screens may not work. In Apps Script: paste the latest MTech-Backend.gs, Save, then Deploy, Manage deployments, Edit (pencil) on the existing deployment, Version: New version, Deploy.</span>';
+      var ct = $('.app-content'); ct.insertBefore(warn, ct.firstChild);
     }
     drawNav(); wireSearch();
     window.addEventListener('hashchange', route);

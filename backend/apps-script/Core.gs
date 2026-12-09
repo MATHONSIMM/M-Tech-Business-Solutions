@@ -19,7 +19,7 @@
 const APP = {
   name: 'M-Tech Business Solutions',
   short: 'M-Tech',
-  version: '1.3.0',
+  version: '1.4.0',
   sessionDays: 7,
   privilegedSessionHours: 12,
   codeMinutes: 15,
@@ -101,7 +101,7 @@ const ACTIONS = {
   // signed in
   me: b => meSummary_(requireUser_(b.token)),
   // one call when the app opens: who I am, the settings and the dashboard (saves two round trips)
-  boot: b => ({ me: meSummary_(requireUser_(b.token)), settings: getSettings_(b), dashboard: dashboard_(b) }),
+  boot: b => ({ me: meSummary_(requireUser_(b.token)), settings: getSettings_(b), dashboard: dashboard_(b), version: APP.version }),
   signOut: signOut_,
   changeMyPassword: changeMyPassword_,
   // team & access

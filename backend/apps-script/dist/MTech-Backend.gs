@@ -1,4 +1,4 @@
-/* M-Tech Business Solutions — Operations Centre backend, built 2026-12-08 from Vendor.gs, Security.gs, Core.gs, Ops.gs, Seed.gs, Pricing.gs, Advisor.gs, Accept.gs.
+/* M-Tech Business Solutions — Operations Centre backend, built 2026-12-09 from Vendor.gs, Security.gs, Core.gs, Ops.gs, Seed.gs, Pricing.gs, Advisor.gs, Accept.gs.
    Paste this whole file into Code.gs in the Apps Script editor (replace everything), save, run setup,
    then Deploy > Manage deployments > Edit > New version. Steps: backend/SETUP.md. */
 
@@ -439,7 +439,7 @@ function revokeSessions_(email) {
 const APP = {
   name: 'M-Tech Business Solutions',
   short: 'M-Tech',
-  version: '1.3.0',
+  version: '1.4.0',
   sessionDays: 7,
   privilegedSessionHours: 12,
   codeMinutes: 15,
@@ -521,7 +521,7 @@ const ACTIONS = {
   // signed in
   me: b => meSummary_(requireUser_(b.token)),
   // one call when the app opens: who I am, the settings and the dashboard (saves two round trips)
-  boot: b => ({ me: meSummary_(requireUser_(b.token)), settings: getSettings_(b), dashboard: dashboard_(b) }),
+  boot: b => ({ me: meSummary_(requireUser_(b.token)), settings: getSettings_(b), dashboard: dashboard_(b), version: APP.version }),
   signOut: signOut_,
   changeMyPassword: changeMyPassword_,
   // team & access
