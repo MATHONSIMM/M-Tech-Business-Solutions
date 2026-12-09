@@ -550,7 +550,7 @@ function revokeSessions_(email) {
 const APP = {
   name: 'M-Tech Business Solutions',
   short: 'M-Tech',
-  version: '1.4.0',
+  version: '1.5.0',
   sessionDays: 7,
   privilegedSessionHours: 12,
   codeMinutes: 15,
@@ -561,14 +561,14 @@ const TABS = {
   Users: ['Email', 'Name', 'Role', 'Status', 'Provider', 'Picture', 'Created', 'LastLogin', 'InvitedBy', 'PasswordHash', 'PasswordSalt', 'MfaSecret', 'MfaEnabledAt', 'RecoveryCodes',
     'Username', 'JobTitle', 'Profiles', 'MustChangePassword', 'ClientID'],
   AccessProfiles: ['ProfileID', 'Name', 'Description', 'Permissions', 'Updated', 'UpdatedBy'],
-  Clients: ['ClientID', 'Created', 'Name', 'Industry', 'ContactPerson', 'Email', 'Phone', 'VatNumber', 'Address', 'Website', 'Status', 'Owner', 'Notes', 'Updated', 'Demo'],
+  Clients: ['ClientID', 'Created', 'Name', 'Industry', 'ContactPerson', 'Email', 'Phone', 'VatNumber', 'Address', 'Website', 'Status', 'Owner', 'Notes', 'Updated', 'Demo', 'Color'],
   Leads: ['LeadID', 'Created', 'Name', 'Company', 'Email', 'Phone', 'Service', 'Budget', 'Message', 'Source', 'Stage', 'Owner', 'Value', 'NextAction', 'NextDate',
     'ClientID', 'ProjectID', 'LostReason', 'Updated', 'Demo'],
   Projects: ['ProjectID', 'Created', 'Name', 'ClientID', 'Service', 'Model', 'Package', 'Stage', 'Health', 'Progress', 'Owner', 'Start', 'Due', 'Value',
-    'Summary', 'Updated', 'Demo'],
+    'Summary', 'Updated', 'Demo', 'Color'],
   Tasks: ['TaskID', 'Created', 'ProjectID', 'Title', 'Owner', 'Due', 'Priority', 'Status', 'Notes', 'Completed', 'CreatedBy', 'Demo'],
   Systems: ['SystemID', 'Created', 'Name', 'ClientID', 'ProjectID', 'Type', 'Status', 'Version', 'LiveUrl', 'AdminUrl', 'RepoUrl', 'Backend', 'Hosting', 'Domain',
-    'LastDeploy', 'Health', 'HealthCode', 'LastChecked', 'Notes', 'Updated', 'Demo'],
+    'LastDeploy', 'Health', 'HealthCode', 'LastChecked', 'Notes', 'Updated', 'Demo', 'Color'],
   Requests: ['RequestID', 'Created', 'Channel', 'Name', 'Company', 'Email', 'Phone', 'Industry', 'Package', 'Option', 'OnceOff', 'Monthly', 'Upfront', 'Spec', 'Message',
     'QuoteID', 'LeadID', 'ClientID', 'Status', 'Owner', 'NextAction', 'NextDate', 'Updated', 'Demo'],
   Tickets: ['TicketID', 'Created', 'ClientID', 'SystemID', 'Subject', 'Detail', 'Priority', 'Status', 'Owner', 'Minutes', 'Resolved', 'Updated', 'Demo'],
@@ -610,7 +610,7 @@ function handle_(body) {
   const handler = ACTIONS[action];
   if (!handler) return { ok: false, error: 'Unknown action' };
   try {
-    PROFILE_CACHE_ = null; TABLE_CACHE_ = {}; TV_ = null; TOUCHED_ = {}; NAMES_ = null; if (typeof SETTINGS_CACHE_ !== "undefined") SETTINGS_CACHE_ = null;
+    PROFILE_CACHE_ = null; TABLE_CACHE_ = {}; TV_ = null; TOUCHED_ = {}; NAMES_ = null; COLORS_ = null; if (typeof SETTINGS_CACHE_ !== "undefined") SETTINGS_CACHE_ = null;
     return { ok: true, data: handler(body) };
   } catch (err) {
     const msg = err && err.userMessage ? err.userMessage : 'Something went wrong. Please try again.';
@@ -1282,7 +1282,7 @@ const ENTITIES = {
   clients: { tab: 'Clients', id: 'ClientID', prefix: 'C-', view: 'clients.view', edit: 'clients.edit', title: r => r.Name,
     fields: { Name: ['text', { req: 1, max: 120 }], Industry: ['text', { max: 80 }], ContactPerson: ['text', { max: 80 }], Email: ['email'], Phone: ['phone'],
       VatNumber: ['text', { max: 30 }], Address: ['long', { max: 300 }], Website: ['url'], Status: ['enum', { opts: CLIENT_STATUSES, def: 'Active' }],
-      Owner: ['staff'], Notes: ['long', { max: 2000 }] } },
+      Owner: ['staff'], Notes: ['long', { max: 2000 }], Color: ['color'] } },
   leads: { tab: 'Leads', id: 'LeadID', prefix: 'L-', view: 'leads.view', edit: 'leads.edit', title: r => r.Name + (r.Company ? ' (' + r.Company + ')' : ''),
     fields: { Name: ['text', { req: 1, max: 80 }], Company: ['text', { max: 120 }], Email: ['email'], Phone: ['phone'], Service: ['enum', { opts: SERVICES, def: 'Other' }],
       Budget: ['text', { max: 60 }], Message: ['long', { max: 3000 }], Source: ['enum', { opts: LEAD_SOURCES, def: 'Other' }], Stage: ['enum', { opts: LEAD_STAGES, def: 'New' }],
@@ -1292,14 +1292,14 @@ const ENTITIES = {
     fields: { Name: ['text', { req: 1, max: 120 }], ClientID: ['ref', { to: 'clients' }], Service: ['enum', { opts: SERVICES, def: 'Website Development' }],
       Model: ['enum', { opts: MODELS, def: 'Once-off' }], Package: ['text', { max: 60 }], Stage: ['enum', { opts: PROJECT_STAGES, def: 'Discovery' }],
       Health: ['enum', { opts: PROJECT_HEALTH, def: 'On track' }], Progress: ['pct'], Owner: ['staff'], Start: ['date'], Due: ['date'], Value: ['money'],
-      Summary: ['long', { max: 3000 }] } },
+      Summary: ['long', { max: 3000 }], Color: ['color'] } },
   tasks: { tab: 'Tasks', id: 'TaskID', prefix: 'T-', view: 'projects.view', edit: 'projects.edit', title: r => r.Title,
     fields: { ProjectID: ['ref', { to: 'projects' }], Title: ['text', { req: 1, max: 160 }], Owner: ['staff'], Due: ['date'], Priority: ['enum', { opts: PRIORITIES, def: 'Normal' }],
       Status: ['enum', { opts: TASK_STATUSES, def: 'To do' }], Notes: ['long', { max: 2000 }] } },
   systems: { tab: 'Systems', id: 'SystemID', prefix: 'SYS-', view: 'systems.view', edit: 'systems.edit', title: r => r.Name,
     fields: { Name: ['text', { req: 1, max: 120 }], ClientID: ['ref', { to: 'clients' }], ProjectID: ['ref', { to: 'projects' }], Type: ['enum', { opts: SYSTEM_TYPES, def: 'Website' }],
       Status: ['enum', { opts: SYSTEM_STATUSES, def: 'In progress' }], Version: ['text', { max: 30 }], LiveUrl: ['url'], AdminUrl: ['url'], RepoUrl: ['url'],
-      Backend: ['text', { max: 120 }], Hosting: ['text', { max: 120 }], Domain: ['text', { max: 120 }], LastDeploy: ['date'], Notes: ['long', { max: 3000 }] } },
+      Backend: ['text', { max: 120 }], Hosting: ['text', { max: 120 }], Domain: ['text', { max: 120 }], LastDeploy: ['date'], Notes: ['long', { max: 3000 }], Color: ['color'] } },
   requests: { tab: 'Requests', id: 'RequestID', prefix: 'REQ-', view: 'leads.view', edit: 'leads.edit', title: r => r.Name + (r.Company ? ' (' + r.Company + ')' : ''),
     fields: { Name: ['text', { req: 1, max: 80 }], Company: ['text', { max: 120 }], Email: ['email'], Phone: ['phone'], Industry: ['text', { max: 80 }],
       Channel: ['enum', { opts: REQ_CHANNELS, def: 'Email' }], Package: ['text', { max: 60 }], Option: ['enum', { opts: ['Once-off', 'Subscription'] }],
@@ -1365,6 +1365,7 @@ function cleanField_(name, def, v) {
     case 'staff': { const email = String(v).toLowerCase(); const u = findUser_(email); if (!u || !isStaff_(u)) throw userError_('Choose a team member as owner.'); return email; }
     case 'ref': { const t = entity_(opt.to); if (!findRow_(t, String(v))) throw userError_(fieldLabel_(name) + ' was not found.'); return String(v); }
     case 'lines': return JSON.stringify(cleanLines_(v));
+    case 'color': { const s = String(v).toLowerCase(); if (!/^#[0-9a-f]{6}$/.test(s)) throw userError_('Choose a colour from the list.'); return s; }
   }
   return safe_(v);
 }
@@ -1413,7 +1414,7 @@ function listRecords_(b) {
   const user = requirePerm_(b.token, e.view);
   let rows = readTable_(e.tab).slice().reverse();
   if (b.filter && typeof b.filter === 'object') Object.keys(b.filter).forEach(k => { if (TABS[e.tab].indexOf(k) !== -1 && b.filter[k] !== '') rows = rows.filter(r => String(r[k]) === String(b.filter[k])); });
-  return { rows: rows.map(r => view_(name, r)), canEdit: can_(user, e.edit) || (name === 'tasks' && can_(user, 'tasks.edit.own')), names: namesMap_() };
+  return { rows: rows.map(r => view_(name, r)), canEdit: can_(user, e.edit) || (name === 'tasks' && can_(user, 'tasks.edit.own')), names: namesMap_(), colors: colorsMap_() };
 }
 
 /** One record with what is linked to it. */
@@ -1421,7 +1422,7 @@ function getRecord_(b) {
   const name = String(b.entity), e = entity_(name);
   const user = requirePerm_(b.token, e.view);
   const r = mustFind_(e, b.id);
-  const out = { record: view_(name, r), canEdit: canEditRecord_(user, name, r), names: namesMap_(), related: {} };
+  const out = { record: view_(name, r), canEdit: canEditRecord_(user, name, r), names: namesMap_(), colors: colorsMap_(), related: {} };
   const rel = (ent, key, val) => { const t = entity_(ent); if (!can_(user, t.view)) return; out.related[ent] = readTable_(t.tab).filter(x => String(x[key]) === String(val)).reverse().map(x => view_(ent, x)); };
   if (name === 'clients') { ['requests', 'leads', 'projects', 'systems', 'tickets', 'quotes', 'invoices', 'subscriptions'].forEach(t => rel(t, 'ClientID', r.ClientID)); rel('payments', 'ClientID', r.ClientID); }
   if (name === 'projects') { rel('tasks', 'ProjectID', r.ProjectID); rel('systems', 'ProjectID', r.ProjectID); rel('quotes', 'ProjectID', r.ProjectID); rel('invoices', 'ProjectID', r.ProjectID); rel('subscriptions', 'ProjectID', r.ProjectID); }
@@ -1546,6 +1547,20 @@ function deleteRecord_(b) {
 
 /** ID → display name for every table the UI links to (clients, projects, systems, leads, quotes, staff). */
 let NAMES_ = null;
+/** Colour per client, project, system and invoice. A project without its own colour uses its client's;
+ *  a system uses its own, then its project's, then its client's. Every linked record shows the same colour. */
+let COLORS_ = null;
+function colorsMap_() {
+  if (COLORS_ && COLORS_.ver === TABLE_CACHE_) return COLORS_.m;
+  const m = {};
+  readTable_('Clients').forEach(r => { if (r.Color) m[r.ClientID] = r.Color; });
+  readTable_('Projects').forEach(r => { const c = r.Color || m[r.ClientID]; if (c) m[r.ProjectID] = c; });
+  readTable_('Systems').forEach(r => { const c = r.Color || m[r.ProjectID] || m[r.ClientID]; if (c) m[r.SystemID] = c; });
+  readTable_('Invoices').forEach(r => { const c = m[r.ProjectID] || m[r.ClientID]; if (c) m[r.InvoiceID] = c; });
+  COLORS_ = { m, ver: TABLE_CACHE_ };
+  return m;
+}
+
 function namesMap_() {
   if (NAMES_ && NAMES_.ver === TABLE_CACHE_) return NAMES_.m;
   const m = {};
@@ -1911,6 +1926,7 @@ function dashboard_(b) {
     active.filter(p => p.Due && day_(p.Due) >= today && day_(p.Due) <= in14).forEach(p => out.deadlines.push({ kind: 'project', id: p.ProjectID, text: p.Name, sub: p.Stage, when: ymd_(p.Due) }));
     tasks.filter(t => t.Status !== 'Done' && t.Due && day_(t.Due) >= today && day_(t.Due) <= in14).forEach(t => out.deadlines.push({ kind: 'task', id: t.TaskID, text: t.Title, sub: (namesMap_()[t.ProjectID] || 'Task'), when: ymd_(t.Due) }));
     out.deadlines.sort((a, c) => a.when < c.when ? -1 : 1); out.deadlines = out.deadlines.slice(0, 8);
+    out.colors = colorsMap_();
     out.progress = active.map(p => {
       const pt = tasks.filter(t => t.ProjectID === p.ProjectID), done = pt.filter(t => t.Status === 'Done').length;
       const pct = pt.length ? Math.round(done / pt.length * 100) : num_(p.Progress);
@@ -2214,8 +2230,8 @@ function loadDemo_() {
   seedRow_('leads', { Name: 'Ayesha Patel (demo)', Company: 'Patel Accounting (demo)', Email: 'ayesha@example.com', Service: 'Automation & AI', Source: 'Referral', Stage: 'Discovery call', Owner: ownerOk, Value: 8000, NextAction: 'Send discovery notes', NextDate: d(1), Demo: Y });
   seedRow_('leads', { Name: 'Lerato (demo)', Company: 'Ubuntu Guesthouse (demo)', Email: 'stay@example.com', Service: 'Website Development', Source: 'WhatsApp', Stage: 'Proposal sent', Owner: ownerOk, Value: 11500, ClientID: c3, NextAction: 'Follow up on proposal', NextDate: d(-1), Demo: Y });
   seedRow_('leads', { Name: 'Kabelo (demo)', Company: 'Kabelo Fitness (demo)', Email: 'kabelo@example.com', Service: 'Website Development', Source: 'Social media', Stage: 'Lost', Value: 6500, LostReason: 'Chose a cheaper option', Demo: Y });
-  const p1 = seedRow_('projects', { Name: 'Sizwe Plumbing website (demo)', ClientID: c1, Service: 'Website Development', Model: 'Once-off', Package: 'M-Tech Professional', Stage: 'Build', Health: 'On track', Progress: 55, Owner: ownerOk, Start: d(-20), Due: d(10), Value: 11500, Demo: Y });
-  const p2 = seedRow_('projects', { Name: 'Bloom Dental booking system (demo)', ClientID: c2, Service: 'Software & Business Systems', Model: '24-month subscription', Package: 'M-Tech Growth', Stage: 'Design', Health: 'At risk', Progress: 25, Owner: ownerOk, Start: d(-10), Due: d(30), Demo: Y });
+  const p1 = seedRow_('projects', { Color: '#0891b2', Name: 'Sizwe Plumbing website (demo)', ClientID: c1, Service: 'Website Development', Model: 'Once-off', Package: 'M-Tech Professional', Stage: 'Build', Health: 'On track', Progress: 55, Owner: ownerOk, Start: d(-20), Due: d(10), Value: 11500, Demo: Y });
+  const p2 = seedRow_('projects', { Color: '#db2777', Name: 'Bloom Dental booking system (demo)', ClientID: c2, Service: 'Software & Business Systems', Model: '24-month subscription', Package: 'M-Tech Growth', Stage: 'Design', Health: 'At risk', Progress: 25, Owner: ownerOk, Start: d(-10), Due: d(30), Demo: Y });
   seedRow_('tasks', { ProjectID: p1, Title: 'Gallery page with job photos (demo)', Owner: ownerOk, Due: d(3), Priority: 'Normal', Status: 'In progress', CreatedBy: 'setup', Demo: Y });
   seedRow_('tasks', { ProjectID: p1, Title: 'Client to send logo and service list (demo)', Owner: ownerOk, Due: d(-2), Priority: 'High', Status: 'Waiting', CreatedBy: 'setup', Demo: Y });
   seedRow_('tasks', { ProjectID: p2, Title: 'Booking flow wireframes (demo)', Owner: ownerOk, Due: d(5), Priority: 'High', Status: 'To do', CreatedBy: 'setup', Demo: Y });
@@ -2984,9 +3000,9 @@ function loadShowcase_(key) {
   const C = P.clients.map((c, i) => seedRow_('clients', { Name: dm(c[0]), Industry: c[1], ContactPerson: dm(c[2]), Email: 'client' + (i + 1) + '@example.com', Phone: "'0" + (71 + i) + ' 555 01' + (10 + i), Status: 'Active', Owner: owner, Demo: Y }));
   const L = P.leads.map((l, i) => seedRow_('leads', { Name: dm(l[0]), Company: dm(l[1]), Email: 'lead' + (i + 1) + '@example.com', Service: l[2], Source: l[3], Stage: l[4], Value: l[5], Message: l[6], Owner: owner,
     NextAction: l[4] === 'Won' || l[4] === 'Lost' ? '' : 'Follow up', NextDate: l[4] === 'Won' || l[4] === 'Lost' ? '' : d(i - 1), LostReason: l[4] === 'Lost' ? 'Went with another supplier' : '', Demo: Y }));
-  const Pj = P.projects.map(p => {
+  const Pj = P.projects.map((p, i) => {
     const n0 = p[8].length, done0 = p[3] === 'Testing' || p[3] === 'Launch' ? n0 - 1 : p[3] === 'Build' ? Math.ceil(n0 / 2) : p[3] === 'Design' ? 1 : 0;
-    const id = seedRow_('projects', { Progress: Math.round(done0 / n0 * 100), Name: dm(p[0]), ClientID: p[1] >= 0 ? C[p[1]] : '', Service: p[2], Model: 'Once-off', Package: p[2], Stage: p[3], Health: p[4], Start: d(p[5]), Due: d(p[6]), Value: p[7] || '', Owner: owner, Demo: Y });
+    const id = seedRow_('projects', { Color: ['#2563eb', '#db2777', '#0d9488', '#ea580c', '#7c3aed', '#65a30d'][i % 6], Progress: Math.round(done0 / n0 * 100), Name: dm(p[0]), ClientID: p[1] >= 0 ? C[p[1]] : '', Service: p[2], Model: 'Once-off', Package: p[2], Stage: p[3], Health: p[4], Start: d(p[5]), Due: d(p[6]), Value: p[7] || '', Owner: owner, Demo: Y });
     const n = p[8].length, done = p[3] === 'Testing' || p[3] === 'Launch' ? n - 1 : p[3] === 'Build' ? Math.ceil(n / 2) : p[3] === 'Design' ? 1 : 0;
     p[8].forEach((t, k) => seedRow_('tasks', { ProjectID: id, Title: t, Owner: owner, Due: d(p[5] + Math.round((p[6] - p[5]) * (k + 1) / n)), Priority: k === done ? 'High' : 'Normal', Status: k < done ? 'Done' : k === done ? 'In progress' : 'To do', Completed: k < done ? iso(p[5] + k * 3) : '', CreatedBy: 'demo', Demo: Y }));
     return id;

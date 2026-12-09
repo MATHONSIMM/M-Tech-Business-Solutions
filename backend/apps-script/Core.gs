@@ -19,7 +19,7 @@
 const APP = {
   name: 'M-Tech Business Solutions',
   short: 'M-Tech',
-  version: '1.4.0',
+  version: '1.5.0',
   sessionDays: 7,
   privilegedSessionHours: 12,
   codeMinutes: 15,
@@ -30,14 +30,14 @@ const TABS = {
   Users: ['Email', 'Name', 'Role', 'Status', 'Provider', 'Picture', 'Created', 'LastLogin', 'InvitedBy', 'PasswordHash', 'PasswordSalt', 'MfaSecret', 'MfaEnabledAt', 'RecoveryCodes',
     'Username', 'JobTitle', 'Profiles', 'MustChangePassword', 'ClientID'],
   AccessProfiles: ['ProfileID', 'Name', 'Description', 'Permissions', 'Updated', 'UpdatedBy'],
-  Clients: ['ClientID', 'Created', 'Name', 'Industry', 'ContactPerson', 'Email', 'Phone', 'VatNumber', 'Address', 'Website', 'Status', 'Owner', 'Notes', 'Updated', 'Demo'],
+  Clients: ['ClientID', 'Created', 'Name', 'Industry', 'ContactPerson', 'Email', 'Phone', 'VatNumber', 'Address', 'Website', 'Status', 'Owner', 'Notes', 'Updated', 'Demo', 'Color'],
   Leads: ['LeadID', 'Created', 'Name', 'Company', 'Email', 'Phone', 'Service', 'Budget', 'Message', 'Source', 'Stage', 'Owner', 'Value', 'NextAction', 'NextDate',
     'ClientID', 'ProjectID', 'LostReason', 'Updated', 'Demo'],
   Projects: ['ProjectID', 'Created', 'Name', 'ClientID', 'Service', 'Model', 'Package', 'Stage', 'Health', 'Progress', 'Owner', 'Start', 'Due', 'Value',
-    'Summary', 'Updated', 'Demo'],
+    'Summary', 'Updated', 'Demo', 'Color'],
   Tasks: ['TaskID', 'Created', 'ProjectID', 'Title', 'Owner', 'Due', 'Priority', 'Status', 'Notes', 'Completed', 'CreatedBy', 'Demo'],
   Systems: ['SystemID', 'Created', 'Name', 'ClientID', 'ProjectID', 'Type', 'Status', 'Version', 'LiveUrl', 'AdminUrl', 'RepoUrl', 'Backend', 'Hosting', 'Domain',
-    'LastDeploy', 'Health', 'HealthCode', 'LastChecked', 'Notes', 'Updated', 'Demo'],
+    'LastDeploy', 'Health', 'HealthCode', 'LastChecked', 'Notes', 'Updated', 'Demo', 'Color'],
   Requests: ['RequestID', 'Created', 'Channel', 'Name', 'Company', 'Email', 'Phone', 'Industry', 'Package', 'Option', 'OnceOff', 'Monthly', 'Upfront', 'Spec', 'Message',
     'QuoteID', 'LeadID', 'ClientID', 'Status', 'Owner', 'NextAction', 'NextDate', 'Updated', 'Demo'],
   Tickets: ['TicketID', 'Created', 'ClientID', 'SystemID', 'Subject', 'Detail', 'Priority', 'Status', 'Owner', 'Minutes', 'Resolved', 'Updated', 'Demo'],
@@ -79,7 +79,7 @@ function handle_(body) {
   const handler = ACTIONS[action];
   if (!handler) return { ok: false, error: 'Unknown action' };
   try {
-    PROFILE_CACHE_ = null; TABLE_CACHE_ = {}; TV_ = null; TOUCHED_ = {}; NAMES_ = null; if (typeof SETTINGS_CACHE_ !== "undefined") SETTINGS_CACHE_ = null;
+    PROFILE_CACHE_ = null; TABLE_CACHE_ = {}; TV_ = null; TOUCHED_ = {}; NAMES_ = null; COLORS_ = null; if (typeof SETTINGS_CACHE_ !== "undefined") SETTINGS_CACHE_ = null;
     return { ok: true, data: handler(body) };
   } catch (err) {
     const msg = err && err.userMessage ? err.userMessage : 'Something went wrong. Please try again.';

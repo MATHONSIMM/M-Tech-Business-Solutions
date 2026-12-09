@@ -5,7 +5,7 @@
   'use strict';
   var A = window.OpsApi, BASE = A.base;
   var ICONS = __ICONS__;
-  var S = { me: null, lists: null, names: {}, refCache: {}, settings: null };
+  var S = { me: null, lists: null, names: {}, colors: {}, refCache: {}, settings: null };
   var view = document.getElementById('ops-view');
 
   /* ---------------- helpers ---------------- */
@@ -21,6 +21,24 @@
   function ago(d) { var t = new Date(d).getTime(); if (!t) return ''; var s = (Date.now() - t) / 1000; if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago'; if (s < 86400) return Math.floor(s / 3600) + ' h ago'; if (s < 172800) return 'yesterday'; return date(d); }
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function nm(id) { return id ? (S.names[id] || id) : ''; }
+  /* Colour tags: a client, project or system has a colour; everything linked to it shows the same one. */
+  var SWATCHES = [['#2563eb', 'Blue'], ['#4f46e5', 'Indigo'], ['#7c3aed', 'Violet'], ['#c026d3', 'Magenta'], ['#db2777', 'Pink'], ['#dc2626', 'Red'],
+    ['#ea580c', 'Orange'], ['#d97706', 'Amber'], ['#65a30d', 'Lime'], ['#16a34a', 'Green'], ['#0d9488', 'Teal'], ['#0891b2', 'Cyan'], ['#475569', 'Slate'], ['#92400e', 'Brown']];
+  function okColor(c) { return /^#[0-9a-f]{6}$/i.test(String(c || '')) ? String(c).toLowerCase() : ''; }
+  function mergeRefs(d) { if (!d) return; Object.assign(S.names, d.names || {}); if (d.colors) S.colors = d.colors; }
+  /** [colour, the name it belongs to] for any record. */
+  function tagOf(entity, r) {
+    if (!r) return ['', ''];
+    if (entity === 'clients' || entity === 'projects' || entity === 'systems') {
+      var own = okColor(S.colors[r.id] || r.Color);
+      if (own) return [own, okColor(r.Color) ? cardTitle(entity, r) : (okColor(S.colors[r.ProjectID]) && entity === 'systems' ? nm(r.ProjectID) : nm(r.ClientID))];
+    }
+    var keys = ['SystemID', 'ProjectID', 'InvoiceID', 'ClientID'];
+    for (var i = 0; i < keys.length; i++) { var c = okColor(S.colors[r[keys[i]]]); if (c) return [c, keys[i] === 'InvoiceID' ? nm(r.ClientID) || r[keys[i]] : nm(r[keys[i]])]; }
+    return ['', ''];
+  }
+  function tagStyle(c) { return c ? ' style="--tag:' + c + '"' : ''; }
+  function tagDot(c, title) { return c ? '<i class="tag-dot"' + tagStyle(c) + (title ? ' title="' + esc(title) + '"' : '') + '></i>' : ''; }
   function initials(n) { return String(n || '?').replace(/\(.*?\)/g, '').trim().split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
   var BADGE = { active: ['Won', 'Active', 'Live', 'Paid', 'Accepted', 'Done', 'Completed', 'Resolved', 'Verified', 'On track', 'Up'],
     pending: ['New', 'Contacted', 'Pending', 'Draft', 'Waiting', 'Part paid', 'Waiting on client', 'At risk', 'Recorded', 'Planned', 'To do', 'Testing', 'Launch'],
@@ -66,12 +84,12 @@
     clients: function () { return [
       { k: 'Name', l: 'Business name', req: 1 }, { k: 'Industry', l: 'Industry' }, { k: 'ContactPerson', l: 'Contact person' }, { k: 'Email', l: 'Email', t: 'email' },
       { k: 'Phone', l: 'Phone', t: 'tel' }, { k: 'Website', l: 'Website', t: 'url' }, { k: 'VatNumber', l: 'VAT number' }, { k: 'Status', l: 'Status', t: 'select', o: L('clientStatuses') },
-      { k: 'Owner', l: 'Account owner', t: 'staff' }, { k: 'Address', l: 'Address', t: 'textarea' }, { k: 'Notes', l: 'Notes', t: 'textarea', full: 1 }]; },
+      { k: 'Owner', l: 'Account owner', t: 'staff' }, { k: 'Address', l: 'Address', t: 'textarea' }, { k: 'Color', l: 'Colour: their projects, systems, tickets and invoices use it unless they have their own', t: 'color', full: 1 }, { k: 'Notes', l: 'Notes', t: 'textarea', full: 1 }]; },
     projects: function () { return [
       { k: 'Name', l: 'Project name', req: 1, full: 1 }, { k: 'ClientID', l: 'Client', t: 'ref', ref: 'clients' }, { k: 'Service', l: 'Service', t: 'select', o: L('services') },
       { k: 'Model', l: 'How it is paid', t: 'select', o: L('models') }, { k: 'Package', l: 'Package or plan' }, { k: 'Stage', l: 'Stage', t: 'select', o: L('projectStages') },
       { k: 'Health', l: 'Health', t: 'select', o: L('health') }, { k: 'Progress', l: 'Progress %', t: 'pct' }, { k: 'Owner', l: 'Project lead', t: 'staff' },
-      { k: 'Start', l: 'Start date', t: 'date' }, { k: 'Due', l: 'Due date', t: 'date' }, { k: 'Value', l: 'Project value', t: 'money' }, { k: 'Summary', l: 'Summary and scope', t: 'textarea', full: 1 }]; },
+      { k: 'Start', l: 'Start date', t: 'date' }, { k: 'Due', l: 'Due date', t: 'date' }, { k: 'Value', l: 'Project value', t: 'money' }, { k: 'Color', l: 'Colour: its tasks, systems, quotes and invoices show the same colour', t: 'color', full: 1 }, { k: 'Summary', l: 'Summary and scope', t: 'textarea', full: 1 }]; },
     tasks: function () { return [
       { k: 'Title', l: 'Task', req: 1, full: 1 }, { k: 'ProjectID', l: 'Project', t: 'ref', ref: 'projects' }, { k: 'Owner', l: 'Assigned to', t: 'staff' },
       { k: 'Due', l: 'Due date', t: 'date' }, { k: 'Priority', l: 'Priority', t: 'select', o: L('priorities') }, { k: 'Status', l: 'Status', t: 'select', o: L('taskStatuses') },
@@ -81,6 +99,7 @@
       { k: 'ProjectID', l: 'Project', t: 'ref', ref: 'projects' }, { k: 'Status', l: 'Status', t: 'select', o: L('systemStatuses') }, { k: 'Version', l: 'Version' },
       { k: 'LiveUrl', l: 'Live address', t: 'url' }, { k: 'AdminUrl', l: 'Admin / staff address', t: 'url' }, { k: 'RepoUrl', l: 'Code repository', t: 'url' },
       { k: 'Backend', l: 'Backend' }, { k: 'Hosting', l: 'Hosting' }, { k: 'Domain', l: 'Domain' }, { k: 'LastDeploy', l: 'Last deployed', t: 'date' },
+      { k: 'Color', l: 'Colour: leave on “Same as project” to match its project or client', t: 'color', full: 1 },
       { k: 'Notes', l: 'Notes (no passwords here)', t: 'textarea', full: 1 }]; },
     requests: function () { return [
       { k: 'Name', l: 'Name', req: 1 }, { k: 'Company', l: 'Business name' }, { k: 'Email', l: 'Email', t: 'email' }, { k: 'Phone', l: 'Phone / WhatsApp', t: 'tel' },
@@ -118,7 +137,7 @@
     if (S.refCache[entity]) return Promise.resolve(S.refCache[entity]);
     return api('list', { entity: entity }).then(function (d) {
       S.refCache[entity] = d.rows.map(function (r) { return [r.id, entity === 'invoices' ? r.id + ' · ' + nm(r.ClientID) + ' · ' + money(r.Total) : entity === 'quotes' ? r.id + ' · ' + r.Title : (r.Name || r.Title || r.Plan || r.id) + (entity === 'subscriptions' ? ' · ' + nm(r.ClientID) : '')]; });
-      Object.assign(S.names, d.names || {});
+      mergeRefs(d);
       return S.refCache[entity];
     }).catch(function () { return []; });
   }
@@ -152,6 +171,13 @@
     if (t === 'staff') return '<select id="' + id + '" name="' + f.k + '" class="form-control"><option value="">Nobody yet</option>' + (S.me.staff || []).map(function (u) { return '<option value="' + esc(u.email) + '"' + (u.email === String(val).toLowerCase() ? ' selected' : '') + '>' + esc(u.name) + '</option>'; }).join('') + '</select>';
     if (t === 'ref') return '<select id="' + id + '" name="' + f.k + '" class="form-control" data-ref="' + f.ref + '" data-val="' + esc(val) + '"' + req + '><option value="">' + (val ? esc(nm(val)) : 'Loading…') + '</option></select>';
     if (t === 'lines') return linesEditor(val);
+    if (t === 'color') {
+      var cv = okColor(val), none = 'None';
+      return '<div class="swatches" role="radiogroup" aria-label="' + esc(f.l) + '"><input type="hidden" name="' + f.k + '" value="' + esc(cv) + '" />' +
+        '<button type="button" class="swatch swatch--none' + (cv ? '' : ' on') + '" data-sw="" role="radio" aria-checked="' + !cv + '" title="' + none + '">' + (f.k === 'Color' ? 'Same as ' + ({ clients: 'none', projects: 'client', systems: 'project' }[f.ent] || 'parent') : none) + '</button>' +
+        SWATCHES.map(function (w) { return '<button type="button" class="swatch' + (w[0] === cv ? ' on' : '') + '" data-sw="' + w[0] + '" role="radio" aria-checked="' + (w[0] === cv) + '" title="' + w[1] + '" aria-label="' + w[1] + '"' + tagStyle(w[0]) + '></button>'; }).join('') +
+        '<label class="swatch swatch--custom' + (cv && !SWATCHES.some(function (w) { return w[0] === cv; }) ? ' on' : '') + '" title="Pick any colour"' + tagStyle(cv || '#888888') + '><input type="color" data-sw-custom value="' + esc(cv || '#888888') + '" aria-label="Pick any colour" /></label></div>';
+    }
     var type = { email: 'email', tel: 'tel', url: 'url', date: 'date', number: 'number', money: 'number', pct: 'number' }[t] || 'text';
     var extra = t === 'money' ? ' step="0.01" min="0" inputmode="decimal"' : t === 'pct' ? ' min="0" max="100"' : t === 'number' ? ' min="0"' : t === 'url' ? ' placeholder="https://"' : '';
     return '<input id="' + id + '" name="' + f.k + '" type="' + type + '" class="form-control" value="' + esc(val) + '"' + extra + req + ' />';
@@ -193,7 +219,7 @@
 
   /** Opens the create/edit form for an entity. preset = values for a new record. Resolves with the saved record id. */
   function editForm(entity, record, preset) {
-    var fields = F[entity](), data = Object.assign({}, preset || {}, record || {});
+    var fields = F[entity]().map(function (f) { f.ent = entity; return f; }), data = Object.assign({}, preset || {}, record || {});
     var isNew = !record;
     if (entity === 'payments' && isNew && !data.Date) data.Date = today();
     var m = modal('<form class="ops-form" novalidate><div class="modal-head"><h2 class="modal-title">' + (isNew ? 'New ' : 'Edit ') + LABEL[entity] + (record ? ' <span class="ref">' + esc(record.id) + '</span>' : '') + '</h2><button type="button" class="icon-btn" data-close aria-label="Close">' + ic('close') + '</button></div>' +
@@ -206,6 +232,12 @@
       });
     });
     wireLines(m.el);
+    $$('.swatches', m.el).forEach(function (box) {
+      var hid = $('input[type=hidden]', box), cust = $('[data-sw-custom]', box);
+      var pick = function (c, btn) { hid.value = c; $$('.swatch', box).forEach(function (b) { var on = b === btn; b.classList.toggle('on', on); if (b.tagName === 'BUTTON') b.setAttribute('aria-checked', on); }); };
+      box.addEventListener('click', function (e) { var b = e.target.closest('[data-sw]'); if (b) pick(b.getAttribute('data-sw'), b); });
+      cust.addEventListener('input', function () { var lab = cust.parentNode; lab.style.setProperty('--tag', cust.value); pick(okColor(cust.value), lab); });
+    });
     if (entity === 'subscriptions') {
       var plan = $('[name=Plan]', m.el);
       plan.addEventListener('change', function () {
@@ -283,14 +315,14 @@
     var cols = opts.cols || COLS[entity];
     if (!rows.length) return '<div class="empty">' + ic('folder') + '<p>' + esc(opts.empty || 'Nothing here yet.') + '</p></div>';
     return '<div class="table-scroll"><table class="data-table"><thead><tr>' + cols.map(function (c) { return '<th' + (c[2] === 'money' ? ' class="num"' : '') + '>' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      rows.map(function (r) { return '<tr data-href="#/' + entity + '/' + encodeURIComponent(r.id) + '" tabindex="0">' + cols.map(function (c) { return '<td' + (c[2] === 'money' ? ' class="num"' : '') + '>' + cell(c, r) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+      rows.map(function (r) { var tg = tagOf(entity, r); return '<tr data-href="#/' + entity + '/' + encodeURIComponent(r.id) + '" tabindex="0"' + (tg[0] ? ' class="tagged"' + tagStyle(tg[0]) : '') + '>' + cols.map(function (c, i) { return '<td' + (c[2] === 'money' ? ' class="num"' : '') + '>' + (i === 0 ? tagDot(tg[0], tg[1]) : '') + cell(c, r) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   }
   function listPage(entity, extra) {
     extra = extra || {};
     setTitle(TITLE[entity]);
     var st = (S.listState[entity] = S.listState[entity] || { q: '', f: {}, board: !!BOARD[entity] && boardPref(entity) });
     return api('list', { entity: entity }).then(function (d) {
-      Object.assign(S.names, d.names || {});
+      mergeRefs(d);
       var rows = d.rows.map(function (r) { r._canEdit = d.canEdit; return r; });
       if (extra.prefilter) rows = rows.filter(extra.prefilter);
       var fl = FILTERS[entity] || [];
@@ -302,13 +334,20 @@
         (extra.top || '') +
         '<section class="card"><div class="toolbar list-toolbar"><div class="toolbar-left"><input type="search" class="form-control" data-q placeholder="Filter ' + TITLE[entity].toLowerCase() + '" value="' + esc(st.q) + '" />' +
         fl.map(function (k) { return '<select class="form-control" data-f="' + k + '"><option value="">' + ({ Shown: 'Status', Owner: 'Owner' }[k] || k.replace(/([a-z])([A-Z])/g, '$1 $2')) + ': all</option>' + opts[k].map(function (o) { return '<option value="' + esc(o) + '"' + (st.f[k] === o ? ' selected' : '') + '>' + esc(k === 'Owner' ? nm(o) : o) + '</option>'; }).join('') + '</select>'; }).join('') +
-        '</div><span class="text-muted" data-count-label></span></div><div data-list></div></section>';
+        '</div><span class="text-muted" data-count-label></span></div><div class="tag-key" data-tagkey hidden></div><div data-list></div></section>';
       var draw = function () {
         var q = st.q.toLowerCase();
         var shown = rows.filter(function (r) {
           if (q && JSON.stringify(r).toLowerCase().indexOf(q) === -1 && nm(r.ClientID).toLowerCase().indexOf(q) === -1) return false;
+          if (st.tag && tagOf(entity, r)[0] !== st.tag) return false;
           return Object.keys(st.f).every(function (k) { return !st.f[k] || String(r[k]) === st.f[k]; });
         });
+        // colour key: one chip per colour in this list; click to show only that colour
+        var keys = {}; rows.forEach(function (r) { var tg = tagOf(entity, r); if (tg[0]) { keys[tg[0]] = keys[tg[0]] || { n: 0, names: {} }; keys[tg[0]].n++; if (tg[1]) keys[tg[0]].names[tg[1]] = 1; } });
+        var kl = Object.keys(keys), kb = $('[data-tagkey]');
+        if (st.tag && !keys[st.tag]) st.tag = '';
+        kb.hidden = !kl.length;
+        kb.innerHTML = kl.length ? '<span class="tag-key-label">Colours</span>' + kl.map(function (c) { var names = Object.keys(keys[c].names); return '<button type="button" class="tag-chip' + (st.tag === c ? ' on' : '') + '" data-tag="' + c + '"' + tagStyle(c) + ' aria-pressed="' + (st.tag === c) + '">' + esc(names.slice(0, 2).join(', ') + (names.length > 2 ? ' +' + (names.length - 2) : '') || 'Tagged') + ' <small>' + keys[c].n + '</small></button>'; }).join('') + (st.tag ? '<button type="button" class="btn btn--ghost btn--sm" data-tag="">Show all</button>' : '') : '';
         $('[data-count-label]').textContent = shown.length + ' of ' + rows.length;
         $('[data-list]').innerHTML = st.board && BOARD[entity] ? board(entity, shown) : table(entity, shown, { empty: rows.length ? 'Nothing matches the filter.' : 'No ' + TITLE[entity].toLowerCase() + ' yet.' });
         S.lastRows = shown;
@@ -338,6 +377,7 @@
       });
       view.addEventListener('click', function (e) {
         if (e.target.closest('[data-new]')) editForm(entity, null, extra.preset).then(function (id) { go('#/' + entity + '/' + id); });
+        var tb = e.target.closest('[data-tag]'); if (tb) { var tc = tb.getAttribute('data-tag'); st.tag = st.tag === tc ? '' : tc; draw(); return; }
         var vb = e.target.closest('[data-view]'); if (vb) { st.board = vb.getAttribute('data-view') === 'board'; try { localStorage.setItem('mtech-view-' + entity, st.board ? 'board' : 'list'); } catch (x) { /* storage blocked */ } $$('[data-view]').forEach(function (b) { b.classList.toggle('on', b === vb); }); draw(); }
         if (e.target.closest('[data-export]')) {
           var cols = Object.keys(rows[0] || {}).filter(function (k) { return k[0] !== '_' && k !== 'Lines' && k !== 'id'; });
@@ -376,7 +416,8 @@
       var sum = items.reduce(function (s, r) { return s + (Number(r.Value || r.Total || r.Amount || 0) || 0); }, 0);
       return '<div class="board-col" data-group="' + esc(g) + '"><div class="board-head"><b>' + esc(g) + '</b><span>' + items.length + (sum ? ' · ' + moneyShort(sum) : '') + '</span></div>' +
         items.map(function (r) {
-          return '<a class="board-card" data-id="' + esc(r.id) + '"' + (drag ? ' draggable="true"' : '') + ' href="#/' + entity + '/' + encodeURIComponent(r.id) + '"><span class="board-id">' + esc(r.id) + '</span><b>' + esc(cardTitle(entity, r)) + '</b><small>' + esc(cardSub(entity, r) || '') + '</small>' +
+          var tg = tagOf(entity, r);
+          return '<a class="board-card' + (tg[0] ? ' tagged' : '') + '"' + tagStyle(tg[0]) + ' data-id="' + esc(r.id) + '"' + (drag ? ' draggable="true"' : '') + ' href="#/' + entity + '/' + encodeURIComponent(r.id) + '"><span class="board-top"><span class="board-id">' + esc(r.id) + '</span>' + (tg[0] && tg[1] && tg[1] !== cardTitle(entity, r) ? '<span class="board-tag">' + esc(tg[1]) + '</span>' : '') + '</span><b>' + esc(cardTitle(entity, r)) + '</b><small>' + esc(cardSub(entity, r) || '') + '</small>' +
             (entity === 'projects' ? progress(r.Progress) + '<span class="board-meta">' + badge(r.Health) + (r.Due ? '<span>' + ic('calendar', 'ic-xs') + date(r.Due) + '</span>' : '') + '</span>' : cardMeta(entity, r)) + '</a>';
         }).join('') + (items.length ? '' : '<p class="board-empty">' + (drag ? 'Drop here' : 'None') + '</p>') + '</div>';
     }).join('') + '</div>';
@@ -396,6 +437,7 @@
       case 'tel': return '<a href="tel:' + esc(String(v).replace(/\s/g, '')) + '">' + esc(v) + '</a>';
       case 'select': return badge(v);
       case 'pct': return progress(v);
+      case 'color': return okColor(v) ? '<span class="tag-chip"' + tagStyle(okColor(v)) + '>' + esc((SWATCHES.find(function (w) { return w[0] === okColor(v); }) || [0, okColor(v)])[1]) + '</span>' : '<span class="text-muted">–</span>';
       case 'textarea': return '<span class="pre">' + esc(v) + '</span>';
     }
     return esc(v);
@@ -403,7 +445,7 @@
   var RELATED_LABEL = { requests: 'Website requests', leads: 'Leads', projects: 'Projects', systems: 'Systems', tickets: 'Support tickets', quotes: 'Quotations', invoices: 'Invoices', subscriptions: 'Subscriptions', payments: 'Payments', tasks: 'Tasks' };
   function detailPage(entity, id) {
     return api('get', { entity: entity, id: id }).then(function (d) {
-      Object.assign(S.names, d.names || {});
+      mergeRefs(d);
       var r = d.record;
       var title = r.Name || r.Title || r.Subject || (entity === 'invoices' ? 'Invoice ' + r.id : entity === 'payments' ? 'Payment ' + r.id : r.Plan) || r.id;
       setTitle(title);
@@ -411,7 +453,7 @@
       var hook = DETAIL[entity] ? DETAIL[entity](r, d) : {};
       var status = r.Shown || r.Stage || r.Status;
       view.innerHTML = '<a class="back" href="#/' + entity + '">' + ic('arrow', 'flip') + ' ' + TITLE[entity] + '</a>' +
-        '<div class="detail-header"><div><span class="ref">' + esc(r.id) + '</span><h1 class="detail-title">' + esc(title) + '</h1><div class="detail-badges">' + badge(status) + (r.Health && entity === 'projects' ? badge(r.Health) : '') + (r.Priority ? badge(r.Priority) : '') + (r.Demo === 'yes' ? '<span class="badge badge--violet">Demo record</span>' : '') + '</div></div>' +
+        '<div class="detail-header"><div><span class="ref">' + esc(r.id) + '</span><h1 class="detail-title">' + (function () { var tg = tagOf(entity, r); return tg[0] ? '<span class="tag-chip tag-chip--head"' + tagStyle(tg[0]) + ' title="Colour">' + esc(tg[1] || '') + '</span>' : ''; })() + esc(title) + '</h1><div class="detail-badges">' + badge(status) + (r.Health && entity === 'projects' ? badge(r.Health) : '') + (r.Priority ? badge(r.Priority) : '') + (r.Demo === 'yes' ? '<span class="badge badge--violet">Demo record</span>' : '') + '</div></div>' +
         '<div class="detail-actions">' + (hook.actions || '') + (d.canEdit && !hook.noEdit ? '<button class="btn btn--primary btn--sm" data-edit>' + 'Edit' + '</button>' : '') + (can('data.erase') ? '<button class="btn btn--ghost btn--sm danger" data-delete>Delete</button>' : '') + '</div></div>' +
         (hook.top || '') +
         '<div class="detail-grid"><div class="detail-main">' + (hook.main || '') +
@@ -632,7 +674,7 @@
     setTitle('Dashboard');
     var pre = S.bootDash; S.bootDash = null;
     return (pre ? Promise.resolve(pre) : api('dashboard')).then(function (d) {
-      Object.assign(S.names, d.names || {});
+      mergeRefs(d);
       var k = d.kpis, h = new Date().getHours();
       var cards = [];
       if (k.newRequests !== undefined) cards.push(['mail', k.newRequests, 'New website requests', k.openRequests + ' open in total', '#/requests']);
@@ -666,7 +708,7 @@
       }
       if (c.requests) html += '<section class="card"><div class="card-header"><div><h2 class="card-title">Requests and wins</h2><span class="card-sub">Last 6 months</span></div><div class="chart-legend"><span><i style="background:#2563eb"></i>Requests</span><span><i style="background:#12b76a"></i>Accepted</span></div></div><div class="chart-box chart-box--sm" id="ch-req"></div></section>';
       if (d.progress && d.progress.length) html += '<section class="card span-2"><div class="card-header"><div><h2 class="card-title">Project progress</h2><span class="card-sub">Active projects, from completed tasks</span></div><a class="card-sub" href="#/projects">All projects</a></div><ul class="proglist">' +
-        d.progress.map(function (p) { return '<li><a href="#/projects/' + encodeURIComponent(p.id) + '"><div class="proglist-top"><b>' + esc(p.name) + '</b><span>' + badge(p.stage) + (p.health && p.health !== 'On track' ? badge(p.health) : '') + '</span></div><div class="proglist-bar"><i class="' + (p.late ? 'late' : '') + '" style="width:' + p.pct + '%"></i></div><small>' + esc(p.client) + (p.pkg ? ' · ' + esc(p.pkg) : '') + ' · ' + p.done + ' of ' + p.tasks + ' tasks · ' + p.pct + '%' + (p.due ? ' · due ' + date(p.due) + (p.late ? ' (late)' : '') : '') + '</small></a></li>'; }).join('') + '</ul></section>';
+        d.progress.map(function (p) { return '<li><a href="#/projects/' + encodeURIComponent(p.id) + '"' + tagStyle(okColor((d.colors || S.colors)[p.id])) + (okColor((d.colors || S.colors)[p.id]) ? ' class="tagged"' : '') + '><div class="proglist-top"><b>' + tagDot(okColor((d.colors || S.colors)[p.id])) + esc(p.name) + '</b><span>' + badge(p.stage) + (p.health && p.health !== 'On track' ? badge(p.health) : '') + '</span></div><div class="proglist-bar"><i class="' + (p.late ? 'late' : '') + '" style="width:' + p.pct + '%"></i></div><small>' + esc(p.client) + (p.pkg ? ' · ' + esc(p.pkg) : '') + ' · ' + p.done + ' of ' + p.tasks + ' tasks · ' + p.pct + '%' + (p.due ? ' · due ' + date(p.due) + (p.late ? ' (late)' : '') : '') + '</small></a></li>'; }).join('') + '</ul></section>';
       if (c.packages && c.packages.length) html += '<section class="card"><div class="card-header"><div><h2 class="card-title">Packages asked for</h2><span class="card-sub">Website requests, last 90 days</span></div></div><div class="chart-box chart-box--sm" id="ch-pkg"></div></section>';
       html += '<section class="card"><div class="card-header"><h2 class="card-title">Needs attention</h2><span class="count-pill">' + d.attention.length + '</span></div>' + (d.attention.length ? '<ul class="attn">' + d.attention.map(function (a) { var href = { request: 'requests', lead: 'leads', project: 'projects', task: 'tasks', invoice: 'invoices', system: 'systems', ticket: 'tickets', payments: 'payments', billing: 'subscriptions' }[a.kind]; return '<li><a href="#/' + href + (a.id ? '/' + a.id : '') + '"><span class="attn-ic attn-' + a.kind + '">' + ic({ request: 'mail', lead: 'users', project: 'layers', task: 'checksquare', invoice: 'receipt', system: 'monitor', ticket: 'handshake', payments: 'money', billing: 'calendar' }[a.kind]) + '</span><span>' + esc(a.text) + (a.when ? '<small>' + date(a.when) + '</small>' : '') + '</span></a></li>'; }).join('') + '</ul>' : '<div class="empty small">' + ic('check') + '<p>Nothing urgent. Nice.</p></div>') + '</section>';
       if (d.systems && d.systems.length) html += '<section class="card span-3"><div class="card-header"><div><h2 class="card-title">Our systems</h2><span class="card-sub">Everything we run and build, with live links</span></div><div class="toolbar-right"><button class="btn btn--ghost btn--sm" data-check-all>' + ic('shield') + ' Check all now</button><a class="btn btn--ghost btn--sm" href="#/systems">All systems</a></div></div><div class="sys-grid">' + d.systems.map(sysCard).join('') + '</div></section>';
@@ -1219,10 +1261,10 @@
       });
     }
     // the live backend must match this app: warn administrators if Apps Script is still running an older deployment
-    var NEED = '1.4.0', cmp = function (a, b) { a = String(a).split('.').map(Number); b = b.split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0); } return 0; };
+    var NEED = '1.5.0', cmp = function (a, b) { a = String(a).split('.').map(Number); b = b.split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0); } return 0; };
     if (!A.demo && (S.backendVersion === 'old' || cmp(S.backendVersion, NEED) < 0) && can('settings.manage')) {
       var warn = document.createElement('div'); warn.className = 'backend-warn';
-      warn.innerHTML = ic('info') + '<span><b>The backend needs updating.</b> Apps Script is still running an older version (' + esc(S.backendVersion === 'old' ? 'before 1.4' : S.backendVersion) + '), so some screens may not work. In Apps Script: paste the latest MTech-Backend.gs, Save, then Deploy, Manage deployments, Edit (pencil) on the existing deployment, Version: New version, Deploy.</span>';
+      warn.innerHTML = ic('info') + '<span><b>The backend needs updating.</b> Apps Script is still running an older version (' + esc(S.backendVersion === 'old' ? 'before ' + NEED : S.backendVersion) + '), so some screens may not work. In Apps Script: paste the latest MTech-Backend.gs, Save, then Deploy, Manage deployments, Edit (pencil) on the existing deployment, Version: New version, Deploy.</span>';
       var ct = $('.app-content'); ct.insertBefore(warn, ct.firstChild);
     }
     drawNav(); wireSearch();

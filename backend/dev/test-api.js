@@ -132,6 +132,17 @@ const OWNER = 'owner@example.com';
   console.log('Systems');
   const ns = await must('save', { token: T, entity: 'systems', data: { Name: 'Dlamini Catering website', ClientID: conv.clientId, LiveUrl: 'https://down.example.com/', Status: 'Live' } });
   ok(!(await call('save', { token: T, entity: 'systems', data: { Name: 'Bad', LiveUrl: 'javascript:alert(1)' } })).ok, 'unsafe link refused');
+  // colour tags: client colour flows to its system; a project's own colour flows to its tasks
+  await must('save', { token: T, entity: 'clients', data: { id: conv.clientId, Name: 'Dlamini Catering', Color: '#0D9488' } });
+  ok(!(await call('save', { token: T, entity: 'clients', data: { id: conv.clientId, Name: 'Dlamini Catering', Color: 'red;background:url(x)' } })).ok, 'colour: only #rrggbb accepted');
+  const cp = await must('save', { token: T, entity: 'projects', data: { Name: 'Colour test project', ClientID: conv.clientId, Color: '#db2777' } });
+  const ct = await must('save', { token: T, entity: 'tasks', data: { Title: 'Colour test task', ProjectID: cp.id } });
+  const tl = await must('list', { token: T, entity: 'tasks' });
+  ok(tl.colors[cp.id] === '#db2777' && tl.rows.some(r => r.id === ct.id), 'colour: task list carries its project colour');
+  const sl = await must('list', { token: T, entity: 'systems' });
+  ok(sl.colors[ns.id] === '#0d9488' && sl.colors[conv.clientId] === '#0d9488', 'colour: system without its own colour uses the client colour (stored lower case)');
+  const cp2 = await must('save', { token: T, entity: 'projects', data: { Name: 'No colour project', ClientID: conv.clientId } });
+  ok((await must('list', { token: T, entity: 'projects' })).colors[cp2.id] === '#0d9488', 'colour: project without a colour uses the client colour');
   const chk = await must('checkSystems', { token: T });
   ok(chk.checked.length === 5 && chk.checked.find(c => c.id === ns.id).up === false, 'status check: the down site is reported down');
 

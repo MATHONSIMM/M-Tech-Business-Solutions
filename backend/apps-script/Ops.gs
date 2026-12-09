@@ -44,7 +44,7 @@ const ENTITIES = {
   clients: { tab: 'Clients', id: 'ClientID', prefix: 'C-', view: 'clients.view', edit: 'clients.edit', title: r => r.Name,
     fields: { Name: ['text', { req: 1, max: 120 }], Industry: ['text', { max: 80 }], ContactPerson: ['text', { max: 80 }], Email: ['email'], Phone: ['phone'],
       VatNumber: ['text', { max: 30 }], Address: ['long', { max: 300 }], Website: ['url'], Status: ['enum', { opts: CLIENT_STATUSES, def: 'Active' }],
-      Owner: ['staff'], Notes: ['long', { max: 2000 }] } },
+      Owner: ['staff'], Notes: ['long', { max: 2000 }], Color: ['color'] } },
   leads: { tab: 'Leads', id: 'LeadID', prefix: 'L-', view: 'leads.view', edit: 'leads.edit', title: r => r.Name + (r.Company ? ' (' + r.Company + ')' : ''),
     fields: { Name: ['text', { req: 1, max: 80 }], Company: ['text', { max: 120 }], Email: ['email'], Phone: ['phone'], Service: ['enum', { opts: SERVICES, def: 'Other' }],
       Budget: ['text', { max: 60 }], Message: ['long', { max: 3000 }], Source: ['enum', { opts: LEAD_SOURCES, def: 'Other' }], Stage: ['enum', { opts: LEAD_STAGES, def: 'New' }],
@@ -54,14 +54,14 @@ const ENTITIES = {
     fields: { Name: ['text', { req: 1, max: 120 }], ClientID: ['ref', { to: 'clients' }], Service: ['enum', { opts: SERVICES, def: 'Website Development' }],
       Model: ['enum', { opts: MODELS, def: 'Once-off' }], Package: ['text', { max: 60 }], Stage: ['enum', { opts: PROJECT_STAGES, def: 'Discovery' }],
       Health: ['enum', { opts: PROJECT_HEALTH, def: 'On track' }], Progress: ['pct'], Owner: ['staff'], Start: ['date'], Due: ['date'], Value: ['money'],
-      Summary: ['long', { max: 3000 }] } },
+      Summary: ['long', { max: 3000 }], Color: ['color'] } },
   tasks: { tab: 'Tasks', id: 'TaskID', prefix: 'T-', view: 'projects.view', edit: 'projects.edit', title: r => r.Title,
     fields: { ProjectID: ['ref', { to: 'projects' }], Title: ['text', { req: 1, max: 160 }], Owner: ['staff'], Due: ['date'], Priority: ['enum', { opts: PRIORITIES, def: 'Normal' }],
       Status: ['enum', { opts: TASK_STATUSES, def: 'To do' }], Notes: ['long', { max: 2000 }] } },
   systems: { tab: 'Systems', id: 'SystemID', prefix: 'SYS-', view: 'systems.view', edit: 'systems.edit', title: r => r.Name,
     fields: { Name: ['text', { req: 1, max: 120 }], ClientID: ['ref', { to: 'clients' }], ProjectID: ['ref', { to: 'projects' }], Type: ['enum', { opts: SYSTEM_TYPES, def: 'Website' }],
       Status: ['enum', { opts: SYSTEM_STATUSES, def: 'In progress' }], Version: ['text', { max: 30 }], LiveUrl: ['url'], AdminUrl: ['url'], RepoUrl: ['url'],
-      Backend: ['text', { max: 120 }], Hosting: ['text', { max: 120 }], Domain: ['text', { max: 120 }], LastDeploy: ['date'], Notes: ['long', { max: 3000 }] } },
+      Backend: ['text', { max: 120 }], Hosting: ['text', { max: 120 }], Domain: ['text', { max: 120 }], LastDeploy: ['date'], Notes: ['long', { max: 3000 }], Color: ['color'] } },
   requests: { tab: 'Requests', id: 'RequestID', prefix: 'REQ-', view: 'leads.view', edit: 'leads.edit', title: r => r.Name + (r.Company ? ' (' + r.Company + ')' : ''),
     fields: { Name: ['text', { req: 1, max: 80 }], Company: ['text', { max: 120 }], Email: ['email'], Phone: ['phone'], Industry: ['text', { max: 80 }],
       Channel: ['enum', { opts: REQ_CHANNELS, def: 'Email' }], Package: ['text', { max: 60 }], Option: ['enum', { opts: ['Once-off', 'Subscription'] }],
@@ -127,6 +127,7 @@ function cleanField_(name, def, v) {
     case 'staff': { const email = String(v).toLowerCase(); const u = findUser_(email); if (!u || !isStaff_(u)) throw userError_('Choose a team member as owner.'); return email; }
     case 'ref': { const t = entity_(opt.to); if (!findRow_(t, String(v))) throw userError_(fieldLabel_(name) + ' was not found.'); return String(v); }
     case 'lines': return JSON.stringify(cleanLines_(v));
+    case 'color': { const s = String(v).toLowerCase(); if (!/^#[0-9a-f]{6}$/.test(s)) throw userError_('Choose a colour from the list.'); return s; }
   }
   return safe_(v);
 }
@@ -175,7 +176,7 @@ function listRecords_(b) {
   const user = requirePerm_(b.token, e.view);
   let rows = readTable_(e.tab).slice().reverse();
   if (b.filter && typeof b.filter === 'object') Object.keys(b.filter).forEach(k => { if (TABS[e.tab].indexOf(k) !== -1 && b.filter[k] !== '') rows = rows.filter(r => String(r[k]) === String(b.filter[k])); });
-  return { rows: rows.map(r => view_(name, r)), canEdit: can_(user, e.edit) || (name === 'tasks' && can_(user, 'tasks.edit.own')), names: namesMap_() };
+  return { rows: rows.map(r => view_(name, r)), canEdit: can_(user, e.edit) || (name === 'tasks' && can_(user, 'tasks.edit.own')), names: namesMap_(), colors: colorsMap_() };
 }
 
 /** One record with what is linked to it. */
@@ -183,7 +184,7 @@ function getRecord_(b) {
   const name = String(b.entity), e = entity_(name);
   const user = requirePerm_(b.token, e.view);
   const r = mustFind_(e, b.id);
-  const out = { record: view_(name, r), canEdit: canEditRecord_(user, name, r), names: namesMap_(), related: {} };
+  const out = { record: view_(name, r), canEdit: canEditRecord_(user, name, r), names: namesMap_(), colors: colorsMap_(), related: {} };
   const rel = (ent, key, val) => { const t = entity_(ent); if (!can_(user, t.view)) return; out.related[ent] = readTable_(t.tab).filter(x => String(x[key]) === String(val)).reverse().map(x => view_(ent, x)); };
   if (name === 'clients') { ['requests', 'leads', 'projects', 'systems', 'tickets', 'quotes', 'invoices', 'subscriptions'].forEach(t => rel(t, 'ClientID', r.ClientID)); rel('payments', 'ClientID', r.ClientID); }
   if (name === 'projects') { rel('tasks', 'ProjectID', r.ProjectID); rel('systems', 'ProjectID', r.ProjectID); rel('quotes', 'ProjectID', r.ProjectID); rel('invoices', 'ProjectID', r.ProjectID); rel('subscriptions', 'ProjectID', r.ProjectID); }
@@ -308,6 +309,20 @@ function deleteRecord_(b) {
 
 /** ID → display name for every table the UI links to (clients, projects, systems, leads, quotes, staff). */
 let NAMES_ = null;
+/** Colour per client, project, system and invoice. A project without its own colour uses its client's;
+ *  a system uses its own, then its project's, then its client's. Every linked record shows the same colour. */
+let COLORS_ = null;
+function colorsMap_() {
+  if (COLORS_ && COLORS_.ver === TABLE_CACHE_) return COLORS_.m;
+  const m = {};
+  readTable_('Clients').forEach(r => { if (r.Color) m[r.ClientID] = r.Color; });
+  readTable_('Projects').forEach(r => { const c = r.Color || m[r.ClientID]; if (c) m[r.ProjectID] = c; });
+  readTable_('Systems').forEach(r => { const c = r.Color || m[r.ProjectID] || m[r.ClientID]; if (c) m[r.SystemID] = c; });
+  readTable_('Invoices').forEach(r => { const c = m[r.ProjectID] || m[r.ClientID]; if (c) m[r.InvoiceID] = c; });
+  COLORS_ = { m, ver: TABLE_CACHE_ };
+  return m;
+}
+
 function namesMap_() {
   if (NAMES_ && NAMES_.ver === TABLE_CACHE_) return NAMES_.m;
   const m = {};
@@ -673,6 +688,7 @@ function dashboard_(b) {
     active.filter(p => p.Due && day_(p.Due) >= today && day_(p.Due) <= in14).forEach(p => out.deadlines.push({ kind: 'project', id: p.ProjectID, text: p.Name, sub: p.Stage, when: ymd_(p.Due) }));
     tasks.filter(t => t.Status !== 'Done' && t.Due && day_(t.Due) >= today && day_(t.Due) <= in14).forEach(t => out.deadlines.push({ kind: 'task', id: t.TaskID, text: t.Title, sub: (namesMap_()[t.ProjectID] || 'Task'), when: ymd_(t.Due) }));
     out.deadlines.sort((a, c) => a.when < c.when ? -1 : 1); out.deadlines = out.deadlines.slice(0, 8);
+    out.colors = colorsMap_();
     out.progress = active.map(p => {
       const pt = tasks.filter(t => t.ProjectID === p.ProjectID), done = pt.filter(t => t.Status === 'Done').length;
       const pct = pt.length ? Math.round(done / pt.length * 100) : num_(p.Progress);
