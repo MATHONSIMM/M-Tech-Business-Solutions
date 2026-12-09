@@ -332,6 +332,7 @@
         (BOARD[entity] ? '<div class="seg"><button class="seg-btn' + (st.board ? '' : ' on') + '" data-view="table">List</button><button class="seg-btn' + (st.board ? ' on' : '') + '" data-view="board">Board</button></div>' : '') +
         '<button class="btn btn--ghost btn--sm" data-export>' + ic('file') + ' Export CSV</button>' + (canNew && entity !== 'payments' ? '<button class="btn btn--primary btn--sm" data-new>+ New ' + LABEL[entity] + '</button>' : '') + '</div></div>' +
         (extra.top || '') +
+        (entity === 'projects' && d.canEdit && rows.some(function (r) { return !okColor(r.Color); }) ? '<div class="alert alert--info color-hint">' + ic('info') + '<span><b>' + rows.filter(function (r) { return !okColor(r.Color); }).length + ' project(s) have no colour yet.</b> Give each one its own colour so its tasks, systems, tickets and invoices are easy to spot. You can change any colour later under Edit.</span><button class="btn btn--primary btn--sm" data-autocolor>Give each project a colour</button></div>' : '') +
         '<section class="card"><div class="toolbar list-toolbar"><div class="toolbar-left"><input type="search" class="form-control" data-q placeholder="Filter ' + TITLE[entity].toLowerCase() + '" value="' + esc(st.q) + '" />' +
         fl.map(function (k) { return '<select class="form-control" data-f="' + k + '"><option value="">' + ({ Shown: 'Status', Owner: 'Owner' }[k] || k.replace(/([a-z])([A-Z])/g, '$1 $2')) + ': all</option>' + opts[k].map(function (o) { return '<option value="' + esc(o) + '"' + (st.f[k] === o ? ' selected' : '') + '>' + esc(k === 'Owner' ? nm(o) : o) + '</option>'; }).join('') + '</select>'; }).join('') +
         '</div><span class="text-muted" data-count-label></span></div><div class="tag-key" data-tagkey hidden></div><div data-list></div></section>';
@@ -377,6 +378,17 @@
       });
       view.addEventListener('click', function (e) {
         if (e.target.closest('[data-new]')) editForm(entity, null, extra.preset).then(function (id) { go('#/' + entity + '/' + id); });
+        var ac = e.target.closest('[data-autocolor]');
+        if (ac) {
+          ac.disabled = true; ac.textContent = 'Colouring…';
+          var used = rows.map(function (r) { return okColor(r.Color); }).filter(Boolean), free = ['#2563eb', '#ea580c', '#16a34a', '#db2777', '#0d9488', '#d97706', '#7c3aed', '#dc2626', '#0891b2', '#65a30d', '#c026d3', '#4f46e5', '#475569', '#92400e'].filter(function (c) { return used.indexOf(c) === -1; });
+          if (!free.length) free = SWATCHES.map(function (w) { return w[0]; }); // all used: reuse
+          var todo = rows.filter(function (r) { return !okColor(r.Color); });
+          todo.reduce(function (pr, r, i) { return pr.then(function () { return api('save', { entity: 'projects', data: { id: r.id, Color: free[i % free.length] } }); }); }, Promise.resolve())
+            .then(function () { invalidate('projects'); toast(todo.length + ' project(s) coloured'); rerender(); })
+            .catch(function (x) { ac.disabled = false; ac.textContent = 'Give each project a colour'; fail(x); });
+          return;
+        }
         var tb = e.target.closest('[data-tag]'); if (tb) { var tc = tb.getAttribute('data-tag'); st.tag = st.tag === tc ? '' : tc; draw(); return; }
         var vb = e.target.closest('[data-view]'); if (vb) { st.board = vb.getAttribute('data-view') === 'board'; try { localStorage.setItem('mtech-view-' + entity, st.board ? 'board' : 'list'); } catch (x) { /* storage blocked */ } $$('[data-view]').forEach(function (b) { b.classList.toggle('on', b === vb); }); draw(); }
         if (e.target.closest('[data-export]')) {
