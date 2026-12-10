@@ -117,6 +117,7 @@ function quoteAccept_(b) {
       Service: lead && lead.Service ? lead.Service : (tier === 'custom' ? 'Software & Business Systems' : 'Website Development'), Model: sub ? '24-month subscription' : 'Once-off',
       Package: sub && est ? est.subscription.plan : T.name, Stage: 'Discovery', Health: 'On track', Progress: 0, Owner: (lead && lead.Owner) || '', Start: day(0), Due: day(tpl[tpl.length - 1][1]),
       Value: sub && est ? num_(q.Total) + est.subscription.monthly * PRICE_BOOK.termMonths : num_(q.Total), Summary: 'Accepted online from quotation ' + q.QuoteID + ' by ' + name + '.' + (est ? '\n' + specText_(est.spec) : '') });
+    ensureProjectFolder_(projectId);
     tpl.forEach(t => writeRow_('tasks', { ProjectID: projectId, Title: t[0], Due: day(t[1]), Priority: 'Normal', Status: 'To do', CreatedBy: 'Online acceptance' }));
     patchRow_(Q, q.QuoteID, { ProjectID: projectId });
   }

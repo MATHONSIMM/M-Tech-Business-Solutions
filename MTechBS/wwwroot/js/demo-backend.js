@@ -63,11 +63,33 @@ function createGas(opts) {
   load();
 
   const spreadsheet = {
+    getId: () => drive._sheetId,
     getSheetByName: n => sheets.get(n) || null,
     insertSheet: n => { const s = new Sheet(n); sheets.set(n, s); return s; },
     getUrl: () => 'about:blank', getName: () => 'M-Tech Operations (local)',
   };
 
+  // In-memory Google Drive stand-in: folders and files with ids, parents and trash (never touches a real Drive).
+  const dnodes = new Map(); let dseq = 0;
+  const iter = list => { let i = 0; return { hasNext: () => i < list.length, next: () => list[i++] }; };
+  const live = (pid, kind) => [...dnodes.values()].filter(n => n.parent === pid && n.kind === kind && !n.trashed).map(n => n.api);
+  const dnode = (kind, name, parent, extra) => {
+    const id = 'drv' + kind[0] + (++dseq) + 'x' + Math.random().toString(36).slice(2, 8);
+    const n = Object.assign({ id, kind, name, parent, trashed: false, desc: '', updated: new Date() }, extra || {});
+    n.api = {
+      getId: () => id, getName: () => n.name, setName: v => { n.name = v; return n.api; }, isTrashed: () => n.trashed, setTrashed: v => { n.trashed = !!v; return n.api; },
+      getUrl: () => 'https://drive.google.com/' + (kind === 'folder' ? 'drive/folders/' : 'file/d/') + id, getParents: () => iter(n.parent && dnodes.has(n.parent) ? [dnodes.get(n.parent).api] : []),
+      getFoldersByName: nm => iter(live(id, 'folder').filter(f => f.getName() === nm)), getFolders: () => iter(live(id, 'folder')), getFiles: () => iter(live(id, 'file')),
+      createFolder: nm => dnode('folder', nm, id).api,
+      createFile: blob => dnode('file', blob.name, id, { size: (blob.bytes || []).length, mime: blob.type }).api,
+      getSize: () => n.size || 0, getMimeType: () => n.mime || 'application/vnd.google-apps.folder', getLastUpdated: () => n.updated,
+      setDescription: v => { n.desc = v; return n.api; }, getDescription: () => n.desc,
+    };
+    dnodes.set(id, n); return n;
+  };
+  const droot = dnode('folder', 'My Drive', null), dsheet = dnode('file', 'M-Tech Operations', droot.id, { mime: 'application/vnd.google-apps.spreadsheet' });
+  const dget = (id, kind) => { const n = dnodes.get(String(id)); if (!n || n.kind !== kind) throw new Error('No item with the given ID could be found.'); return n.api; };
+  const drive = { getRootFolder: () => droot.api, getFolderById: id => dget(id, 'folder'), getFileById: id => dget(id, 'file'), _nodes: dnodes, _sheetId: dsheet.id };
   const globals = {
     console,
     SpreadsheetApp: { getActiveSpreadsheet: () => spreadsheet, getUi: () => { throw new Error('No UI here'); } },
@@ -88,7 +110,8 @@ function createGas(opts) {
     Utilities: {
       getUuid: () => opts.uuid(),
       DigestAlgorithm: { SHA_256: 'sha256' },
-      newBlob: (data, type, name) => ({ getAs: () => ({ setName() { return this; }, data, type: 'application/pdf' }) }),
+      newBlob: (data, type, name) => ({ bytes: data, type, name, getAs: () => ({ setName() { return this; }, data, type: 'application/pdf' }) }),
+      base64Decode: b64 => { if (typeof Buffer !== 'undefined') return Array.from(Buffer.from(b64, 'base64')); const bin = atob(b64), out = new Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; },
       computeDigest: (alg, s) => toSigned(opts.sha256(typeof s === 'string' ? enc(s) : Uint8Array.from(s, b => b & 255))),
     },
     UrlFetchApp: {
@@ -96,9 +119,11 @@ function createGas(opts) {
       fetchAll: reqs => reqs.map(r => globals.UrlFetchApp.fetch(r.url)),
     },
     ScriptApp: { getProjectTriggers: () => [], deleteTrigger() { }, newTrigger: () => { const c = { timeBased: () => c, everyDays: () => c, atHour: () => c, create: () => ({}) }; return c; } },
+    Logger: { log: () => { } },
+    DriveApp: drive,
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ content: s, setMimeType() { return this; } }) },
   };
-  return { globals, sheets, props, cache, mail, save, reset() { sheets.clear(); props.clear(); cache.clear(); mail.length = 0; } };
+  return { globals, sheets, props, cache, mail, save, reset() { sheets.clear(); props.clear(); cache.clear(); mail.length = 0; [...dnodes.keys()].forEach(k => { if (k !== droot.id && k !== dsheet.id) dnodes.delete(k); }); }, drive };
 }
 
 
@@ -111,7 +136,7 @@ var gas = createGas({
 });
 var G = gas.globals;
 var SpreadsheetApp = G.SpreadsheetApp, PropertiesService = G.PropertiesService, CacheService = G.CacheService, LockService = G.LockService,
-    Session = G.Session, MailApp = G.MailApp, Utilities = G.Utilities, UrlFetchApp = G.UrlFetchApp, ScriptApp = G.ScriptApp, ContentService = G.ContentService;
+    Session = G.Session, MailApp = G.MailApp, Utilities = G.Utilities, UrlFetchApp = G.UrlFetchApp, ScriptApp = G.ScriptApp, ContentService = G.ContentService, DriveApp = G.DriveApp, Logger = G.Logger;
 
 /* ======================= Vendor.gs ======================= */
 /** Bundled crypto for the KCM backend: @noble/hashes (argon2id, hmac, sha1, sha256) and @noble/ciphers (aes-gcm).
@@ -550,7 +575,7 @@ function revokeSessions_(email) {
 const APP = {
   name: 'M-Tech Business Solutions',
   short: 'M-Tech',
-  version: '1.5.0',
+  version: '1.6.0',
   sessionDays: 7,
   privilegedSessionHours: 12,
   codeMinutes: 15,
@@ -565,7 +590,7 @@ const TABS = {
   Leads: ['LeadID', 'Created', 'Name', 'Company', 'Email', 'Phone', 'Service', 'Budget', 'Message', 'Source', 'Stage', 'Owner', 'Value', 'NextAction', 'NextDate',
     'ClientID', 'ProjectID', 'LostReason', 'Updated', 'Demo'],
   Projects: ['ProjectID', 'Created', 'Name', 'ClientID', 'Service', 'Model', 'Package', 'Stage', 'Health', 'Progress', 'Owner', 'Start', 'Due', 'Value',
-    'Summary', 'Updated', 'Demo', 'Color'],
+    'Summary', 'Updated', 'Demo', 'Color', 'FolderID'],
   Tasks: ['TaskID', 'Created', 'ProjectID', 'Title', 'Owner', 'Due', 'Priority', 'Status', 'Notes', 'Completed', 'CreatedBy', 'Demo'],
   Systems: ['SystemID', 'Created', 'Name', 'ClientID', 'ProjectID', 'Type', 'Status', 'Version', 'LiveUrl', 'AdminUrl', 'RepoUrl', 'Backend', 'Hosting', 'Domain',
     'LastDeploy', 'Health', 'HealthCode', 'LastChecked', 'Notes', 'Updated', 'Demo', 'Color'],
@@ -1471,6 +1496,7 @@ function saveRecord_(b) {
   const changed = existing ? Object.keys(clean).filter(k => String(clean[k]) !== String(existing[k] instanceof Date ? ymd_(existing[k]) : existing[k])) : [];
   log_(user.Email, existing ? name + '_updated' : name + '_created', recId, existing ? changed.map(k => k + ': ' + String(clean[k]).replace(/^'/, '').slice(0, 60)).join('; ') : e.title(Object.assign({}, clean, { [e.id]: recId })));
   afterSave_(name, recId, clean, existing, user);
+  if (name === 'projects' && (!existing || 'Name' in clean)) ensureProjectFolder_(recId);
   return { id: recId, record: view_(name, findRow_(e, recId)) };
 }
 
@@ -2861,6 +2887,7 @@ function quoteAccept_(b) {
       Service: lead && lead.Service ? lead.Service : (tier === 'custom' ? 'Software & Business Systems' : 'Website Development'), Model: sub ? '24-month subscription' : 'Once-off',
       Package: sub && est ? est.subscription.plan : T.name, Stage: 'Discovery', Health: 'On track', Progress: 0, Owner: (lead && lead.Owner) || '', Start: day(0), Due: day(tpl[tpl.length - 1][1]),
       Value: sub && est ? num_(q.Total) + est.subscription.monthly * PRICE_BOOK.termMonths : num_(q.Total), Summary: 'Accepted online from quotation ' + q.QuoteID + ' by ' + name + '.' + (est ? '\n' + specText_(est.spec) : '') });
+    ensureProjectFolder_(projectId);
     tpl.forEach(t => writeRow_('tasks', { ProjectID: projectId, Title: t[0], Due: day(t[1]), Priority: 'Normal', Status: 'To do', CreatedBy: 'Online acceptance' }));
     patchRow_(Q, q.QuoteID, { ProjectID: projectId });
   }
@@ -2914,6 +2941,127 @@ function acceptLinkAction_(b) {
 }
 
 Object.assign(ACTIONS, { quotePublic: quotePublic_, quoteAccept: quoteAccept_, quoteChanges: quoteChanges_, acceptLink: acceptLinkAction_ });
+
+/* ======================= Files.gs ======================= */
+/**
+ * Project files in Google Drive.
+ * Next to the M-Tech Sheet: "M-Tech Project Files" / "<ProjectID> <name>" / Images and Documents.
+ * Files stay private in the owner's Drive; the app only lists, uploads and trashes inside a project's own folders.
+ */
+const FILES_ROOT_NAME = 'M-Tech Project Files';
+const FILE_SUBFOLDERS = ['Images', 'Documents'];
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const UPLOAD_EXT = /\.(png|jpe?g|gif|webp|svg|heic|bmp|tiff?|ico|pdf|docx?|xlsx?|pptx?|csv|txt|rtf|odt|ods|odp|md|zip|ai|psd|eps|indd|mp4|mov|mp3|wav)$/i;
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|heic|bmp|tiff?|ico)$/i;
+
+Object.assign(ACTIONS, {
+  projectFiles: b => projectFiles_(b),
+  projectUpload: b => projectUpload_(b),
+  projectFileDelete: b => projectFileDelete_(b),
+});
+
+/** Run once in the Apps Script editor after pasting: grants Drive access and creates folders for every project. */
+function setupProjectFolders() {
+  const made = readTable_('Projects').map(p => projectFolder_(p).getName());
+  Logger.log('Project folders ready (' + made.length + '): ' + made.join(', '));
+}
+
+/** Best effort: a new or renamed project gets its folder straight away; a Drive hiccup never blocks the save. */
+function ensureProjectFolder_(projectId) {
+  try { const p = findRow_(entity_('projects'), projectId); if (p) projectFolder_(p); } catch (x) { console.warn('Project folder: ' + (x && x.message)); }
+}
+
+function filesRoot_() {
+  const props = PropertiesService.getScriptProperties();
+  const known = props.getProperty('FILES_ROOT_ID');
+  if (known) { try { const f = DriveApp.getFolderById(known); if (!f.isTrashed()) return f; } catch (e) { /* recreate below */ } }
+  const ssFile = DriveApp.getFileById(SpreadsheetApp.getActiveSpreadsheet().getId());
+  const parents = ssFile.getParents();
+  const parent = parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
+  const it = parent.getFoldersByName(FILES_ROOT_NAME);
+  const root = it.hasNext() ? it.next() : parent.createFolder(FILES_ROOT_NAME);
+  props.setProperty('FILES_ROOT_ID', root.getId());
+  return root;
+}
+
+function projectFolderName_(p) {
+  return (String(p.ProjectID) + ' ' + String(p.Name || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 120);
+}
+
+function subfolder_(folder, name) {
+  const it = folder.getFoldersByName(name);
+  return it.hasNext() ? it.next() : folder.createFolder(name);
+}
+
+/** The project's folder, made (with Images and Documents) if missing; kept named after the project. */
+function projectFolder_(p) {
+  let folder = null;
+  if (p.FolderID) { try { folder = DriveApp.getFolderById(String(p.FolderID)); if (folder.isTrashed()) folder = null; } catch (e) { folder = null; } }
+  const want = projectFolderName_(p);
+  if (!folder) {
+    const root = filesRoot_();
+    const it = root.getFoldersByName(want);
+    folder = it.hasNext() ? it.next() : root.createFolder(want);
+    patchRow_(entity_('projects'), p.ProjectID, { FolderID: folder.getId() });
+  } else if (folder.getName() !== want) {
+    folder.setName(want);
+  }
+  FILE_SUBFOLDERS.forEach(n => subfolder_(folder, n));
+  return folder;
+}
+
+function fileOut_(f, kind) {
+  const id = f.getId(), mime = f.getMimeType();
+  return { id, name: f.getName(), kind, mime, size: f.getSize(), updated: f.getLastUpdated(), url: f.getUrl(),
+    by: String(f.getDescription() || '').replace(/^Uploaded by /, '').replace(/ via M-Tech.*$/, ''),
+    thumb: kind === 'Images' ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w400' : '' };
+}
+
+function projectFiles_(b) {
+  const e = entity_('projects'), user = requirePerm_(b.token, e.view);
+  const p = mustFind_(e, b.id), folder = projectFolder_(p), files = [];
+  FILE_SUBFOLDERS.forEach(kind => {
+    const it = subfolder_(folder, kind).getFiles();
+    while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) files.push(fileOut_(f, kind)); }
+  });
+  files.sort((a, c) => new Date(c.updated) - new Date(a.updated));
+  return { folderUrl: folder.getUrl(), files, canEdit: canEditRecord_(user, 'projects', p) };
+}
+
+function projectUpload_(b) {
+  const e = entity_('projects'), user = requirePerm_(b.token, e.view);
+  const p = mustFind_(e, b.id);
+  if (!canEditRecord_(user, 'projects', p)) throw userError_('You do not have permission to add files to this project.', 'forbidden');
+  const name = String(b.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().slice(0, 150);
+  if (!name || !UPLOAD_EXT.test(name)) throw userError_('That file type is not allowed. Use images, PDF, Office documents, text, zip or media files.');
+  const data = String(b.data || '');
+  if (!data || !/^[A-Za-z0-9+/=\s]+$/.test(data)) throw userError_('The file could not be read. Please try again.');
+  if (Math.floor(data.replace(/\s/g, '').length * 3 / 4) > MAX_UPLOAD_BYTES) throw userError_('Files can be up to 10 MB each.');
+  const bytes = Utilities.base64Decode(data.replace(/\s/g, ''));
+  if (bytes.length > MAX_UPLOAD_BYTES) throw userError_('Files can be up to 10 MB each.');
+  const kind = IMAGE_EXT.test(name) ? 'Images' : 'Documents';
+  const mime = /^[\w.+-]+\/[\w.+-]+$/.test(String(b.mime || '')) ? String(b.mime) : 'application/octet-stream';
+  const f = subfolder_(projectFolder_(p), kind).createFile(Utilities.newBlob(bytes, mime, name));
+  f.setDescription('Uploaded by ' + user.Email + ' via M-Tech Operations Centre');
+  log_(user.Email, 'file_uploaded', p.ProjectID, kind + ': ' + name);
+  return { file: fileOut_(f, kind) };
+}
+
+function projectFileDelete_(b) {
+  const e = entity_('projects'), user = requirePerm_(b.token, e.view);
+  const p = mustFind_(e, b.id);
+  if (!canEditRecord_(user, 'projects', p)) throw userError_('You do not have permission to remove files from this project.', 'forbidden');
+  const folder = projectFolder_(p), allowed = FILE_SUBFOLDERS.map(n => subfolder_(folder, n).getId());
+  let f;
+  try { f = DriveApp.getFileById(String(b.fileId || '')); } catch (x) { throw userError_('That file no longer exists.', 'notfound'); }
+  let inside = false; const it = f.getParents();
+  while (it.hasNext()) if (allowed.indexOf(it.next().getId()) !== -1) inside = true;
+  if (!inside) throw userError_('That file is not in this project’s folder.', 'forbidden');
+  const name = f.getName();
+  f.setTrashed(true);
+  log_(user.Email, 'file_removed', p.ProjectID, name + ' (moved to Drive trash)');
+  return { removed: true };
+}
 
 /* Showcase workspaces for client demos (bundled only into wwwroot/js/demo-backend.js, never into the live backend).
    Each pack shows the Operations Centre running a different kind of business. Every record is sample data and is

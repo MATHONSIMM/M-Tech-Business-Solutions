@@ -54,11 +54,33 @@ function createGas(opts) {
   load();
 
   const spreadsheet = {
+    getId: () => drive._sheetId,
     getSheetByName: n => sheets.get(n) || null,
     insertSheet: n => { const s = new Sheet(n); sheets.set(n, s); return s; },
     getUrl: () => 'about:blank', getName: () => 'M-Tech Operations (local)',
   };
 
+  // In-memory Google Drive stand-in: folders and files with ids, parents and trash (never touches a real Drive).
+  const dnodes = new Map(); let dseq = 0;
+  const iter = list => { let i = 0; return { hasNext: () => i < list.length, next: () => list[i++] }; };
+  const live = (pid, kind) => [...dnodes.values()].filter(n => n.parent === pid && n.kind === kind && !n.trashed).map(n => n.api);
+  const dnode = (kind, name, parent, extra) => {
+    const id = 'drv' + kind[0] + (++dseq) + 'x' + Math.random().toString(36).slice(2, 8);
+    const n = Object.assign({ id, kind, name, parent, trashed: false, desc: '', updated: new Date() }, extra || {});
+    n.api = {
+      getId: () => id, getName: () => n.name, setName: v => { n.name = v; return n.api; }, isTrashed: () => n.trashed, setTrashed: v => { n.trashed = !!v; return n.api; },
+      getUrl: () => 'https://drive.google.com/' + (kind === 'folder' ? 'drive/folders/' : 'file/d/') + id, getParents: () => iter(n.parent && dnodes.has(n.parent) ? [dnodes.get(n.parent).api] : []),
+      getFoldersByName: nm => iter(live(id, 'folder').filter(f => f.getName() === nm)), getFolders: () => iter(live(id, 'folder')), getFiles: () => iter(live(id, 'file')),
+      createFolder: nm => dnode('folder', nm, id).api,
+      createFile: blob => dnode('file', blob.name, id, { size: (blob.bytes || []).length, mime: blob.type }).api,
+      getSize: () => n.size || 0, getMimeType: () => n.mime || 'application/vnd.google-apps.folder', getLastUpdated: () => n.updated,
+      setDescription: v => { n.desc = v; return n.api; }, getDescription: () => n.desc,
+    };
+    dnodes.set(id, n); return n;
+  };
+  const droot = dnode('folder', 'My Drive', null), dsheet = dnode('file', 'M-Tech Operations', droot.id, { mime: 'application/vnd.google-apps.spreadsheet' });
+  const dget = (id, kind) => { const n = dnodes.get(String(id)); if (!n || n.kind !== kind) throw new Error('No item with the given ID could be found.'); return n.api; };
+  const drive = { getRootFolder: () => droot.api, getFolderById: id => dget(id, 'folder'), getFileById: id => dget(id, 'file'), _nodes: dnodes, _sheetId: dsheet.id };
   const globals = {
     console,
     SpreadsheetApp: { getActiveSpreadsheet: () => spreadsheet, getUi: () => { throw new Error('No UI here'); } },
@@ -79,7 +101,8 @@ function createGas(opts) {
     Utilities: {
       getUuid: () => opts.uuid(),
       DigestAlgorithm: { SHA_256: 'sha256' },
-      newBlob: (data, type, name) => ({ getAs: () => ({ setName() { return this; }, data, type: 'application/pdf' }) }),
+      newBlob: (data, type, name) => ({ bytes: data, type, name, getAs: () => ({ setName() { return this; }, data, type: 'application/pdf' }) }),
+      base64Decode: b64 => { if (typeof Buffer !== 'undefined') return Array.from(Buffer.from(b64, 'base64')); const bin = atob(b64), out = new Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; },
       computeDigest: (alg, s) => toSigned(opts.sha256(typeof s === 'string' ? enc(s) : Uint8Array.from(s, b => b & 255))),
     },
     UrlFetchApp: {
@@ -87,8 +110,10 @@ function createGas(opts) {
       fetchAll: reqs => reqs.map(r => globals.UrlFetchApp.fetch(r.url)),
     },
     ScriptApp: { getProjectTriggers: () => [], deleteTrigger() { }, newTrigger: () => { const c = { timeBased: () => c, everyDays: () => c, atHour: () => c, create: () => ({}) }; return c; } },
+    Logger: { log: () => { } },
+    DriveApp: drive,
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ content: s, setMimeType() { return this; } }) },
   };
-  return { globals, sheets, props, cache, mail, save, reset() { sheets.clear(); props.clear(); cache.clear(); mail.length = 0; } };
+  return { globals, sheets, props, cache, mail, save, reset() { sheets.clear(); props.clear(); cache.clear(); mail.length = 0; [...dnodes.keys()].forEach(k => { if (k !== droot.id && k !== dsheet.id) dnodes.delete(k); }); }, drive };
 }
 if (typeof module !== 'undefined') module.exports = { createGas };

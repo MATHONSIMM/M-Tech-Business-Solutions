@@ -15,7 +15,7 @@ server, wwwroot, out, base = sys.argv[1].rstrip("/"), Path(sys.argv[2]), Path(sy
 
 PORTAL = ["/portal/", "/portal/login", "/client", "/client/login", "/accept"]
 
-CSP = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; "
+CSP = ("default-src 'self'; img-src 'self' data: blob: https://drive.google.com https://*.googleusercontent.com; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; "
        "connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'self' mailto:; base-uri 'self'")
 
 def fetch(path):

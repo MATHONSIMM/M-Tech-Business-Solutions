@@ -233,6 +233,7 @@ function saveRecord_(b) {
   const changed = existing ? Object.keys(clean).filter(k => String(clean[k]) !== String(existing[k] instanceof Date ? ymd_(existing[k]) : existing[k])) : [];
   log_(user.Email, existing ? name + '_updated' : name + '_created', recId, existing ? changed.map(k => k + ': ' + String(clean[k]).replace(/^'/, '').slice(0, 60)).join('; ') : e.title(Object.assign({}, clean, { [e.id]: recId })));
   afterSave_(name, recId, clean, existing, user);
+  if (name === 'projects' && (!existing || 'Name' in clean)) ensureProjectFolder_(recId);
   return { id: recId, record: view_(name, findRow_(e, recId)) };
 }
 

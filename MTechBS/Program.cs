@@ -51,7 +51,7 @@ app.Use(async (ctx, next) =>
     h["X-Frame-Options"] = "SAMEORIGIN";
     h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
     h["Content-Security-Policy"] =
-        "default-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com; " +
+        "default-src 'self'; img-src 'self' data: blob: https://drive.google.com https://*.googleusercontent.com; " +
         "style-src 'self' 'unsafe-inline' https://accounts.google.com; " +
         "script-src 'self' https://accounts.google.com; font-src 'self'; " +
         "frame-src https://www.google.com https://accounts.google.com; " +

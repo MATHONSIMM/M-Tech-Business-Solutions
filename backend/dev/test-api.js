@@ -143,6 +143,24 @@ const OWNER = 'owner@example.com';
   ok(sl.colors[ns.id] === '#0d9488' && sl.colors[conv.clientId] === '#0d9488', 'colour: system without its own colour uses the client colour (stored lower case)');
   const cp2 = await must('save', { token: T, entity: 'projects', data: { Name: 'No colour project', ClientID: conv.clientId } });
   ok((await must('list', { token: T, entity: 'projects' })).colors[cp2.id] === '#0d9488', 'colour: project without a colour uses the client colour');
+  // project files in Drive: folder made on create, upload, list, rename, trash; guarded against other files
+  const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3]).toString('base64');
+  const pf0 = await must('projectFiles', { token: T, id: cp.id });
+  ok(/drive\/folders\//.test(pf0.folderUrl) && pf0.files.length === 0 && pf0.canEdit, 'files: new project has an empty Drive folder');
+  const up1 = await must('projectUpload', { token: T, id: cp.id, name: 'Logo final.png', mime: 'image/png', data: png });
+  const up2 = await must('projectUpload', { token: T, id: cp.id, name: 'Company profile.pdf', mime: 'application/pdf', data: Buffer.from('%PDF-1.4 test').toString('base64') });
+  ok(up1.file.kind === 'Images' && up1.file.thumb && up2.file.kind === 'Documents' && !up2.file.thumb, 'files: images and documents go to their own folders');
+  const pf1 = await must('projectFiles', { token: T, id: cp.id });
+  ok(pf1.files.length === 2 && pf1.files.some(f => f.name === 'Logo final.png' && f.by === 'owner@example.com'), 'files: list shows both uploads and who added them');
+  ok(!(await call('projectUpload', { token: T, id: cp.id, name: 'run.exe', mime: 'application/octet-stream', data: png })).ok, 'files: executable types are refused');
+  ok(!(await call('projectUpload', { token: T, id: cp.id, name: 'big.pdf', mime: 'application/pdf', data: 'A'.repeat(14 * 1024 * 1024) })).ok, 'files: over 10 MB is refused');
+  const otherP = await must('save', { token: T, entity: 'projects', data: { Name: 'Other project', ClientID: conv.clientId } });
+  const upO = await must('projectUpload', { token: T, id: otherP.id, name: 'secret.pdf', mime: 'application/pdf', data: png });
+  ok(!(await call('projectFileDelete', { token: T, id: cp.id, fileId: upO.file.id })).ok, 'files: cannot remove a file that belongs to another project');
+  await must('projectFileDelete', { token: T, id: cp.id, fileId: up1.file.id });
+  ok((await must('projectFiles', { token: T, id: cp.id })).files.length === 1, 'files: removed file moves to Drive trash and leaves the list');
+  await must('save', { token: T, entity: 'projects', data: { id: cp.id, Name: 'Colour test project renamed' } });
+  ok((await must('projectFiles', { token: T, id: cp.id })).files.length === 1, 'files: renaming the project keeps its files');
   const chk = await must('checkSystems', { token: T });
   ok(chk.checked.length === 5 && chk.checked.find(c => c.id === ns.id).up === false, 'status check: the down site is reported down');
 

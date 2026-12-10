@@ -25,7 +25,7 @@ const gas = createGas({
 });
 const context = Object.assign({}, gas.globals);
 vm.createContext(context);
-const FILES = ['Vendor.gs', 'Security.gs', 'Core.gs', 'Ops.gs', 'Seed.gs', 'Pricing.gs', 'Advisor.gs', 'Accept.gs'];
+const FILES = ['Vendor.gs', 'Security.gs', 'Core.gs', 'Ops.gs', 'Seed.gs', 'Pricing.gs', 'Advisor.gs', 'Accept.gs', 'Files.gs'];
 const code = FILES.map(f => fs.readFileSync(path.join(__dirname, '..', 'apps-script', f), 'utf8')).join('\n;\n');
 vm.runInContext(code + '\n;this.__api = { handle_, setup, loadCurrentWork_, loadDemo_, removeDemo_, findUser_, decrypt_, totpAt_, dailySystemCheck };', context, { filename: 'MTech-Backend.gs' });
 gas.props.set('SITE_URL', process.env.SITE_URL || 'http://127.0.0.1:5300');
@@ -50,7 +50,7 @@ http.createServer((req, res) => {
   }
   if (req.method === 'GET') { res.end(JSON.stringify({ ok: true, data: { name: 'M-Tech mock backend' } })); return; }
   let body = '';
-  req.on('data', c => { body += c; if (body.length > 5e6) req.destroy(); });
+  req.on('data', c => { body += c; if (body.length > 25e6) req.destroy(); });
   req.on('end', () => {
     let parsed = {};
     try { parsed = JSON.parse(body || '{}'); } catch (e) { res.end(JSON.stringify({ ok: false, error: 'Bad request' })); return; }

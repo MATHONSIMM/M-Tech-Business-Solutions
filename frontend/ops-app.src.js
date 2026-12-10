@@ -492,6 +492,61 @@
   var SING = { requests: 'request', leads: 'lead', clients: 'client', projects: 'project', tasks: 'task', systems: 'system', tickets: 'ticket', quotes: 'quotation', invoices: 'invoice', payments: 'payment', subscriptions: 'subscription' };
   function prettyAction(a) { var m = /^([a-z]+)_(created|updated|deleted)$/.exec(a); if (m && SING[m[1]]) return m[2][0].toUpperCase() + m[2].slice(1) + ' ' + SING[m[1]]; return String(a).replace(/_/g, ' ').replace(/^(\w)/, function (c) { return c.toUpperCase(); }); }
 
+  /* Project files: Google Drive folder per project (Images, Documents) */
+  var UPLOAD_OK = /\.(png|jpe?g|gif|webp|svg|heic|bmp|tiff?|ico|pdf|docx?|xlsx?|pptx?|csv|txt|rtf|odt|ods|odp|md|zip|ai|psd|eps|indd|mp4|mov|mp3|wav)$/i, UPLOAD_MAX = 10 * 1024 * 1024;
+  function fsize(n) { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B'; }
+  function extOf(n) { var m = /\.([a-z0-9]+)$/i.exec(n || ''); return m ? m[1].toUpperCase() : 'FILE'; }
+  function projectFiles(r) {
+    var box = $('[data-files]'); if (!box) return;
+    var body = $('[data-files-body]', box), acts = $('[data-files-actions]', box), count = $('[data-files-count]', box);
+    var st = { files: [], tab: 'all', canEdit: false, folder: '' };
+    function draw() {
+      var imgs = st.files.filter(function (f) { return f.kind === 'Images'; }), docs = st.files.filter(function (f) { return f.kind !== 'Images'; });
+      count.textContent = st.files.length;
+      acts.innerHTML = (st.folder ? '<a class="btn btn--ghost btn--sm" href="' + esc(st.folder) + '" target="_blank" rel="noopener">' + ic('external') + ' Open in Drive</a>' : '') +
+        (st.canEdit ? '<label class="btn btn--primary btn--sm files-pick">' + ic('upload') + ' Upload files<input type="file" multiple data-files-input hidden /></label>' : '');
+      var tabs = '<div class="seg files-tabs" role="tablist">' + [['all', 'All', st.files.length], ['img', 'Images', imgs.length], ['doc', 'Documents', docs.length]].map(function (t) { return '<button type="button" role="tab" aria-selected="' + (st.tab === t[0]) + '" class="seg-btn' + (st.tab === t[0] ? ' on' : '') + '" data-ftab="' + t[0] + '">' + t[1] + ' <small>' + t[2] + '</small></button>'; }).join('') + '</div>';
+      var del = function (f) { return st.canEdit ? '<button type="button" class="file-del" data-fdel="' + esc(f.id) + '" data-fname="' + esc(f.name) + '" aria-label="Remove ' + esc(f.name) + '" title="Remove">' + ic('trash') + '</button>' : ''; };
+      var grid = (st.tab !== 'doc' && imgs.length ? '<div class="file-grid">' + imgs.map(function (f) { return '<div class="file-tile"><a href="' + esc(f.url) + '" target="_blank" rel="noopener" title="' + esc(f.name) + '"><span class="file-thumb"><img src="' + esc(f.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer" /><span class="file-thumb-fallback">' + ic('image') + '<b>' + esc(extOf(f.name)) + '</b></span></span><span class="file-name">' + esc(f.name) + '</span><small>' + fsize(f.size) + ' · ' + ago(f.updated) + '</small></a>' + del(f) + '</div>'; }).join('') + '</div>' : '');
+      var list = (st.tab !== 'img' && docs.length ? '<ul class="file-list">' + docs.map(function (f) { return '<li><span class="file-ext">' + esc(extOf(f.name)) + '</span><a href="' + esc(f.url) + '" target="_blank" rel="noopener"><b>' + esc(f.name) + '</b><small>' + fsize(f.size) + ' · ' + ago(f.updated) + (f.by ? ' · ' + esc(f.by) : '') + '</small></a>' + del(f) + '</li>'; }).join('') + '</ul>' : '');
+      var empty = !st.files.length || (st.tab === 'img' && !imgs.length) || (st.tab === 'doc' && !docs.length);
+      body.innerHTML = (st.files.length ? tabs : '') + grid + list +
+        (empty ? '<div class="file-drop' + (st.canEdit ? '' : ' file-drop--ro') + '" data-fdrop>' + ic('folder') + '<b>' + (st.canEdit ? 'Drop logos, photos and documents here' : 'No files yet') + '</b><span>' + (st.canEdit ? 'or use Upload files. Images go to the Images folder, everything else to Documents, in this project\u2019s Google Drive folder. Up to 10 MB each.' : 'Files added to this project appear here.') + '</span></div>' : (st.canEdit ? '<p class="files-hint" data-fdrop>Drag more files anywhere onto this card to add them. Up to 10 MB each.</p>' : '')) +
+        '<div class="files-progress" data-fprog hidden></div>';
+    }
+    function load() {
+      return api('projectFiles', { id: r.id }).then(function (d) { st.files = d.files || []; st.canEdit = !!d.canEdit; st.folder = d.folderUrl || ''; draw(); })
+        .catch(function (e) { count.textContent = '!'; body.innerHTML = '<p class="text-muted">' + esc((e && e.message) || 'Could not open the Drive folder.') + (/auth|permission|Drive/i.test((e && e.message) || '') && can('settings.edit') ? ' If you just updated the backend, open Apps Script and run <b>setupProjectFolders</b> once to give it access to Google Drive.' : '') + '</p>'; });
+    }
+    function upload(list) {
+      list = Array.prototype.slice.call(list || []); if (!list.length) return;
+      var bad = list.filter(function (f) { return !UPLOAD_OK.test(f.name) || f.size > UPLOAD_MAX; });
+      if (bad.length) toast(bad.map(function (f) { return f.name; }).join(', ') + (bad.length === 1 ? ' was' : ' were') + ' skipped: allowed are images, PDF, Office, text, zip and media files up to 10 MB.', 'bad');
+      list = list.filter(function (f) { return bad.indexOf(f) === -1; }); if (!list.length) return;
+      var prog = $('[data-fprog]', box), done = 0, failed = 0;
+      prog.hidden = false;
+      list.reduce(function (pr, f, i) {
+        return pr.then(function () {
+          prog.innerHTML = '<span class="spinner"></span> Uploading ' + (i + 1) + ' of ' + list.length + ': <b>' + esc(f.name) + '</b>';
+          return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).replace(/^data:[^,]*,/, '')); }; fr.onerror = function () { rej(new Error('Could not read ' + f.name)); }; fr.readAsDataURL(f); })
+            .then(function (b64) { return api('projectUpload', { id: r.id, name: f.name, mime: f.type || '', data: b64 }); })
+            .then(function () { done++; }, function (e) { failed++; toast(f.name + ': ' + ((e && e.message) || 'upload failed'), 'bad'); });
+        });
+      }, Promise.resolve()).then(function () { if (done) toast(done + ' file' + (done === 1 ? '' : 's') + ' saved to Google Drive'); return load(); });
+    }
+    box.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-ftab]'); if (t) { st.tab = t.getAttribute('data-ftab'); draw(); return; }
+      var d = e.target.closest('[data-fdel]');
+      if (d) { e.preventDefault(); confirmBox('Remove ' + d.getAttribute('data-fname') + ' from this project? It moves to the Google Drive trash, where you can restore it for 30 days.', 'Remove').then(function (yes) { if (yes) api('projectFileDelete', { id: r.id, fileId: d.getAttribute('data-fdel') }).then(function () { toast('File moved to Drive trash'); load(); }, fail); }); }
+    });
+    box.addEventListener('change', function (e) { if (e.target.matches('[data-files-input]')) { upload(e.target.files); e.target.value = ''; } });
+    box.addEventListener('dragover', function (e) { if (st.canEdit && e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') !== -1) { e.preventDefault(); box.classList.add('files-over'); } });
+    box.addEventListener('dragleave', function (e) { if (!box.contains(e.relatedTarget)) box.classList.remove('files-over'); });
+    box.addEventListener('drop', function (e) { if (!st.canEdit || !e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); box.classList.remove('files-over'); upload(e.dataTransfer.files); });
+    box.addEventListener('error', function (e) { if (e.target.tagName === 'IMG') e.target.closest('.file-thumb').classList.add('file-thumb--none'); }, true);
+    load();
+  }
+
   /* per-entity detail extras */
   var DETAIL = {
     requests: function (r) {
@@ -560,6 +615,8 @@
       var add = {}; if (can('projects.edit') || can('tasks.edit.own')) add.tasks = { ProjectID: r.id }; if (can('systems.edit')) add.systems = { ProjectID: r.id, ClientID: r.ClientID };
       if (can('quotes.edit')) add.quotes = { ProjectID: r.id, ClientID: r.ClientID }; if (can('invoices.edit')) add.invoices = { ProjectID: r.id, ClientID: r.ClientID };
       return { add: add, top: '<section class="card stage-card">' + stageTrack(r.Stage) + '</section>',
+        main: '<section class="card files-card" data-files><div class="card-header"><h2 class="card-title">' + ic('folder') + ' Files <span class="count-pill" data-files-count>…</span></h2><div class="files-actions" data-files-actions></div></div><div class="files-body" data-files-body><p class="text-muted">Loading files from Google Drive…</p></div></section>',
+        after: function () { projectFiles(r); },
         side: '<section class="card stat-card"><div class="stat"><small>Progress</small><b>' + (Number(r.Progress) || 0) + '%</b></div><div class="stat"><small>Tasks done</small><b>' + done + ' / ' + tasks.length + '</b></div><div class="stat"><small>Client</small><b class="stat-sm">' + link('clients', r.ClientID) + '</b></div></section>' };
     },
     systems: function (r, d) {
