@@ -159,8 +159,21 @@ const OWNER = 'owner@example.com';
   ok(!(await call('projectFileDelete', { token: T, id: cp.id, fileId: upO.file.id })).ok, 'files: cannot remove a file that belongs to another project');
   await must('projectFileDelete', { token: T, id: cp.id, fileId: up1.file.id });
   ok((await must('projectFiles', { token: T, id: cp.id })).files.length === 1, 'files: removed file moves to Drive trash and leaves the list');
+  // categories and notes decide the Drive name; repeats are numbered; editing renames
+  const lg1 = await must('projectUpload', { token: T, id: cp.id, name: 'IMG_2231.PNG', mime: 'image/png', data: png, category: 'Logo' });
+  const lg2 = await must('projectUpload', { token: T, id: cp.id, name: 'logo-white.png', mime: 'image/png', data: png, category: 'Logo' });
+  const pr1 = await must('projectUpload', { token: T, id: cp.id, name: 'couch.jpg', mime: 'image/jpeg', data: png, category: 'Product', note: 'Leather couch / 3 seater' });
+  ok(lg1.file.name === 'Logo.png' && lg2.file.name === 'Logo 2.png' && pr1.file.name === 'Product - Leather couch 3 seater.jpg', 'files: named from category and note, repeats numbered');
+  ok(lg1.file.category === 'Logo' && pr1.file.note === 'Leather couch 3 seater', 'files: category and note are kept with the file');
+  const odd = await must('projectUpload', { token: T, id: cp.id, name: 'x.pdf', mime: 'application/pdf', data: png, category: 'Hacker<script>' });
+  ok(odd.file.category === 'Other' && odd.file.name === 'x.pdf', 'files: unknown category falls back to Other and keeps the file name');
+  const ed = await must('projectFileUpdate', { token: T, id: cp.id, fileId: odd.file.id, category: 'Agreement', note: 'Signed' });
+  ok(ed.file.name === 'Agreement - Signed.pdf' && ed.file.category === 'Agreement', 'files: changing the category renames the file');
+  const rq = await must('projectFiles', { token: T, id: cp.id });
+  ok(rq.required.find(x => x.k === 'Logo').n === 2 && rq.required.find(x => x.k === 'Agreement').n === 1 && rq.required.find(x => x.k === 'Company profile').n === 0 && rq.categories.length > 10, 'files: required checklist counts each kind');
+  ok(!(await call('projectFileUpdate', { token: T, id: cp.id, fileId: upO.file.id, category: 'Logo' })).ok, 'files: cannot rename a file from another project');
   await must('save', { token: T, entity: 'projects', data: { id: cp.id, Name: 'Colour test project renamed' } });
-  ok((await must('projectFiles', { token: T, id: cp.id })).files.length === 1, 'files: renaming the project keeps its files');
+  ok((await must('projectFiles', { token: T, id: cp.id })).files.length === 5, 'files: renaming the project keeps its files');
   const chk = await must('checkSystems', { token: T });
   ok(chk.checked.length === 5 && chk.checked.find(c => c.id === ns.id).up === false, 'status check: the down site is reported down');
 

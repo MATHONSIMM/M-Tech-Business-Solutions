@@ -496,53 +496,136 @@
   var UPLOAD_OK = /\.(png|jpe?g|gif|webp|svg|heic|bmp|tiff?|ico|pdf|docx?|xlsx?|pptx?|csv|txt|rtf|odt|ods|odp|md|zip|ai|psd|eps|indd|mp4|mov|mp3|wav)$/i, UPLOAD_MAX = 10 * 1024 * 1024;
   function fsize(n) { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B'; }
   function extOf(n) { var m = /\.([a-z0-9]+)$/i.exec(n || ''); return m ? m[1].toUpperCase() : 'FILE'; }
+  /* a sensible first guess for what a file is, from its name and type; the person can change it */
+  function guessCategory(f) {
+    var n = (f.name || '').toLowerCase(), img = /^image\//.test(f.type || '') || /\.(png|jpe?g|gif|webp|svg|heic|bmp|tiff?|ico)$/.test(n);
+    var rules = [[/logo/, 'Logo'], [/brand.?guide|style.?guide|\bcig\b/, 'Brand guide'], [/colou?rs?|fonts?|palette/, 'Brand colours and fonts'], [/mock.?up/, 'Mock-up'], [/design|blueprint|layout|wireframe/, 'Website design'],
+      [/screen.?shot|screen ?cap/, 'Screenshot'], [/team|staff/, 'Team photo'], [/product/, 'Product'], [/profile/, 'Company profile'], [/portfolio/, 'Portfolio'],
+      [/certificate|cipc|registration|bbbee|b-bbee|tax.?clearance|vat/, 'Registration and certificates'], [/price.?list|pricing|menu/, 'Price list'], [/content|copy|wording|text/, 'Website content'],
+      [/brief|requirement|spec/, 'Brief and requirements'], [/agreement|contract|\bsla\b|signed/, 'Agreement'], [/quot/, 'Quotation'], [/invoice|\binv\b/, 'Invoice'], [/proof|\bpop\b|payment/, 'Proof of payment'],
+      [/privacy|popia/, 'Privacy policy'], [/terms|t&c|t ?and ?c/, 'Terms and conditions'], [/polic/, 'Policy']];
+    for (var k = 0; k < rules.length; k++) if (rules[k][0].test(n)) return rules[k][1];
+    return img ? 'Photo' : 'Other';
+  }
+  function categorySelect(cats, val, attrs) {
+    var groups = []; cats.forEach(function (c) { var g = groups.filter(function (x) { return x.g === c.g; })[0]; if (!g) groups.push(g = { g: c.g, list: [] }); g.list.push(c.k); });
+    return '<select class="form-control" ' + attrs + '>' + groups.map(function (g) { return '<optgroup label="' + esc(g.g) + '">' + g.list.map(function (k) { return '<option' + (k === val ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select>';
+  }
+  /* the name Drive will give it, shown before uploading (the backend makes the final call) */
+  function previewName(cat, note, original, taken) {
+    var ext = (/\.[a-z0-9]+$/i.exec(original) || [''])[0].toLowerCase(), own = original.replace(/\.[a-z0-9]+$/i, '');
+    note = String(note || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+    var base = cat === 'Other' ? (note || own) : cat + (note ? ' - ' + note : ''), name = base + ext, n = 2;
+    while (taken[name.toLowerCase()]) name = base + ' ' + (n++) + ext;
+    return name;
+  }
   function projectFiles(r) {
     var box = $('[data-files]'); if (!box) return;
     var body = $('[data-files-body]', box), acts = $('[data-files-actions]', box), count = $('[data-files-count]', box);
-    var st = { files: [], tab: 'all', canEdit: false, folder: '' };
+    var st = { files: [], tab: 'all', cat: '', canEdit: false, folder: '', cats: [{ k: 'Other', g: 'Other' }], required: [], preset: '' };
     function draw() {
-      var imgs = st.files.filter(function (f) { return f.kind === 'Images'; }), docs = st.files.filter(function (f) { return f.kind !== 'Images'; });
+      var shown = st.files.filter(function (f) { return !st.cat || (f.category || 'Other') === st.cat; });
+      var imgs = shown.filter(function (f) { return f.kind === 'Images'; }), docs = shown.filter(function (f) { return f.kind !== 'Images'; });
       count.textContent = st.files.length;
       acts.innerHTML = (st.folder ? '<a class="btn btn--ghost btn--sm" href="' + esc(st.folder) + '" target="_blank" rel="noopener">' + ic('external') + ' Open in Drive</a>' : '') +
         (st.canEdit ? '<label class="btn btn--primary btn--sm files-pick">' + ic('upload') + ' Upload files<input type="file" multiple data-files-input hidden /></label>' : '');
-      var tabs = '<div class="seg files-tabs" role="tablist">' + [['all', 'All', st.files.length], ['img', 'Images', imgs.length], ['doc', 'Documents', docs.length]].map(function (t) { return '<button type="button" role="tab" aria-selected="' + (st.tab === t[0]) + '" class="seg-btn' + (st.tab === t[0] ? ' on' : '') + '" data-ftab="' + t[0] + '">' + t[1] + ' <small>' + t[2] + '</small></button>'; }).join('') + '</div>';
-      var del = function (f) { return st.canEdit ? '<button type="button" class="file-del" data-fdel="' + esc(f.id) + '" data-fname="' + esc(f.name) + '" aria-label="Remove ' + esc(f.name) + '" title="Remove">' + ic('trash') + '</button>' : ''; };
-      var grid = (st.tab !== 'doc' && imgs.length ? '<div class="file-grid">' + imgs.map(function (f) { return '<div class="file-tile"><a href="' + esc(f.url) + '" target="_blank" rel="noopener" title="' + esc(f.name) + '"><span class="file-thumb"><img src="' + esc(f.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer" /><span class="file-thumb-fallback">' + ic('image') + '<b>' + esc(extOf(f.name)) + '</b></span></span><span class="file-name">' + esc(f.name) + '</span><small>' + fsize(f.size) + ' · ' + ago(f.updated) + '</small></a>' + del(f) + '</div>'; }).join('') + '</div>' : '');
-      var list = (st.tab !== 'img' && docs.length ? '<ul class="file-list">' + docs.map(function (f) { return '<li><span class="file-ext">' + esc(extOf(f.name)) + '</span><a href="' + esc(f.url) + '" target="_blank" rel="noopener"><b>' + esc(f.name) + '</b><small>' + fsize(f.size) + ' · ' + ago(f.updated) + (f.by ? ' · ' + esc(f.by) : '') + '</small></a>' + del(f) + '</li>'; }).join('') + '</ul>' : '');
-      var empty = !st.files.length || (st.tab === 'img' && !imgs.length) || (st.tab === 'doc' && !docs.length);
-      body.innerHTML = (st.files.length ? tabs : '') + grid + list +
-        (empty ? '<div class="file-drop' + (st.canEdit ? '' : ' file-drop--ro') + '" data-fdrop>' + ic('folder') + '<b>' + (st.canEdit ? 'Drop logos, photos and documents here' : 'No files yet') + '</b><span>' + (st.canEdit ? 'or use Upload files. Images go to the Images folder, everything else to Documents, in this project\u2019s Google Drive folder. Up to 10 MB each.' : 'Files added to this project appear here.') + '</span></div>' : (st.canEdit ? '<p class="files-hint" data-fdrop>Drag more files anywhere onto this card to add them. Up to 10 MB each.</p>' : '')) +
+      var req = st.required.length ? '<div class="file-req"><span class="file-req-label">Every project needs</span>' + st.required.map(function (q) {
+        return q.n ? '<button type="button" class="req-chip req-chip--ok" data-fcat="' + esc(q.k) + '" title="Show ' + esc(q.k) + ' files">' + ic('check') + esc(q.k) + (q.n > 1 ? ' <small>' + q.n + '</small>' : '') + '</button>'
+          : (st.canEdit ? '<button type="button" class="req-chip" data-fneed="' + esc(q.k) + '" title="Upload the ' + esc(q.k.toLowerCase()) + '">+ ' + esc(q.k) + '</button>' : '<span class="req-chip">' + esc(q.k) + '</span>');
+      }).join('') + '<span class="file-req-sum">' + st.required.filter(function (q) { return q.n; }).length + ' of ' + st.required.length + '</span></div>' : '';
+      var used = {}; st.files.forEach(function (f) { used[f.category || 'Other'] = 1; });
+      var tabs = st.files.length ? '<div class="files-bar"><div class="seg files-tabs" role="tablist">' + [['all', 'All', shown.length], ['img', 'Images', imgs.length], ['doc', 'Documents', docs.length]].map(function (t) { return '<button type="button" role="tab" aria-selected="' + (st.tab === t[0]) + '" class="seg-btn' + (st.tab === t[0] ? ' on' : '') + '" data-ftab="' + t[0] + '">' + t[1] + ' <small>' + t[2] + '</small></button>'; }).join('') + '</div>' +
+        '<select class="form-control form-control--sm" data-fcatsel aria-label="Show one kind of file"><option value="">All kinds</option>' + Object.keys(used).sort().map(function (k) { return '<option' + (k === st.cat ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select></div>' : '';
+      var tools = function (f) { return st.canEdit ? '<span class="file-tools"><button type="button" class="file-btn" data-fedit="' + esc(f.id) + '" aria-label="Change what ' + esc(f.name) + ' is" title="Change type or note">' + ic('settings') + '</button><button type="button" class="file-btn file-btn--del" data-fdel="' + esc(f.id) + '" data-fname="' + esc(f.name) + '" aria-label="Remove ' + esc(f.name) + '" title="Remove">' + ic('trash') + '</button></span>' : ''; };
+      var badge = function (f) { return '<span class="file-cat">' + esc(f.category || 'Uncategorised') + '</span>'; };
+      var grid = (st.tab !== 'doc' && imgs.length ? '<div class="file-grid">' + imgs.map(function (f) { return '<div class="file-tile"><a href="' + esc(f.url) + '" target="_blank" rel="noopener" title="' + esc(f.name) + '"><span class="file-thumb"><img src="' + esc(f.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer" /><span class="file-thumb-fallback">' + ic('image') + '<b>' + esc(extOf(f.name)) + '</b></span></span>' + badge(f) + '<span class="file-name">' + esc(f.name) + '</span>' + (f.note ? '<span class="file-note">' + esc(f.note) + '</span>' : '') + '<small>' + fsize(f.size) + ' · ' + ago(f.updated) + '</small></a>' + tools(f) + '</div>'; }).join('') + '</div>' : '');
+      var list = (st.tab !== 'img' && docs.length ? '<ul class="file-list">' + docs.map(function (f) { return '<li><span class="file-ext">' + esc(extOf(f.name)) + '</span><a href="' + esc(f.url) + '" target="_blank" rel="noopener"><span class="file-row-top">' + badge(f) + '<b>' + esc(f.name) + '</b></span><small>' + (f.note ? esc(f.note) + ' · ' : '') + fsize(f.size) + ' · ' + ago(f.updated) + (f.by ? ' · ' + esc(f.by) : '') + '</small></a>' + tools(f) + '</li>'; }).join('') + '</ul>' : '');
+      var empty = !shown.length || (st.tab === 'img' && !imgs.length) || (st.tab === 'doc' && !docs.length);
+      body.innerHTML = req + tabs + grid + list +
+        (empty ? '<div class="file-drop' + (st.canEdit ? '' : ' file-drop--ro') + '">' + ic('folder') + '<b>' + (st.canEdit ? 'Drop logos, designs, photos and documents here' : 'No files yet') + '</b><span>' + (st.canEdit ? 'or use Upload files. You choose what each file is (logo, website design, agreement…) and it is saved in this project’s Google Drive folder under that name. Up to 10 MB each.' : 'Files added to this project appear here.') + '</span></div>' : (st.canEdit ? '<p class="files-hint">Drag more files onto this card to add them. Up to 10 MB each.</p>' : '')) +
         '<div class="files-progress" data-fprog hidden></div>';
     }
     function load() {
-      return api('projectFiles', { id: r.id }).then(function (d) { st.files = d.files || []; st.canEdit = !!d.canEdit; st.folder = d.folderUrl || ''; draw(); })
+      return api('projectFiles', { id: r.id }).then(function (d) { st.files = d.files || []; st.canEdit = !!d.canEdit; st.folder = d.folderUrl || ''; if (d.categories) st.cats = d.categories; st.required = d.required || []; draw(); })
         .catch(function (e) { count.textContent = '!'; body.innerHTML = '<p class="text-muted">' + esc((e && e.message) || 'Could not open the Drive folder.') + (/auth|permission|Drive/i.test((e && e.message) || '') && can('settings.edit') ? ' If you just updated the backend, open Apps Script and run <b>setupProjectFolders</b> once to give it access to Google Drive.' : '') + '</p>'; });
     }
-    function upload(list) {
+    function takenNames() { var t = {}; st.files.forEach(function (f) { t[f.name.toLowerCase()] = 1; }); return t; }
+    /* step 1: say what each file is (type and an optional note), see the name it will get */
+    function chooseTypes(list) {
       list = Array.prototype.slice.call(list || []); if (!list.length) return;
       var bad = list.filter(function (f) { return !UPLOAD_OK.test(f.name) || f.size > UPLOAD_MAX; });
       if (bad.length) toast(bad.map(function (f) { return f.name; }).join(', ') + (bad.length === 1 ? ' was' : ' were') + ' skipped: allowed are images, PDF, Office, text, zip and media files up to 10 MB.', 'bad');
       list = list.filter(function (f) { return bad.indexOf(f) === -1; }); if (!list.length) return;
-      var prog = $('[data-fprog]', box), done = 0, failed = 0;
+      var preset = st.preset; st.preset = '';
+      var urls = [];
+      var rows = list.map(function (f, i) {
+        var isImg = /^image\/(png|jpe?g|gif|webp|bmp)$/.test(f.type || ''), u = isImg ? URL.createObjectURL(f) : ''; if (u) urls.push(u);
+        return '<div class="up-row" data-i="' + i + '"><span class="up-prev">' + (u ? '<img src="' + u + '" alt="" />' : '<span class="file-ext">' + esc(extOf(f.name)) + '</span>') + '</span>' +
+          '<div class="up-fields"><div class="up-orig" title="' + esc(f.name) + '">' + esc(f.name) + ' <small>' + fsize(f.size) + '</small></div>' +
+          '<div class="up-grid"><label><span>What is it?</span>' + categorySelect(st.cats, preset || guessCategory(f), 'data-ucat') + '</label>' +
+          '<label><span>Note <small>(optional, e.g. which product or page)</small></span><input class="form-control" data-unote maxlength="80" placeholder="e.g. Homepage, dark version" /></label></div>' +
+          '<div class="up-save">Saved as <b data-uname></b></div></div></div>';
+      }).join('');
+      var m = modal('<h2 class="modal-title">Add ' + list.length + ' file' + (list.length === 1 ? '' : 's') + ' to this project</h2><p class="text-muted modal-sub">Choose what each file is. Its name in Google Drive comes from your choice and note, so files are easy to find later.</p>' +
+        (list.length > 1 ? '<div class="up-all"><label><span>Set all to</span>' + categorySelect(st.cats, '', 'data-uall') + '</label></div>' : '') +
+        '<div class="up-rows">' + rows + '</div><div class="modal-actions"><button class="btn btn--ghost" data-close>Cancel</button><button class="btn btn--primary" data-ugo>' + ic('upload') + ' Upload ' + list.length + ' file' + (list.length === 1 ? '' : 's') + '</button></div>', 'modal--wide');
+      var all = $('[data-uall]', m.el); if (all) { all.insertAdjacentHTML('afterbegin', '<option value="" selected>Choose…</option>'); all.value = ''; }
+      function names() {
+        var t = takenNames();
+        $$('.up-row', m.el).forEach(function (row) { var f = list[+row.getAttribute('data-i')], nm = previewName($('[data-ucat]', row).value, $('[data-unote]', row).value, f.name, t); t[nm.toLowerCase()] = 1; $('[data-uname]', row).textContent = nm; });
+      }
+      names();
+      m.el.addEventListener('input', names); m.el.addEventListener('change', function (e) { if (e.target.matches('[data-uall]') && e.target.value) $$('[data-ucat]', m.el).forEach(function (s2) { s2.value = e.target.value; }); names(); });
+      var cleanup = function () { urls.forEach(function (u) { URL.revokeObjectURL(u); }); };
+      $$('[data-close]', m.el).forEach(function (b) { b.addEventListener('click', cleanup); });
+      $('[data-ugo]', m.el).addEventListener('click', function () {
+        var jobs = $$('.up-row', m.el).map(function (row) { return { f: list[+row.getAttribute('data-i')], category: $('[data-ucat]', row).value, note: $('[data-unote]', row).value.trim() }; });
+        cleanup(); m.close(); upload(jobs);
+      });
+    }
+    /* step 2: send them one by one */
+    function upload(jobs) {
+      var prog = $('[data-fprog]', box), done = 0;
       prog.hidden = false;
-      list.reduce(function (pr, f, i) {
+      jobs.reduce(function (pr, j, i) {
         return pr.then(function () {
-          prog.innerHTML = '<span class="spinner"></span> Uploading ' + (i + 1) + ' of ' + list.length + ': <b>' + esc(f.name) + '</b>';
-          return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).replace(/^data:[^,]*,/, '')); }; fr.onerror = function () { rej(new Error('Could not read ' + f.name)); }; fr.readAsDataURL(f); })
-            .then(function (b64) { return api('projectUpload', { id: r.id, name: f.name, mime: f.type || '', data: b64 }); })
-            .then(function () { done++; }, function (e) { failed++; toast(f.name + ': ' + ((e && e.message) || 'upload failed'), 'bad'); });
+          prog.innerHTML = '<span class="spinner"></span> Uploading ' + (i + 1) + ' of ' + jobs.length + ': <b>' + esc(j.f.name) + '</b>';
+          return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).replace(/^data:[^,]*,/, '')); }; fr.onerror = function () { rej(new Error('Could not read ' + j.f.name)); }; fr.readAsDataURL(j.f); })
+            .then(function (b64) { return api('projectUpload', { id: r.id, name: j.f.name, mime: j.f.type || '', data: b64, category: j.category, note: j.note }); })
+            .then(function () { done++; }, function (e) { toast(j.f.name + ': ' + ((e && e.message) || 'upload failed'), 'bad'); });
         });
       }, Promise.resolve()).then(function () { if (done) toast(done + ' file' + (done === 1 ? '' : 's') + ' saved to Google Drive'); return load(); });
     }
+    function editFile(f) {
+      var m = modal('<h2 class="modal-title">Change what this file is</h2><p class="text-muted modal-sub">' + esc(f.name) + '</p><div class="up-grid up-grid--edit"><label><span>What is it?</span>' + categorySelect(st.cats, f.category || 'Other', 'data-ucat') + '</label>' +
+        '<label><span>Note <small>(optional)</small></span><input class="form-control" data-unote maxlength="80" value="' + esc(f.note || '') + '" /></label></div><div class="up-save">New name <b data-uname></b></div>' +
+        '<div class="modal-actions"><button class="btn btn--ghost" data-close>Cancel</button><button class="btn btn--primary" data-usave>Save and rename</button></div>');
+      var t = takenNames(); delete t[f.name.toLowerCase()];
+      var base = f.name.replace(/ \d+(\.[a-z0-9]+)$/i, '$1');
+      var nm = function () { $('[data-uname]', m.el).textContent = previewName($('[data-ucat]', m.el).value, $('[data-unote]', m.el).value, base, t); };
+      nm(); m.el.addEventListener('input', nm); m.el.addEventListener('change', nm);
+      $('[data-usave]', m.el).addEventListener('click', function (e) {
+        e.target.disabled = true;
+        api('projectFileUpdate', { id: r.id, fileId: f.id, category: $('[data-ucat]', m.el).value, note: $('[data-unote]', m.el).value.trim() })
+          .then(function (d) { m.close(); toast('Renamed to ' + d.file.name); load(); }, function (x) { e.target.disabled = false; fail(x); });
+      });
+    }
+    var picker = function (preset) { st.preset = preset || ''; var inp = $('[data-files-input]', box); if (inp) inp.click(); };
     box.addEventListener('click', function (e) {
       var t = e.target.closest('[data-ftab]'); if (t) { st.tab = t.getAttribute('data-ftab'); draw(); return; }
+      var c = e.target.closest('[data-fcat]'); if (c) { st.cat = st.cat === c.getAttribute('data-fcat') ? '' : c.getAttribute('data-fcat'); draw(); return; }
+      var n = e.target.closest('[data-fneed]'); if (n) { picker(n.getAttribute('data-fneed')); return; }
+      var ed = e.target.closest('[data-fedit]'); if (ed) { e.preventDefault(); var f = st.files.filter(function (x) { return x.id === ed.getAttribute('data-fedit'); })[0]; if (f) editFile(f); return; }
       var d = e.target.closest('[data-fdel]');
       if (d) { e.preventDefault(); confirmBox('Remove ' + d.getAttribute('data-fname') + ' from this project? It moves to the Google Drive trash, where you can restore it for 30 days.', 'Remove').then(function (yes) { if (yes) api('projectFileDelete', { id: r.id, fileId: d.getAttribute('data-fdel') }).then(function () { toast('File moved to Drive trash'); load(); }, fail); }); }
     });
-    box.addEventListener('change', function (e) { if (e.target.matches('[data-files-input]')) { upload(e.target.files); e.target.value = ''; } });
+    box.addEventListener('change', function (e) {
+      if (e.target.matches('[data-files-input]')) { chooseTypes(e.target.files); e.target.value = ''; }
+      if (e.target.matches('[data-fcatsel]')) { st.cat = e.target.value; draw(); }
+    });
     box.addEventListener('dragover', function (e) { if (st.canEdit && e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') !== -1) { e.preventDefault(); box.classList.add('files-over'); } });
     box.addEventListener('dragleave', function (e) { if (!box.contains(e.relatedTarget)) box.classList.remove('files-over'); });
-    box.addEventListener('drop', function (e) { if (!st.canEdit || !e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); box.classList.remove('files-over'); upload(e.dataTransfer.files); });
+    box.addEventListener('drop', function (e) { if (!st.canEdit || !e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); box.classList.remove('files-over'); chooseTypes(e.dataTransfer.files); });
     box.addEventListener('error', function (e) { if (e.target.tagName === 'IMG') e.target.closest('.file-thumb').classList.add('file-thumb--none'); }, true);
     load();
   }
@@ -1330,7 +1413,7 @@
       });
     }
     // the live backend must match this app: warn administrators if Apps Script is still running an older deployment
-    var NEED = '1.5.0', cmp = function (a, b) { a = String(a).split('.').map(Number); b = b.split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0); } return 0; };
+    var NEED = '1.7.0', cmp = function (a, b) { a = String(a).split('.').map(Number); b = b.split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0); } return 0; };
     if (!A.demo && (S.backendVersion === 'old' || cmp(S.backendVersion, NEED) < 0) && can('settings.manage')) {
       var warn = document.createElement('div'); warn.className = 'backend-warn';
       warn.innerHTML = ic('info') + '<span><b>The backend needs updating.</b> Apps Script is still running an older version (' + esc(S.backendVersion === 'old' ? 'before ' + NEED : S.backendVersion) + '), so some screens may not work. In Apps Script: paste the latest MTech-Backend.gs, Save, then Deploy, Manage deployments, Edit (pencil) on the existing deployment, Version: New version, Deploy.</span>';

@@ -439,7 +439,7 @@ function revokeSessions_(email) {
 const APP = {
   name: 'M-Tech Business Solutions',
   short: 'M-Tech',
-  version: '1.6.0',
+  version: '1.7.0',
   sessionDays: 7,
   privilegedSessionHours: 12,
   codeMinutes: 15,
@@ -2817,11 +2817,24 @@ const FILE_SUBFOLDERS = ['Images', 'Documents'];
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const UPLOAD_EXT = /\.(png|jpe?g|gif|webp|svg|heic|bmp|tiff?|ico|pdf|docx?|xlsx?|pptx?|csv|txt|rtf|odt|ods|odp|md|zip|ai|psd|eps|indd|mp4|mov|mp3|wav)$/i;
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|heic|bmp|tiff?|ico)$/i;
+/** What a file is. Its Drive name comes from this plus the note: "Logo.png", "Website design 2 - Homepage.png". */
+const FILE_CATEGORIES = [
+  { k: 'Logo', g: 'Brand' }, { k: 'Brand guide', g: 'Brand' }, { k: 'Brand colours and fonts', g: 'Brand' },
+  { k: 'Website design', g: 'Design' }, { k: 'Mock-up', g: 'Design' }, { k: 'Reference website', g: 'Design' }, { k: 'Screenshot', g: 'Design' },
+  { k: 'Product', g: 'Photos' }, { k: 'Photo', g: 'Photos' }, { k: 'Team photo', g: 'Photos' }, { k: 'Premises', g: 'Photos' },
+  { k: 'Company profile', g: 'Company' }, { k: 'Portfolio', g: 'Company' }, { k: 'Registration and certificates', g: 'Company' }, { k: 'Price list', g: 'Company' },
+  { k: 'Website content', g: 'Content' }, { k: 'Brief and requirements', g: 'Content' },
+  { k: 'Agreement', g: 'Contracts' }, { k: 'Quotation', g: 'Contracts' }, { k: 'Invoice', g: 'Contracts' }, { k: 'Proof of payment', g: 'Contracts' },
+  { k: 'Policy', g: 'Policies' }, { k: 'Privacy policy', g: 'Policies' }, { k: 'Terms and conditions', g: 'Policies' },
+  { k: 'Other', g: 'Other' }];
+/** The files every project should have; the project page ticks them off. */
+const REQUIRED_FILES = ['Logo', 'Brand colours and fonts', 'Company profile', 'Website content', 'Website design', 'Agreement'];
 
 Object.assign(ACTIONS, {
   projectFiles: b => projectFiles_(b),
   projectUpload: b => projectUpload_(b),
   projectFileDelete: b => projectFileDelete_(b),
+  projectFileUpdate: b => projectFileUpdate_(b),
 });
 
 /** Run once in the Apps Script editor after pasting: grants Drive access and creates folders for every project. */
@@ -2874,10 +2887,33 @@ function projectFolder_(p) {
   return folder;
 }
 
+/** The Drive description keeps what a file is: "Category: Logo\nNote: ...\nUploaded by x via M-Tech Operations Centre". */
+function fileMeta_(desc) {
+  const d = String(desc || ''), m = k => { const r = new RegExp('^' + k + ': (.*)$', 'm').exec(d); return r ? r[1].trim() : ''; };
+  return { category: m('Category'), note: m('Note'), by: (/Uploaded by (\S+)/.exec(d) || [])[1] || '' };
+}
+function fileDesc_(category, note, by) {
+  return 'Category: ' + category + (note ? '\nNote: ' + note : '') + '\nUploaded by ' + by + ' via M-Tech Operations Centre';
+}
+function cleanCategory_(c) { const f = FILE_CATEGORIES.filter(x => x.k === String(c || '')); return f.length ? f[0].k : 'Other'; }
+function cleanNote_(n) { return String(n || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80); }
+function extOf_(name) { return (/\.[a-z0-9]+$/i.exec(String(name || '')) || [''])[0].toLowerCase(); }
+/** "Logo.png", then "Logo 2.png"; with a note "Product - Leather couch.jpg". "Other" keeps the note, or else the file's own name.
+ *  Never clashes with another file in the folder. */
+function fileNameFor_(folder, category, note, ext, skipId, original) {
+  const own = String(original || '').replace(/\.[a-z0-9]+$/i, '').trim() || 'File';
+  const base = category === 'Other' ? (note || own) : category + (note ? ' - ' + note : ''), taken = {};
+  const it = folder.getFiles();
+  while (it.hasNext()) { const f = it.next(); if (!f.isTrashed() && f.getId() !== skipId) taken[f.getName().toLowerCase()] = 1; }
+  let name = base + ext, n = 2;
+  while (taken[name.toLowerCase()]) name = base + ' ' + (n++) + ext;
+  return name;
+}
+
 function fileOut_(f, kind) {
-  const id = f.getId(), mime = f.getMimeType();
+  const id = f.getId(), mime = f.getMimeType(), meta = fileMeta_(f.getDescription());
   return { id, name: f.getName(), kind, mime, size: f.getSize(), updated: f.getLastUpdated(), url: f.getUrl(),
-    by: String(f.getDescription() || '').replace(/^Uploaded by /, '').replace(/ via M-Tech.*$/, ''),
+    category: meta.category, note: meta.note, by: meta.by,
     thumb: kind === 'Images' ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w400' : '' };
 }
 
@@ -2889,7 +2925,9 @@ function projectFiles_(b) {
     while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) files.push(fileOut_(f, kind)); }
   });
   files.sort((a, c) => new Date(c.updated) - new Date(a.updated));
-  return { folderUrl: folder.getUrl(), files, canEdit: canEditRecord_(user, 'projects', p) };
+  const have = {}; files.forEach(f => { if (f.category) have[f.category] = (have[f.category] || 0) + 1; });
+  return { folderUrl: folder.getUrl(), files, canEdit: canEditRecord_(user, 'projects', p),
+    categories: FILE_CATEGORIES, required: REQUIRED_FILES.map(k => ({ k, n: have[k] || 0 })) };
 }
 
 function projectUpload_(b) {
@@ -2905,22 +2943,43 @@ function projectUpload_(b) {
   if (bytes.length > MAX_UPLOAD_BYTES) throw userError_('Files can be up to 10 MB each.');
   const kind = IMAGE_EXT.test(name) ? 'Images' : 'Documents';
   const mime = /^[\w.+-]+\/[\w.+-]+$/.test(String(b.mime || '')) ? String(b.mime) : 'application/octet-stream';
-  const f = subfolder_(projectFolder_(p), kind).createFile(Utilities.newBlob(bytes, mime, name));
-  f.setDescription('Uploaded by ' + user.Email + ' via M-Tech Operations Centre');
-  log_(user.Email, 'file_uploaded', p.ProjectID, kind + ': ' + name);
+  const category = cleanCategory_(b.category), note = cleanNote_(b.note);
+  const target = subfolder_(projectFolder_(p), kind), saveAs = fileNameFor_(target, category, note, extOf_(name), '', name);
+  const f = target.createFile(Utilities.newBlob(bytes, mime, saveAs));
+  f.setDescription(fileDesc_(category, note, user.Email));
+  log_(user.Email, 'file_uploaded', p.ProjectID, saveAs + ' (from ' + name + ')');
   return { file: fileOut_(f, kind) };
+}
+
+/** Change what a file is (category and note); it is renamed to match. */
+function projectFileUpdate_(b) {
+  const e = entity_('projects'), user = requirePerm_(b.token, e.view);
+  const p = mustFind_(e, b.id);
+  if (!canEditRecord_(user, 'projects', p)) throw userError_('You do not have permission to change files in this project.', 'forbidden');
+  const found = projectFileInside_(p, b.fileId), f = found.file;
+  const category = cleanCategory_(b.category), note = cleanNote_(b.note), meta = fileMeta_(f.getDescription());
+  const old = f.getName(), name = fileNameFor_(found.folder, category, note, extOf_(old), f.getId(), old.replace(/ \d+(\.[a-z0-9]+)$/i, '$1'));
+  f.setName(name); f.setDescription(fileDesc_(category, note, meta.by || user.Email));
+  log_(user.Email, 'file_renamed', p.ProjectID, old + ' → ' + name);
+  return { file: fileOut_(f, found.kind) };
+}
+
+/** The file, only if it sits in this project's Images or Documents folder (never any other Drive file). */
+function projectFileInside_(p, fileId) {
+  const folder = projectFolder_(p), subs = {};
+  FILE_SUBFOLDERS.forEach(n => { subs[subfolder_(folder, n).getId()] = n; });
+  let f;
+  try { f = DriveApp.getFileById(String(fileId || '')); } catch (x) { throw userError_('That file no longer exists.', 'notfound'); }
+  const it = f.getParents();
+  while (it.hasNext()) { const par = it.next(), kind = subs[par.getId()]; if (kind && !f.isTrashed()) return { file: f, folder: par, kind }; }
+  throw userError_('That file is not in this project’s folder.', 'forbidden');
 }
 
 function projectFileDelete_(b) {
   const e = entity_('projects'), user = requirePerm_(b.token, e.view);
   const p = mustFind_(e, b.id);
   if (!canEditRecord_(user, 'projects', p)) throw userError_('You do not have permission to remove files from this project.', 'forbidden');
-  const folder = projectFolder_(p), allowed = FILE_SUBFOLDERS.map(n => subfolder_(folder, n).getId());
-  let f;
-  try { f = DriveApp.getFileById(String(b.fileId || '')); } catch (x) { throw userError_('That file no longer exists.', 'notfound'); }
-  let inside = false; const it = f.getParents();
-  while (it.hasNext()) if (allowed.indexOf(it.next().getId()) !== -1) inside = true;
-  if (!inside) throw userError_('That file is not in this project’s folder.', 'forbidden');
+  const f = projectFileInside_(p, b.fileId).file;
   const name = f.getName();
   f.setTrashed(true);
   log_(user.Email, 'file_removed', p.ProjectID, name + ' (moved to Drive trash)');
