@@ -26,6 +26,7 @@ Object.assign(ACTIONS, {
   projectUpload: b => projectUpload_(b),
   projectFileDelete: b => projectFileDelete_(b),
   projectFileUpdate: b => projectFileUpdate_(b),
+  projectThumbs: b => projectThumbs_(b),
 });
 
 /** Run once in the Apps Script editor after pasting: grants Drive access and creates folders for every project. */
@@ -175,4 +176,28 @@ function projectFileDelete_(b) {
   f.setTrashed(true);
   log_(user.Email, 'file_removed', p.ProjectID, name + ' (moved to Drive trash)');
   return { removed: true };
+}
+
+/** Small previews of a project's images as data URLs, so they show without the browser signing in to Google.
+ *  Drive's own thumbnail when it has one, else the image itself when small; cached for 6 hours. */
+const THUMB_MAX_BYTES = 90 * 1024;
+function projectThumbs_(b) {
+  const e = entity_('projects'); requirePerm_(b.token, e.view);
+  const p = mustFind_(e, b.id), images = subfolder_(projectFolder_(p), 'Images'), out = {}, cache = CacheService.getScriptCache();
+  const it = images.getFiles(); let n = 0;
+  while (it.hasNext() && n < 60) {
+    const f = it.next(); if (f.isTrashed()) continue; n++;
+    const key = 'th:' + f.getId() + ':' + new Date(f.getLastUpdated()).getTime();
+    const hit = cache.get(key); if (hit) { if (hit !== '-') out[f.getId()] = hit; continue; }
+    let url = '';
+    try {
+      let blob = null;
+      try { blob = f.getThumbnail(); } catch (x) { blob = null; }
+      if (blob && blob.getBytes().length <= THUMB_MAX_BYTES) url = 'data:' + (blob.getContentType() || 'image/png') + ';base64,' + Utilities.base64Encode(blob.getBytes());
+      else if (f.getSize() <= THUMB_MAX_BYTES && /^image\/(png|jpe?g|gif|webp)$/.test(f.getMimeType())) url = 'data:' + f.getMimeType() + ';base64,' + Utilities.base64Encode(f.getBlob().getBytes());
+    } catch (x) { url = ''; }
+    try { cache.put(key, url || '-', 21600); } catch (x) { /* too big for cache: skip */ }
+    if (url) out[f.getId()] = url;
+  }
+  return { thumbs: out };
 }

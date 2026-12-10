@@ -522,7 +522,7 @@
   function projectFiles(r) {
     var box = $('[data-files]'); if (!box) return;
     var body = $('[data-files-body]', box), acts = $('[data-files-actions]', box), count = $('[data-files-count]', box);
-    var st = { files: [], tab: 'all', cat: '', canEdit: false, folder: '', cats: [{ k: 'Other', g: 'Other' }], required: [], preset: '' };
+    var st = { files: [], tab: 'all', cat: '', canEdit: false, folder: '', cats: [{ k: 'Other', g: 'Other' }], required: [], preset: '', thumbs: {} };
     function draw() {
       var shown = st.files.filter(function (f) { return !st.cat || (f.category || 'Other') === st.cat; });
       var imgs = shown.filter(function (f) { return f.kind === 'Images'; }), docs = shown.filter(function (f) { return f.kind !== 'Images'; });
@@ -538,7 +538,7 @@
         '<select class="form-control form-control--sm" data-fcatsel aria-label="Show one kind of file"><option value="">All kinds</option>' + Object.keys(used).sort().map(function (k) { return '<option' + (k === st.cat ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select></div>' : '';
       var tools = function (f) { return st.canEdit ? '<span class="file-tools"><button type="button" class="file-btn" data-fedit="' + esc(f.id) + '" aria-label="Change what ' + esc(f.name) + ' is" title="Change type or note">' + ic('settings') + '</button><button type="button" class="file-btn file-btn--del" data-fdel="' + esc(f.id) + '" data-fname="' + esc(f.name) + '" aria-label="Remove ' + esc(f.name) + '" title="Remove">' + ic('trash') + '</button></span>' : ''; };
       var badge = function (f) { return '<span class="file-cat">' + esc(f.category || 'Uncategorised') + '</span>'; };
-      var grid = (st.tab !== 'doc' && imgs.length ? '<div class="file-grid">' + imgs.map(function (f) { return '<div class="file-tile"><a href="' + esc(f.url) + '" target="_blank" rel="noopener" title="' + esc(f.name) + '"><span class="file-thumb"><img src="' + esc(f.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer" /><span class="file-thumb-fallback">' + ic('image') + '<b>' + esc(extOf(f.name)) + '</b></span></span>' + badge(f) + '<span class="file-name">' + esc(f.name) + '</span>' + (f.note ? '<span class="file-note">' + esc(f.note) + '</span>' : '') + '<small>' + fsize(f.size) + ' · ' + ago(f.updated) + '</small></a>' + tools(f) + '</div>'; }).join('') + '</div>' : '');
+      var grid = (st.tab !== 'doc' && imgs.length ? '<div class="file-grid">' + imgs.map(function (f) { return '<div class="file-tile"><a href="' + esc(f.url) + '" target="_blank" rel="noopener" title="' + esc(f.name) + '"><span class="file-thumb' + (st.thumbs[f.id] || st.thumbsDone ? '' : ' file-thumb--wait') + '"><img src="' + esc(st.thumbs[f.id] || f.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer" /><span class="file-thumb-fallback">' + ic('image') + '<b>' + esc(extOf(f.name)) + '</b></span></span>' + badge(f) + '<span class="file-name">' + esc(f.name) + '</span>' + (f.note ? '<span class="file-note">' + esc(f.note) + '</span>' : '') + '<small>' + fsize(f.size) + ' · ' + ago(f.updated) + '</small></a>' + tools(f) + '</div>'; }).join('') + '</div>' : '');
       var list = (st.tab !== 'img' && docs.length ? '<ul class="file-list">' + docs.map(function (f) { return '<li><span class="file-ext">' + esc(extOf(f.name)) + '</span><a href="' + esc(f.url) + '" target="_blank" rel="noopener"><span class="file-row-top">' + badge(f) + '<b>' + esc(f.name) + '</b></span><small>' + (f.note ? esc(f.note) + ' · ' : '') + fsize(f.size) + ' · ' + ago(f.updated) + (f.by ? ' · ' + esc(f.by) : '') + '</small></a>' + tools(f) + '</li>'; }).join('') + '</ul>' : '');
       var empty = !shown.length || (st.tab === 'img' && !imgs.length) || (st.tab === 'doc' && !docs.length);
       body.innerHTML = req + tabs + grid + list +
@@ -546,7 +546,8 @@
         '<div class="files-progress" data-fprog hidden></div>';
     }
     function load() {
-      return api('projectFiles', { id: r.id }).then(function (d) { st.files = d.files || []; st.canEdit = !!d.canEdit; st.folder = d.folderUrl || ''; if (d.categories) st.cats = d.categories; st.required = d.required || []; draw(); })
+      return api('projectFiles', { id: r.id }).then(function (d) { st.files = d.files || []; st.canEdit = !!d.canEdit; st.folder = d.folderUrl || ''; if (d.categories) st.cats = d.categories; st.required = d.required || []; draw();
+          if (st.files.some(function (f) { return f.kind === 'Images'; })) api('projectThumbs', { id: r.id }).then(function (t) { st.thumbs = t.thumbs || {}; st.thumbsDone = true; draw(); }, function () { st.thumbsDone = true; draw(); }); })
         .catch(function (e) { count.textContent = '!'; body.innerHTML = '<p class="text-muted">' + esc((e && e.message) || 'Could not open the Drive folder.') + (/auth|permission|Drive/i.test((e && e.message) || '') && can('settings.edit') ? ' If you just updated the backend, open Apps Script and run <b>setupProjectFolders</b> once to give it access to Google Drive.' : '') + '</p>'; });
     }
     function takenNames() { var t = {}; st.files.forEach(function (f) { t[f.name.toLowerCase()] = 1; }); return t; }

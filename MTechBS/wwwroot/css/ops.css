@@ -528,3 +528,4 @@ button.req-chip:hover{border-color:var(--blue,#2563eb);color:var(--blue,#2563eb)
 .up-save{font-size:.82rem;color:var(--text-3)}.up-save b{color:var(--text);font-weight:700;word-break:break-word}
 @media (max-width:600px){.up-grid{grid-template-columns:1fr}.up-prev{width:52px;height:52px}.file-req-sum{margin-left:0}}
 .files-bar select.form-control{width:auto;max-width:240px}
+.file-thumb--wait img{opacity:0}.file-thumb--wait::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--text) 8%,transparent),transparent);animation:shimmer 1.2s infinite}@keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}.file-thumb{overflow:hidden}

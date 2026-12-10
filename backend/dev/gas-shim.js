@@ -72,9 +72,10 @@ function createGas(opts) {
       getUrl: () => 'https://drive.google.com/' + (kind === 'folder' ? 'drive/folders/' : 'file/d/') + id, getParents: () => iter(n.parent && dnodes.has(n.parent) ? [dnodes.get(n.parent).api] : []),
       getFoldersByName: nm => iter(live(id, 'folder').filter(f => f.getName() === nm)), getFolders: () => iter(live(id, 'folder')), getFiles: () => iter(live(id, 'file')),
       createFolder: nm => dnode('folder', nm, id).api,
-      createFile: blob => dnode('file', blob.name, id, { size: (blob.bytes || []).length, mime: blob.type }).api,
+      createFile: blob => dnode('file', blob.name, id, { size: (blob.bytes || []).length, mime: blob.type, bytes: blob.bytes || [] }).api,
       getSize: () => n.size || 0, getMimeType: () => n.mime || 'application/vnd.google-apps.folder', getLastUpdated: () => n.updated,
       setDescription: v => { n.desc = v; return n.api; }, getDescription: () => n.desc,
+      getThumbnail: () => null, getBlob: () => ({ getBytes: () => n.bytes || [], getContentType: () => n.mime }),
     };
     dnodes.set(id, n); return n;
   };
@@ -102,6 +103,7 @@ function createGas(opts) {
       getUuid: () => opts.uuid(),
       DigestAlgorithm: { SHA_256: 'sha256' },
       newBlob: (data, type, name) => ({ bytes: data, type, name, getAs: () => ({ setName() { return this; }, data, type: 'application/pdf' }) }),
+      base64Encode: bytes => { if (typeof Buffer !== 'undefined') return Buffer.from(bytes.map(x => x & 255)).toString('base64'); let bin = ''; bytes.forEach(x => { bin += String.fromCharCode(x & 255); }); return btoa(bin); },
       base64Decode: b64 => { if (typeof Buffer !== 'undefined') return Array.from(Buffer.from(b64, 'base64')); const bin = atob(b64), out = new Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; },
       computeDigest: (alg, s) => toSigned(opts.sha256(typeof s === 'string' ? enc(s) : Uint8Array.from(s, b => b & 255))),
     },

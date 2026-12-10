@@ -81,9 +81,10 @@ function createGas(opts) {
       getUrl: () => 'https://drive.google.com/' + (kind === 'folder' ? 'drive/folders/' : 'file/d/') + id, getParents: () => iter(n.parent && dnodes.has(n.parent) ? [dnodes.get(n.parent).api] : []),
       getFoldersByName: nm => iter(live(id, 'folder').filter(f => f.getName() === nm)), getFolders: () => iter(live(id, 'folder')), getFiles: () => iter(live(id, 'file')),
       createFolder: nm => dnode('folder', nm, id).api,
-      createFile: blob => dnode('file', blob.name, id, { size: (blob.bytes || []).length, mime: blob.type }).api,
+      createFile: blob => dnode('file', blob.name, id, { size: (blob.bytes || []).length, mime: blob.type, bytes: blob.bytes || [] }).api,
       getSize: () => n.size || 0, getMimeType: () => n.mime || 'application/vnd.google-apps.folder', getLastUpdated: () => n.updated,
       setDescription: v => { n.desc = v; return n.api; }, getDescription: () => n.desc,
+      getThumbnail: () => null, getBlob: () => ({ getBytes: () => n.bytes || [], getContentType: () => n.mime }),
     };
     dnodes.set(id, n); return n;
   };
@@ -111,6 +112,7 @@ function createGas(opts) {
       getUuid: () => opts.uuid(),
       DigestAlgorithm: { SHA_256: 'sha256' },
       newBlob: (data, type, name) => ({ bytes: data, type, name, getAs: () => ({ setName() { return this; }, data, type: 'application/pdf' }) }),
+      base64Encode: bytes => { if (typeof Buffer !== 'undefined') return Buffer.from(bytes.map(x => x & 255)).toString('base64'); let bin = ''; bytes.forEach(x => { bin += String.fromCharCode(x & 255); }); return btoa(bin); },
       base64Decode: b64 => { if (typeof Buffer !== 'undefined') return Array.from(Buffer.from(b64, 'base64')); const bin = atob(b64), out = new Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; },
       computeDigest: (alg, s) => toSigned(opts.sha256(typeof s === 'string' ? enc(s) : Uint8Array.from(s, b => b & 255))),
     },
@@ -575,7 +577,7 @@ function revokeSessions_(email) {
 const APP = {
   name: 'M-Tech Business Solutions',
   short: 'M-Tech',
-  version: '1.7.0',
+  version: '1.8.0',
   sessionDays: 7,
   privilegedSessionHours: 12,
   codeMinutes: 15,
@@ -2971,6 +2973,7 @@ Object.assign(ACTIONS, {
   projectUpload: b => projectUpload_(b),
   projectFileDelete: b => projectFileDelete_(b),
   projectFileUpdate: b => projectFileUpdate_(b),
+  projectThumbs: b => projectThumbs_(b),
 });
 
 /** Run once in the Apps Script editor after pasting: grants Drive access and creates folders for every project. */
@@ -3120,6 +3123,30 @@ function projectFileDelete_(b) {
   f.setTrashed(true);
   log_(user.Email, 'file_removed', p.ProjectID, name + ' (moved to Drive trash)');
   return { removed: true };
+}
+
+/** Small previews of a project's images as data URLs, so they show without the browser signing in to Google.
+ *  Drive's own thumbnail when it has one, else the image itself when small; cached for 6 hours. */
+const THUMB_MAX_BYTES = 90 * 1024;
+function projectThumbs_(b) {
+  const e = entity_('projects'); requirePerm_(b.token, e.view);
+  const p = mustFind_(e, b.id), images = subfolder_(projectFolder_(p), 'Images'), out = {}, cache = CacheService.getScriptCache();
+  const it = images.getFiles(); let n = 0;
+  while (it.hasNext() && n < 60) {
+    const f = it.next(); if (f.isTrashed()) continue; n++;
+    const key = 'th:' + f.getId() + ':' + new Date(f.getLastUpdated()).getTime();
+    const hit = cache.get(key); if (hit) { if (hit !== '-') out[f.getId()] = hit; continue; }
+    let url = '';
+    try {
+      let blob = null;
+      try { blob = f.getThumbnail(); } catch (x) { blob = null; }
+      if (blob && blob.getBytes().length <= THUMB_MAX_BYTES) url = 'data:' + (blob.getContentType() || 'image/png') + ';base64,' + Utilities.base64Encode(blob.getBytes());
+      else if (f.getSize() <= THUMB_MAX_BYTES && /^image\/(png|jpe?g|gif|webp)$/.test(f.getMimeType())) url = 'data:' + f.getMimeType() + ';base64,' + Utilities.base64Encode(f.getBlob().getBytes());
+    } catch (x) { url = ''; }
+    try { cache.put(key, url || '-', 21600); } catch (x) { /* too big for cache: skip */ }
+    if (url) out[f.getId()] = url;
+  }
+  return { thumbs: out };
 }
 
 /* Showcase workspaces for client demos (bundled only into wwwroot/js/demo-backend.js, never into the live backend).

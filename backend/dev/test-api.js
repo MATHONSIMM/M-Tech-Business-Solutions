@@ -172,6 +172,8 @@ const OWNER = 'owner@example.com';
   const rq = await must('projectFiles', { token: T, id: cp.id });
   ok(rq.required.find(x => x.k === 'Logo').n === 2 && rq.required.find(x => x.k === 'Agreement').n === 1 && rq.required.find(x => x.k === 'Company profile').n === 0 && rq.categories.length > 10, 'files: required checklist counts each kind');
   ok(!(await call('projectFileUpdate', { token: T, id: cp.id, fileId: upO.file.id, category: 'Logo' })).ok, 'files: cannot rename a file from another project');
+  const th = await must('projectThumbs', { token: T, id: cp.id });
+  ok(th.thumbs[lg1.file.id] === 'data:image/png;base64,' + png && !th.thumbs[ed.file.id], 'files: image previews come back as small data images (documents have none)');
   await must('save', { token: T, entity: 'projects', data: { id: cp.id, Name: 'Colour test project renamed' } });
   ok((await must('projectFiles', { token: T, id: cp.id })).files.length === 5, 'files: renaming the project keeps its files');
   const chk = await must('checkSystems', { token: T });
