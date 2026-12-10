@@ -19,7 +19,7 @@
 const APP = {
   name: 'M-Tech Business Solutions',
   short: 'M-Tech',
-  version: '1.8.0',
+  version: '2.0.0',
   sessionDays: 7,
   privilegedSessionHours: 12,
   codeMinutes: 15,
@@ -30,7 +30,7 @@ const TABS = {
   Users: ['Email', 'Name', 'Role', 'Status', 'Provider', 'Picture', 'Created', 'LastLogin', 'InvitedBy', 'PasswordHash', 'PasswordSalt', 'MfaSecret', 'MfaEnabledAt', 'RecoveryCodes',
     'Username', 'JobTitle', 'Profiles', 'MustChangePassword', 'ClientID'],
   AccessProfiles: ['ProfileID', 'Name', 'Description', 'Permissions', 'Updated', 'UpdatedBy'],
-  Clients: ['ClientID', 'Created', 'Name', 'Industry', 'ContactPerson', 'Email', 'Phone', 'VatNumber', 'Address', 'Website', 'Status', 'Owner', 'Notes', 'Updated', 'Demo', 'Color'],
+  Clients: ['ClientID', 'Created', 'Name', 'Industry', 'ContactPerson', 'Email', 'Phone', 'VatNumber', 'Address', 'Website', 'Status', 'Owner', 'Notes', 'Updated', 'Demo', 'Color', 'PortalToken', 'PortalUntil'],
   Leads: ['LeadID', 'Created', 'Name', 'Company', 'Email', 'Phone', 'Service', 'Budget', 'Message', 'Source', 'Stage', 'Owner', 'Value', 'NextAction', 'NextDate',
     'ClientID', 'ProjectID', 'LostReason', 'Updated', 'Demo'],
   Projects: ['ProjectID', 'Created', 'Name', 'ClientID', 'Service', 'Model', 'Package', 'Stage', 'Health', 'Progress', 'Owner', 'Start', 'Due', 'Value',

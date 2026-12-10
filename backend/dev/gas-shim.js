@@ -70,7 +70,7 @@ function createGas(opts) {
     n.api = {
       getId: () => id, getName: () => n.name, setName: v => { n.name = v; return n.api; }, isTrashed: () => n.trashed, setTrashed: v => { n.trashed = !!v; return n.api; },
       getUrl: () => 'https://drive.google.com/' + (kind === 'folder' ? 'drive/folders/' : 'file/d/') + id, getParents: () => iter(n.parent && dnodes.has(n.parent) ? [dnodes.get(n.parent).api] : []),
-      getFoldersByName: nm => iter(live(id, 'folder').filter(f => f.getName() === nm)), getFolders: () => iter(live(id, 'folder')), getFiles: () => iter(live(id, 'file')),
+      getFoldersByName: nm => iter(live(id, 'folder').filter(f => f.getName() === nm)), getFilesByName: nm => iter(live(id, 'file').filter(f => f.getName() === nm)), getFolders: () => iter(live(id, 'folder')), getFiles: () => iter(live(id, 'file')),
       createFolder: nm => dnode('folder', nm, id).api,
       createFile: blob => dnode('file', blob.name, id, { size: (blob.bytes || []).length, mime: blob.type, bytes: blob.bytes || [] }).api,
       getSize: () => n.size || 0, getMimeType: () => n.mime || 'application/vnd.google-apps.folder', getLastUpdated: () => n.updated,

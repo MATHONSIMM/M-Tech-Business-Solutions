@@ -297,6 +297,68 @@
   };
   var BOARD_DEFAULT = { requests: 1, leads: 0, projects: 1, tasks: 1, tickets: 1 };
   function boardPref(entity) { try { var v = localStorage.getItem('mtech-view-' + entity); if (v) return v === 'board'; } catch (e) { /* storage blocked */ } return !!BOARD_DEFAULT[entity]; }
+  /* Calendar: which date each kind of record sits on ([start, end] spans several days). Timeline: projects only. */
+  var CAL = { tasks: ['Due'], projects: ['Start', 'Due'], leads: ['NextDate'], requests: ['NextDate'], quotes: ['ValidUntil'], invoices: ['Due'], payments: ['Date'] };
+  function viewPref(entity) {
+    var v = ''; try { v = localStorage.getItem('mtech-view-' + entity) || ''; } catch (e) { /* storage blocked */ }
+    if (v === 'cal' && CAL[entity]) return 'cal'; if (v === 'time' && entity === 'projects') return 'time';
+    return BOARD[entity] && boardPref(entity) ? 'board' : 'table';
+  }
+  function fdate(d) { return d instanceof Date ? d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear() : date(d); }
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function dayOf(v) { if (!v) return null; var d = new Date(v); if (isNaN(d)) return null; return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function calItems(entity, rows) {
+    var keys = CAL[entity], out = [];
+    rows.forEach(function (r) {
+      var a = dayOf(r[keys[0]]), b = keys[1] ? dayOf(r[keys[1]]) : null;
+      if (!a && b) a = b; if (!a) return; if (!b || b < a) b = a;
+      var span = Math.round((b - a) / 864e5); if (span > 120) { b = a; span = 0; }
+      out.push({ r: r, a: a, b: b, tag: tagOf(entity, r)[0], title: cardTitle(entity, r), done: /^(Done|Paid|Completed|Cancelled|Accepted|Declined|Won|Lost)$/.test(r.Status || r.Stage || r.Shown || '') });
+    });
+    return out;
+  }
+  function calendar(entity, rows, st) {
+    var items = calItems(entity, rows), now = new Date(), today = ymd(now);
+    var m = st.month || new Date(now.getFullYear(), now.getMonth(), 1), first = new Date(m.getFullYear(), m.getMonth(), 1);
+    var start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+    var undated = rows.length - items.length, cells = '';
+    for (var i = 0; i < 42; i++) {
+      var d = new Date(start); d.setDate(start.getDate() + i); var key = ymd(d);
+      var here = items.filter(function (it) { return d >= it.a && d <= it.b; });
+      var late = function (it) { return !it.done && it.b < dayOf(now) && entity !== 'payments'; };
+      cells += '<div class="cal-day' + (d.getMonth() !== m.getMonth() ? ' cal-day--out' : '') + (key === today ? ' cal-day--today' : '') + ((d.getDay() + 6) % 7 > 4 ? ' cal-day--wkend' : '') + '"><span class="cal-num">' + d.getDate() + '</span>' +
+        here.slice(0, st.openDay === key ? 99 : 4).map(function (it) { return '<a class="cal-item' + (it.tag ? ' tagged' : '') + (it.done ? ' cal-item--done' : '') + (late(it) ? ' cal-item--late' : '') + '"' + tagStyle(it.tag) + ' href="#/' + entity + '/' + encodeURIComponent(it.r.id) + '" title="' + esc(it.title + (it.a < it.b ? ' (' + fdate(it.a) + ' to ' + fdate(it.b) + ')' : '')) + '">' + esc(it.title) + '</a>'; }).join('') +
+        (here.length > 4 && st.openDay !== key ? '<button type="button" class="cal-more" data-calday="' + key + '">+' + (here.length - 4) + ' more</button>' : '') + '</div>';
+    }
+    var title = m.toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' });
+    var inMonth = items.filter(function (it) { return it.b >= first && it.a < new Date(m.getFullYear(), m.getMonth() + 1, 1); }).length;
+    return '<div class="cal"><div class="cal-head"><div class="cal-nav"><button type="button" class="btn btn--ghost btn--sm" data-calmove="-1" aria-label="Previous month">‹</button><h3>' + esc(title) + '</h3><button type="button" class="btn btn--ghost btn--sm" data-calmove="1" aria-label="Next month">›</button><button type="button" class="btn btn--ghost btn--sm" data-calmove="0">Today</button></div>' +
+      '<span class="text-muted">' + inMonth + ' this month' + (undated ? ' · ' + undated + ' without a ' + CAL[entity].map(function (k) { return k === 'NextDate' ? 'next action date' : k === 'ValidUntil' ? 'valid-until date' : k.toLowerCase() + ' date'; }).join(' or ') : '') + '</span></div>' +
+      '<div class="cal-grid" role="grid">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (w) { return '<div class="cal-wd">' + w + '</div>'; }).join('') + cells + '</div></div>';
+  }
+  /* Timeline: one bar per project from start to due date, across the months */
+  function timeline(rows, st) {
+    var items = calItems('projects', rows).filter(function (it) { return it.r.Start || it.r.Due; });
+    var undated = rows.length - items.length;
+    if (!items.length) return '<div class="empty">No projects have a start or due date yet. Add them under Edit to see the timeline.</div>';
+    var min = items.reduce(function (x, it) { return it.a < x ? it.a : x; }, items[0].a), max = items.reduce(function (x, it) { return it.b > x ? it.b : x; }, items[0].b);
+    var now = dayOf(new Date());
+    var from = new Date(Math.min(min, now)); from = new Date(from.getFullYear(), from.getMonth(), 1);
+    var to = new Date(Math.max(max, now)); to = new Date(to.getFullYear(), to.getMonth() + 1, 1);
+    var total = (to - from) / 864e5, pct = function (d) { return Math.max(0, Math.min(100, (d - from) / 864e5 / total * 100)); };
+    var months = '', mm = new Date(from);
+    while (mm < to) { var nx = new Date(mm.getFullYear(), mm.getMonth() + 1, 1); months += '<span style="left:' + pct(mm) + '%;width:' + (pct(nx) - pct(mm)) + '%">' + mm.toLocaleDateString('en-ZA', { month: 'short' }) + (mm.getMonth() === 0 || mm.getTime() === from.getTime() ? ' ' + mm.getFullYear() : '') + '</span>'; mm = nx; }
+    items.sort(function (x, y) { return x.a - y.a; });
+    return '<div class="tl"><div class="tl-scale"><div class="tl-label"></div><div class="tl-track tl-months">' + months + '</div></div>' +
+      items.map(function (it) {
+        var l = pct(it.a), w = Math.max(1.2, pct(new Date(it.b.getTime() + 864e5)) - l), prog = Math.max(0, Math.min(100, Number(it.r.Progress) || 0));
+        var late = !it.done && it.r.Due && it.b < now && !/Completed|Support/.test(it.r.Stage || '');
+        return '<div class="tl-row"><a class="tl-label" href="#/projects/' + encodeURIComponent(it.r.id) + '">' + tagDot(it.tag) + '<b>' + esc(it.title) + '</b><small>' + esc(it.r.Stage || '') + (it.r.ClientID ? ' · ' + esc(nm(it.r.ClientID)) : '') + '</small></a>' +
+          '<div class="tl-track"><a class="tl-bar' + (it.tag ? ' tagged' : '') + (late ? ' tl-bar--late' : '') + '" style="left:' + l + '%;width:' + w + '%' + (it.tag ? ';--tag:' + it.tag : '') + '" href="#/projects/' + encodeURIComponent(it.r.id) + '" title="' + esc(it.title + ': ' + fdate(it.a) + ' to ' + fdate(it.b) + ', ' + prog + '% done') + '"><i style="width:' + prog + '%"></i><span>' + prog + '%</span></a></div></div>';
+      }).join('') +
+      '<div class="tl-now" style="left:calc(var(--tl-label) + (100% - var(--tl-label)) * ' + (pct(now) / 100) + ')"><span>Today</span></div></div>' +
+      (undated ? '<p class="text-muted tl-note">' + undated + ' project' + (undated === 1 ? '' : 's') + ' without dates ' + (undated === 1 ? 'is' : 'are') + ' not shown.</p>' : '');
+  }
   function progress(p) { p = Number(p) || 0; return '<span class="prog"><i style="width:' + Math.min(100, p) + '%"></i></span><small>' + p + '%</small>'; }
   function health(r) { if (!r.LastChecked) return '<span class="text-muted">Not checked</span>'; return '<span class="dot dot--' + (r.Health === 'Up' ? 'up' : 'down') + '"></span>' + esc(r.Health) + ' <small>' + ago(r.LastChecked) + '</small>'; }
   function cell(c, r) {
@@ -320,7 +382,7 @@
   function listPage(entity, extra) {
     extra = extra || {};
     setTitle(TITLE[entity]);
-    var st = (S.listState[entity] = S.listState[entity] || { q: '', f: {}, board: !!BOARD[entity] && boardPref(entity) });
+    var st = (S.listState[entity] = S.listState[entity] || { q: '', f: {}, view: viewPref(entity) }); if (!st.view) st.view = viewPref(entity); st.board = st.view === 'board';
     return api('list', { entity: entity }).then(function (d) {
       mergeRefs(d);
       var rows = d.rows.map(function (r) { r._canEdit = d.canEdit; return r; });
@@ -329,7 +391,7 @@
       var opts = {}; fl.forEach(function (k) { opts[k] = Array.from(new Set(rows.map(function (r) { return r[k]; }).filter(Boolean))).sort(); });
       var canNew = entity !== 'payments' && entity !== 'invoices' ? d.canEdit : can('invoices.edit');
       view.innerHTML = '<div class="page-intro"><div><h1>' + TITLE[entity] + '</h1><p>' + esc(extra.intro || '') + '</p></div><div class="toolbar-right">' + (extra.buttons || '') +
-        (BOARD[entity] ? '<div class="seg"><button class="seg-btn' + (st.board ? '' : ' on') + '" data-view="table">List</button><button class="seg-btn' + (st.board ? ' on' : '') + '" data-view="board">Board</button></div>' : '') +
+        (BOARD[entity] || CAL[entity] ? '<div class="seg view-seg">' + [['table', 'List', 1], ['board', 'Board', BOARD[entity]], ['cal', 'Calendar', CAL[entity]], ['time', 'Timeline', entity === 'projects']].filter(function (v) { return v[2]; }).map(function (v) { return '<button class="seg-btn' + (st.view === v[0] ? ' on' : '') + '" data-view="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>' : '') +
         '<button class="btn btn--ghost btn--sm" data-export>' + ic('file') + ' Export CSV</button>' + (canNew && entity !== 'payments' ? '<button class="btn btn--primary btn--sm" data-new>+ New ' + LABEL[entity] + '</button>' : '') + '</div></div>' +
         (extra.top || '') +
         (entity === 'projects' && d.canEdit && rows.some(function (r) { return !okColor(r.Color); }) ? '<div class="alert alert--info color-hint">' + ic('info') + '<span><b>' + rows.filter(function (r) { return !okColor(r.Color); }).length + ' project(s) have no colour yet.</b> Give each one its own colour so its tasks, systems, tickets and invoices are easy to spot. You can change any colour later under Edit.</span><button class="btn btn--primary btn--sm" data-autocolor>Give each project a colour</button></div>' : '') +
@@ -350,7 +412,7 @@
         kb.hidden = !kl.length;
         kb.innerHTML = kl.length ? '<span class="tag-key-label">Colours</span>' + kl.map(function (c) { var names = Object.keys(keys[c].names); return '<button type="button" class="tag-chip' + (st.tag === c ? ' on' : '') + '" data-tag="' + c + '"' + tagStyle(c) + ' aria-pressed="' + (st.tag === c) + '">' + esc(names.slice(0, 2).join(', ') + (names.length > 2 ? ' +' + (names.length - 2) : '') || 'Tagged') + ' <small>' + keys[c].n + '</small></button>'; }).join('') + (st.tag ? '<button type="button" class="btn btn--ghost btn--sm" data-tag="">Show all</button>' : '') : '';
         $('[data-count-label]').textContent = shown.length + ' of ' + rows.length;
-        $('[data-list]').innerHTML = st.board && BOARD[entity] ? board(entity, shown) : table(entity, shown, { empty: rows.length ? 'Nothing matches the filter.' : 'No ' + TITLE[entity].toLowerCase() + ' yet.' });
+        $('[data-list]').innerHTML = st.view === 'board' && BOARD[entity] ? board(entity, shown) : st.view === 'cal' && CAL[entity] ? calendar(entity, shown, st) : st.view === 'time' && entity === 'projects' ? timeline(shown, st) : table(entity, shown, { empty: rows.length ? 'Nothing matches the filter.' : 'No ' + TITLE[entity].toLowerCase() + ' yet.' });
         S.lastRows = shown;
       };
       draw();
@@ -390,7 +452,9 @@
           return;
         }
         var tb = e.target.closest('[data-tag]'); if (tb) { var tc = tb.getAttribute('data-tag'); st.tag = st.tag === tc ? '' : tc; draw(); return; }
-        var vb = e.target.closest('[data-view]'); if (vb) { st.board = vb.getAttribute('data-view') === 'board'; try { localStorage.setItem('mtech-view-' + entity, st.board ? 'board' : 'list'); } catch (x) { /* storage blocked */ } $$('[data-view]').forEach(function (b) { b.classList.toggle('on', b === vb); }); draw(); }
+        var cm = e.target.closest('[data-calmove]'); if (cm) { var dlt = +cm.getAttribute('data-calmove'), base = st.month || new Date(new Date().getFullYear(), new Date().getMonth(), 1); st.month = dlt ? new Date(base.getFullYear(), base.getMonth() + dlt, 1) : null; draw(); return; }
+        var cd = e.target.closest('[data-calday]'); if (cd) { st.openDay = cd.getAttribute('data-calday'); draw(); return; }
+        var vb = e.target.closest('[data-view]'); if (vb) { st.view = vb.getAttribute('data-view'); st.board = st.view === 'board'; try { localStorage.setItem('mtech-view-' + entity, st.view === 'table' ? 'list' : st.view); } catch (x) { /* storage blocked */ } $$('[data-view]').forEach(function (b) { b.classList.toggle('on', b === vb); }); draw(); }
         if (e.target.closest('[data-export]')) {
           var cols = Object.keys(rows[0] || {}).filter(function (k) { return k[0] !== '_' && k !== 'Lines' && k !== 'id'; });
           download(entity + '-' + today() + '.csv', csv([cols].concat(S.lastRows.map(function (r) { return cols.map(function (k) { return r[k]; }); }))));
@@ -519,6 +583,57 @@
     while (taken[name.toLowerCase()]) name = base + ' ' + (n++) + ext;
     return name;
   }
+  /* Client portal link: copy, WhatsApp, email, renew, switch off. ask = list of files still needed (optional). */
+  function portalShare(clientId, opt) {
+    opt = opt || {};
+    Promise.all([api('portalLink', { clientId: clientId, projectId: opt.projectId || '' }), api('get', { entity: 'clients', id: clientId }).catch(function () { return null; })]).then(function (res) {
+      var x = res[0], c = (res[1] && res[1].record) || {}, first = String(c.ContactPerson || '').split(' ')[0] || 'there', company = (S.settings && S.settings.company_name) || 'M-Tech Business Solutions';
+      var msg = opt.ask && opt.ask.length
+        ? 'Hi ' + first + ', to keep ' + (opt.projectName || 'your project') + ' moving we still need: ' + opt.ask.join(', ') + '. You can send them here (no password needed): ' + x.url + '\nThank you! ' + company
+        : 'Hi ' + first + ', here is your private client portal with ' + company + '. You can see your project progress, send us files, view quotations and invoices, and ask for support: ' + x.url;
+      var phone = String(c.Phone || '').replace(/\D/g, '').replace(/^0/, '27');
+      var m = modal('<h2 class="modal-title">' + (opt.ask ? 'Ask ' + esc(c.Name || 'the client') + ' for files' : 'Client portal for ' + esc(c.Name || clientId)) + '</h2>' +
+        '<p class="text-muted modal-sub">Private link, no password. Works until <b>' + date(x.until) + '</b>. The client only sees their own projects, files, quotations, invoices and support requests.</p>' +
+        '<label class="form-label" for="pl-msg">Message</label><textarea class="form-control" id="pl-msg" rows="5">' + esc(msg) + '</textarea>' +
+        '<div class="share-row"><input class="form-control" id="pl-link" readonly value="' + esc(x.url) + '" aria-label="Portal link" /><button class="btn btn--ghost" id="pl-copy">Copy link</button></div>' +
+        '<div class="modal-actions modal-actions--split"><span><button class="btn btn--ghost btn--sm" id="pl-renew" title="Makes a new link; the old one stops working">New link</button> <button class="btn btn--ghost btn--sm btn--danger-text" id="pl-off">Switch off</button></span>' +
+        '<span><a class="btn btn--ghost" id="pl-mail" href="#">Email</a> <a class="btn btn--primary" id="pl-wa" href="#" target="_blank" rel="noopener">' + ic('whatsapp') + ' Send on WhatsApp</a></span></div>', 'modal--wide');
+      var link = function () { return $('#pl-link', m.el).value; }, text = function () { return $('#pl-msg', m.el).value; };
+      var refresh = function () {
+        $('#pl-wa', m.el).href = 'https://wa.me/' + (phone.length >= 10 ? phone : '') + '?text=' + encodeURIComponent(text());
+        $('#pl-mail', m.el).href = 'mailto:' + encodeURIComponent(c.Email || '') + '?subject=' + encodeURIComponent(opt.ask ? 'Files we need for ' + (opt.projectName || 'your project') : 'Your client portal with ' + company) + '&body=' + encodeURIComponent(text());
+      };
+      refresh(); $('#pl-msg', m.el).addEventListener('input', refresh);
+      $('#pl-copy', m.el).addEventListener('click', function () { (navigator.clipboard ? navigator.clipboard.writeText(link()) : Promise.reject()).then(function () { toast('Link copied'); }, function () { $('#pl-link', m.el).select(); document.execCommand('copy'); toast('Link copied'); }); });
+      $('#pl-renew', m.el).addEventListener('click', function () {
+        confirmBox('Make a new portal link? The old link stops working straight away.', 'New link').then(function (yes) { if (!yes) return;
+          api('portalLink', { clientId: clientId, projectId: opt.projectId || '', renew: true }).then(function (y) { $('#pl-msg', m.el).value = text().split(link()).join(y.url); $('#pl-link', m.el).value = y.url; refresh(); toast('New link made'); }, fail); });
+      });
+      $('#pl-off', m.el).addEventListener('click', function () {
+        confirmBox('Switch off this client’s portal? Their link stops working until you make a new one.', 'Switch off').then(function (yes) { if (!yes) return;
+          api('portalRevoke', { clientId: clientId }).then(function () { m.close(); toast('Portal switched off'); if (opt.after) opt.after(); }, fail); });
+      });
+      if (opt.after) opt.after();
+    }, fail);
+  }
+
+  /* a small JPEG preview (max 480px) made in the browser from a File or a data URL; resolves '' if it can't */
+  function makePreview(src) {
+    return new Promise(function (res) {
+      var url = typeof src === 'string' ? src : URL.createObjectURL(src), img = new Image();
+      var done = function (v) { if (typeof src !== 'string') URL.revokeObjectURL(url); res(v || ''); };
+      img.onload = function () {
+        try {
+          var k = Math.min(1, 480 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+          var g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+          var out = c.toDataURL('image/jpeg', 0.78); done(out.length * 0.75 < 150 * 1024 ? out.replace(/^data:image\/jpeg;base64,/, '') : c.toDataURL('image/jpeg', 0.55).replace(/^data:image\/jpeg;base64,/, ''));
+        } catch (e) { done(''); }
+      };
+      img.onerror = function () { done(''); };
+      img.src = url;
+    });
+  }
   function projectFiles(r) {
     var box = $('[data-files]'); if (!box) return;
     var body = $('[data-files-body]', box), acts = $('[data-files-actions]', box), count = $('[data-files-count]', box);
@@ -528,6 +643,7 @@
       var imgs = shown.filter(function (f) { return f.kind === 'Images'; }), docs = shown.filter(function (f) { return f.kind !== 'Images'; });
       count.textContent = st.files.length;
       acts.innerHTML = (st.folder ? '<a class="btn btn--ghost btn--sm" href="' + esc(st.folder) + '" target="_blank" rel="noopener">' + ic('external') + ' Open in Drive</a>' : '') +
+        (st.canEdit && r.ClientID ? '<button type="button" class="btn btn--ghost btn--sm" data-fask>' + ic('whatsapp') + ' Ask client for files</button>' : '') +
         (st.canEdit ? '<label class="btn btn--primary btn--sm files-pick">' + ic('upload') + ' Upload files<input type="file" multiple data-files-input hidden /></label>' : '');
       var req = st.required.length ? '<div class="file-req"><span class="file-req-label">Every project needs</span>' + st.required.map(function (q) {
         return q.n ? '<button type="button" class="req-chip req-chip--ok" data-fcat="' + esc(q.k) + '" title="Show ' + esc(q.k) + ' files">' + ic('check') + esc(q.k) + (q.n > 1 ? ' <small>' + q.n + '</small>' : '') + '</button>'
@@ -547,8 +663,20 @@
     }
     function load() {
       return api('projectFiles', { id: r.id }).then(function (d) { st.files = d.files || []; st.canEdit = !!d.canEdit; st.folder = d.folderUrl || ''; if (d.categories) st.cats = d.categories; st.required = d.required || []; draw();
-          if (st.files.some(function (f) { return f.kind === 'Images'; })) api('projectThumbs', { id: r.id }).then(function (t) { st.thumbs = t.thumbs || {}; st.thumbsDone = true; draw(); }, function () { st.thumbsDone = true; draw(); }); })
+          if (st.files.some(function (f) { return f.kind === 'Images'; })) api('projectThumbs', { id: r.id }).then(function (t) { st.thumbs = t.thumbs || {}; st.thumbsDone = true; draw(); healPreviews(t.missing || []); }, function () { st.thumbsDone = true; draw(); }); })
         .catch(function (e) { count.textContent = '!'; body.innerHTML = '<p class="text-muted">' + esc((e && e.message) || 'Could not open the Drive folder.') + (/auth|permission|Drive/i.test((e && e.message) || '') && can('settings.edit') ? ' If you just updated the backend, open Apps Script and run <b>setupProjectFolders</b> once to give it access to Google Drive.' : '') + '</p>'; });
+    }
+    /* older images without a preview: fetch once, shrink here, save the preview so it shows next time too */
+    function healPreviews(ids) {
+      if (!st.canEdit) return;
+      ids.slice(0, 12).reduce(function (pr, id) {
+        return pr.then(function () {
+          return api('projectFileData', { id: r.id, fileId: id })
+            .then(function (d) { return makePreview('data:' + d.mime + ';base64,' + d.data); })
+            .then(function (pv) { if (!pv) return; st.thumbs[id] = 'data:image/jpeg;base64,' + pv; draw(); return api('projectSetPreview', { id: r.id, fileId: id, preview: pv }); })
+            .catch(function () { /* stays as an icon */ });
+        });
+      }, Promise.resolve());
     }
     function takenNames() { var t = {}; st.files.forEach(function (f) { t[f.name.toLowerCase()] = 1; }); return t; }
     /* step 1: say what each file is (type and an optional note), see the name it will get */
@@ -592,7 +720,7 @@
         return pr.then(function () {
           prog.innerHTML = '<span class="spinner"></span> Uploading ' + (i + 1) + ' of ' + jobs.length + ': <b>' + esc(j.f.name) + '</b>';
           return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).replace(/^data:[^,]*,/, '')); }; fr.onerror = function () { rej(new Error('Could not read ' + j.f.name)); }; fr.readAsDataURL(j.f); })
-            .then(function (b64) { return api('projectUpload', { id: r.id, name: j.f.name, mime: j.f.type || '', data: b64, category: j.category, note: j.note }); })
+            .then(function (b64) { return (/^image\//.test(j.f.type || '') ? makePreview(j.f) : Promise.resolve('')).then(function (pv) { return api('projectUpload', { id: r.id, name: j.f.name, mime: j.f.type || '', data: b64, category: j.category, note: j.note, preview: pv }); }); })
             .then(function () { done++; }, function (e) { toast(j.f.name + ': ' + ((e && e.message) || 'upload failed'), 'bad'); });
         });
       }, Promise.resolve()).then(function () { if (done) toast(done + ' file' + (done === 1 ? '' : 's') + ' saved to Google Drive'); return load(); });
@@ -616,6 +744,7 @@
       var t = e.target.closest('[data-ftab]'); if (t) { st.tab = t.getAttribute('data-ftab'); draw(); return; }
       var c = e.target.closest('[data-fcat]'); if (c) { st.cat = st.cat === c.getAttribute('data-fcat') ? '' : c.getAttribute('data-fcat'); draw(); return; }
       var n = e.target.closest('[data-fneed]'); if (n) { picker(n.getAttribute('data-fneed')); return; }
+      if (e.target.closest('[data-fask]')) { portalShare(r.ClientID, { projectId: r.id, projectName: r.Name, ask: st.required.filter(function (q) { return !q.n; }).map(function (q) { return q.k.toLowerCase(); }) }); return; }
       var ed = e.target.closest('[data-fedit]'); if (ed) { e.preventDefault(); var f = st.files.filter(function (x) { return x.id === ed.getAttribute('data-fedit'); })[0]; if (f) editFile(f); return; }
       var d = e.target.closest('[data-fdel]');
       if (d) { e.preventDefault(); confirmBox('Remove ' + d.getAttribute('data-fname') + ' from this project? It moves to the Google Drive trash, where you can restore it for 30 days.', 'Remove').then(function (yes) { if (yes) api('projectFileDelete', { id: r.id, fileId: d.getAttribute('data-fdel') }).then(function () { toast('File moved to Drive trash'); load(); }, fail); }); }
@@ -691,7 +820,12 @@
       if (can('quotes.edit')) add.quotes = { ClientID: r.id };
       if (can('invoices.edit')) add.invoices = { ClientID: r.id };
       if (can('subs.edit')) add.subscriptions = { ClientID: r.id };
-      return { add: add, side: '<section class="card stat-card"><div class="stat"><small>Projects</small><b>' + (d.related.projects || []).length + '</b></div><div class="stat"><small>Systems</small><b>' + (d.related.systems || []).length + '</b></div>' +
+      var portalOn = !!r.PortalOn;
+      var portal = d.canEdit ? '<section class="card portal-card"><div><h2 class="card-title">' + ic('globe') + ' Client portal <span class="badge ' + (portalOn ? 'badge--ok' : '') + '">' + (portalOn ? 'On until ' + date(r.PortalUntil) : 'Off') + '</span></h2>' +
+        '<p class="text-muted">A private link where ' + esc(r.ContactPerson || r.Name) + ' sees project progress, sends files, reads quotations and invoices, and asks for support. No password needed.</p></div>' +
+        '<button class="btn btn--primary btn--sm" data-portal="' + esc(r.id) + '">' + (portalOn ? 'Share portal link' : 'Create portal link') + '</button></section>' : '';
+      return { add: add, top: portal, after: function () { var b = $('[data-portal]'); if (b) b.addEventListener('click', function () { portalShare(r.id, { after: function () { invalidate('clients'); } }); }); },
+        side: '<section class="card stat-card"><div class="stat"><small>Projects</small><b>' + (d.related.projects || []).length + '</b></div><div class="stat"><small>Systems</small><b>' + (d.related.systems || []).length + '</b></div>' +
         (can('invoices.view') ? '<div class="stat"><small>Owes us</small><b class="' + (bal ? 'late' : '') + '">' + money(bal) + '</b></div>' : '') + (can('subs.view') ? '<div class="stat"><small>Monthly plans</small><b>' + money(subs.reduce(function (s, x) { return s + Number(x.Monthly || 0); }, 0)) + '</b></div>' : '') + '</section>' };
     },
     projects: function (r, d) {
@@ -1414,7 +1548,7 @@
       });
     }
     // the live backend must match this app: warn administrators if Apps Script is still running an older deployment
-    var NEED = '1.7.0', cmp = function (a, b) { a = String(a).split('.').map(Number); b = b.split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0); } return 0; };
+    var NEED = '2.0.0', cmp = function (a, b) { a = String(a).split('.').map(Number); b = b.split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0); } return 0; };
     if (!A.demo && (S.backendVersion === 'old' || cmp(S.backendVersion, NEED) < 0) && can('settings.manage')) {
       var warn = document.createElement('div'); warn.className = 'backend-warn';
       warn.innerHTML = ic('info') + '<span><b>The backend needs updating.</b> Apps Script is still running an older version (' + esc(S.backendVersion === 'old' ? 'before ' + NEED : S.backendVersion) + '), so some screens may not work. In Apps Script: paste the latest MTech-Backend.gs, Save, then Deploy, Manage deployments, Edit (pencil) on the existing deployment, Version: New version, Deploy.</span>';

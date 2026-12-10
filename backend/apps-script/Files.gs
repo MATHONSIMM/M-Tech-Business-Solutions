@@ -27,6 +27,8 @@ Object.assign(ACTIONS, {
   projectFileDelete: b => projectFileDelete_(b),
   projectFileUpdate: b => projectFileUpdate_(b),
   projectThumbs: b => projectThumbs_(b),
+  projectFileData: b => projectFileData_(b),
+  projectSetPreview: b => projectSetPreview_(b),
 });
 
 /** Run once in the Apps Script editor after pasting: grants Drive access and creates folders for every project. */
@@ -126,6 +128,11 @@ function projectUpload_(b) {
   const e = entity_('projects'), user = requirePerm_(b.token, e.view);
   const p = mustFind_(e, b.id);
   if (!canEditRecord_(user, 'projects', p)) throw userError_('You do not have permission to add files to this project.', 'forbidden');
+  return storeUpload_(p, b, user.Email);
+}
+
+/** Save one uploaded file into a project's folder (staff or the client portal). */
+function storeUpload_(p, b, by) {
   const name = String(b.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().slice(0, 150);
   if (!name || !UPLOAD_EXT.test(name)) throw userError_('That file type is not allowed. Use images, PDF, Office documents, text, zip or media files.');
   const data = String(b.data || '');
@@ -138,8 +145,9 @@ function projectUpload_(b) {
   const category = cleanCategory_(b.category), note = cleanNote_(b.note);
   const target = subfolder_(projectFolder_(p), kind), saveAs = fileNameFor_(target, category, note, extOf_(name), '', name);
   const f = target.createFile(Utilities.newBlob(bytes, mime, saveAs));
-  f.setDescription(fileDesc_(category, note, user.Email));
-  log_(user.Email, 'file_uploaded', p.ProjectID, saveAs + ' (from ' + name + ')');
+  f.setDescription(fileDesc_(category, note, by));
+  if (kind === 'Images' && b.preview) { try { savePreview_(f.getId(), b.preview); } catch (x) { /* preview is optional */ } }
+  log_(by === 'Client' ? 'client' : by, 'file_uploaded', p.ProjectID, saveAs + ' (from ' + name + ')');
   return { file: fileOut_(f, kind) };
 }
 
@@ -174,30 +182,58 @@ function projectFileDelete_(b) {
   const f = projectFileInside_(p, b.fileId).file;
   const name = f.getName();
   f.setTrashed(true);
+  try { const pit = previewsFolder_().getFilesByName(f.getId() + '.jpg'); while (pit.hasNext()) pit.next().setTrashed(true); } catch (x) { /* no preview */ }
   log_(user.Email, 'file_removed', p.ProjectID, name + ' (moved to Drive trash)');
   return { removed: true };
 }
 
-/** Small previews of a project's images as data URLs, so they show without the browser signing in to Google.
- *  Drive's own thumbnail when it has one, else the image itself when small; cached for 6 hours. */
-const THUMB_MAX_BYTES = 90 * 1024;
+/** Small previews of a project's images, shown without the browser signing in to Google.
+ *  The browser makes a small JPEG when it uploads (or later, once, for older images); it is kept in
+ *  "M-Tech Project Files/_previews" as "<fileId>.jpg". Drive's own thumbnail is the fallback. */
+const PREVIEW_MAX_BYTES = 150 * 1024;
+const PREVIEW_SOURCE_MAX = 8 * 1024 * 1024;
+function previewsFolder_() { return subfolder_(filesRoot_(), '_previews'); }
+function previewMap_() {
+  const m = {}, it = previewsFolder_().getFiles();
+  while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) m[f.getName()] = f; }
+  return m;
+}
+function savePreview_(fileId, b64) {
+  const data = String(b64 || '').replace(/^data:image\/jpeg;base64,/, '').replace(/\s/g, '');
+  if (!data || !/^[A-Za-z0-9+/=]+$/.test(data) || data.length * 3 / 4 > PREVIEW_MAX_BYTES) return false;
+  const bytes = Utilities.base64Decode(data);
+  if (bytes.length < 4 || (bytes[0] & 255) !== 0xFF || (bytes[1] & 255) !== 0xD8) return false; // must be a JPEG
+  const folder = previewsFolder_(), it = folder.getFilesByName(fileId + '.jpg');
+  while (it.hasNext()) it.next().setTrashed(true);
+  folder.createFile(Utilities.newBlob(bytes, 'image/jpeg', fileId + '.jpg'));
+  return true;
+}
 function projectThumbs_(b) {
   const e = entity_('projects'); requirePerm_(b.token, e.view);
-  const p = mustFind_(e, b.id), images = subfolder_(projectFolder_(p), 'Images'), out = {}, cache = CacheService.getScriptCache();
+  const p = mustFind_(e, b.id), images = subfolder_(projectFolder_(p), 'Images'), out = {}, missing = [], prev = previewMap_();
   const it = images.getFiles(); let n = 0;
-  while (it.hasNext() && n < 60) {
+  while (it.hasNext() && n < 80) {
     const f = it.next(); if (f.isTrashed()) continue; n++;
-    const key = 'th:' + f.getId() + ':' + new Date(f.getLastUpdated()).getTime();
-    const hit = cache.get(key); if (hit) { if (hit !== '-') out[f.getId()] = hit; continue; }
-    let url = '';
-    try {
-      let blob = null;
-      try { blob = f.getThumbnail(); } catch (x) { blob = null; }
-      if (blob && blob.getBytes().length <= THUMB_MAX_BYTES) url = 'data:' + (blob.getContentType() || 'image/png') + ';base64,' + Utilities.base64Encode(blob.getBytes());
-      else if (f.getSize() <= THUMB_MAX_BYTES && /^image\/(png|jpe?g|gif|webp)$/.test(f.getMimeType())) url = 'data:' + f.getMimeType() + ';base64,' + Utilities.base64Encode(f.getBlob().getBytes());
-    } catch (x) { url = ''; }
-    try { cache.put(key, url || '-', 21600); } catch (x) { /* too big for cache: skip */ }
-    if (url) out[f.getId()] = url;
+    const id = f.getId(), pf = prev[id + '.jpg'];
+    if (pf) { out[id] = 'data:image/jpeg;base64,' + Utilities.base64Encode(pf.getBlob().getBytes()); continue; }
+    let blob = null;
+    try { blob = f.getThumbnail(); } catch (x) { blob = null; }
+    if (blob && blob.getBytes().length <= PREVIEW_MAX_BYTES) out[id] = 'data:' + (blob.getContentType() || 'image/png') + ';base64,' + Utilities.base64Encode(blob.getBytes());
+    else if (f.getSize() <= PREVIEW_SOURCE_MAX && /^image\/(png|jpe?g|gif|webp|bmp)$/.test(f.getMimeType())) missing.push(id);
   }
-  return { thumbs: out };
+  return { thumbs: out, missing };
+}
+/** The image itself, so the browser can make a preview for an older upload (project images only, up to 8 MB). */
+function projectFileData_(b) {
+  const e = entity_('projects'), user = requirePerm_(b.token, e.view);
+  const p = mustFind_(e, b.id), found = projectFileInside_(p, b.fileId);
+  if (found.kind !== 'Images' || found.file.getSize() > PREVIEW_SOURCE_MAX) throw userError_('No preview for that file.');
+  return { mime: found.file.getMimeType(), data: Utilities.base64Encode(found.file.getBlob().getBytes()) };
+}
+function projectSetPreview_(b) {
+  const e = entity_('projects'), user = requirePerm_(b.token, e.view);
+  const p = mustFind_(e, b.id), found = projectFileInside_(p, b.fileId);
+  if (found.kind !== 'Images') throw userError_('Previews are for images only.');
+  if (!savePreview_(found.file.getId(), b.preview)) throw userError_('That preview could not be saved.');
+  return { saved: true };
 }

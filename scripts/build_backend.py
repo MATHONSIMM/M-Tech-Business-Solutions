@@ -12,7 +12,7 @@ Order matters: Vendor, Security, Core, Ops, Seed.
 import pathlib, datetime
 root = pathlib.Path(__file__).resolve().parent.parent
 gs = root / "backend" / "apps-script"
-order = ["Vendor.gs", "Security.gs", "Core.gs", "Ops.gs", "Seed.gs", "Pricing.gs", "Advisor.gs", "Accept.gs", "Files.gs"]
+order = ["Vendor.gs", "Security.gs", "Core.gs", "Ops.gs", "Seed.gs", "Pricing.gs", "Advisor.gs", "Accept.gs", "Files.gs", "Portal.gs"]
 code = "".join(f"\n/* ======================= {f} ======================= */\n" + (gs / f).read_text(encoding="utf-8") for f in order)
 
 out = gs / "dist" / "MTech-Backend.gs"

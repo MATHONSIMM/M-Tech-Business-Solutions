@@ -1,133 +1,47 @@
+@inject Microsoft.Extensions.Options.IOptions<MTechBS.Models.SiteSettings> SiteOptions
 @{
-    Layout = null;
-    ViewData["Title"] = "My Portal";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Your client portal";
+    ViewData["NoIndex"] = true;
+    ViewData["HideAssist"] = true;
+    ViewData["BodyClass"] = "pg-client";
+    var site = SiteOptions.Value;
 }
-<!DOCTYPE html>
-<html lang="en-ZA" data-theme="light" data-base="">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="robots" content="noindex, nofollow" />
-    <title>Client Portal | M-Tech Business Solutions</title>
-    <link rel="apple-touch-icon" href="~/images/brand/icon-180.png" />
-    <link rel="manifest" href="~/site.webmanifest" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="M-Tech" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <link rel="icon" href="~/images/brand/icon-32.png" type="image/png" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/portal.css" asp-append-version="true" />
-</head>
-<body class="portal">
-<div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-        <div class="sidebar-brand">
-            <a href="/"><img src="~/images/brand/mtech-logo-white.png" alt="M-Tech Business Solutions" width="877" height="313" /></a>
-            <small>Client Portal</small>
-        </div>
-        <nav class="sidebar-nav" aria-label="Client portal navigation">
-            <div class="sidebar-group">
-                <a href="#overview" class="is-active" data-section="overview">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-                    Overview
-                </a>
-                <a href="#projects" data-section="projects">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-                    My projects
-                </a>
-                <a href="#invoices" data-section="invoices">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
-                    Invoices
-                </a>
-                <a href="#documents" data-section="documents">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                    Documents
-                </a>
+<section class="cp-wrap">
+    <div class="container cp-container" id="cp" data-api="@site.ApiUrl" data-wa="@(site.HasWhatsApp ? site.WhatsApp : "")">
+        <div class="accept-loading" id="cp-loading"><span class="spinner" aria-hidden="true"></span><p>Opening your portal…</p></div>
+        <div class="accept-error" id="cp-error" hidden>
+            <h1>We couldn't open your portal</h1>
+            <p id="cp-error-text">This link is not valid any more.</p>
+            <p class="text-muted">Your portal opens from the private link we send you on WhatsApp or by email. There is no password to remember.</p>
+            <div class="accept-help">
+                @if (site.HasWhatsApp) { <a class="btn btn--primary" href="@site.WhatsAppLink("Hi M-Tech, please send me a new link to my client portal.")" target="_blank" rel="noopener">Ask for a new link on WhatsApp</a> }
+                <a class="btn btn--outline" href="/contact">Contact us</a>
             </div>
-        </nav>
-        <div class="sidebar-footer">
-            <span id="client-name-display">Client</span>
-            <br />
-            <a href="/portal/client-login?logout=1" style="color:rgba(255,255,255,.45); text-decoration:none; font-size:12px">Sign out</a>
         </div>
-    </aside>
-
-    <div class="app-main">
-        <header class="app-topbar">
-            <h1 class="app-topbar-title" id="section-title">Overview</h1>
-        </header>
-        <div class="app-content">
-
-            <!-- Overview -->
-            <section id="section-overview">
-                <div id="client-loading" class="text-muted">Loading your portal…</div>
-                <div id="client-overview" style="display:none">
-                    <div class="kpi-row">
-                        <div class="kpi">
-                            <div class="kpi-label">Active projects</div>
-                            <div class="kpi-value" id="c-kpi-projects">—</div>
-                        </div>
-                        <div class="kpi">
-                            <div class="kpi-label">Open invoices</div>
-                            <div class="kpi-value" id="c-kpi-invoices">—</div>
-                        </div>
-                        <div class="kpi">
-                            <div class="kpi-label">Balance due</div>
-                            <div class="kpi-value" id="c-kpi-balance">—</div>
-                        </div>
-                    </div>
-                    <div class="card" style="margin-top:1.5rem">
-                        <h2 class="card-title" style="margin-bottom:1rem">Project status</h2>
-                        <div id="c-projects-summary"></div>
-                    </div>
+        <div id="cp-app" hidden>
+            <header class="cp-head">
+                <div>
+                    <p class="eyebrow">Client portal</p>
+                    <h1 id="cp-hello"></h1>
+                    <p class="cp-sub" id="cp-sub"></p>
                 </div>
-            </section>
-
-            <!-- Projects -->
-            <section id="section-projects" style="display:none">
-                <div class="card">
-                    <table class="data-table" id="c-projects-table">
-                        <thead>
-                            <tr><th>Project</th><th>Start</th><th>Deadline</th><th>Progress</th><th>Status</th></tr>
-                        </thead>
-                        <tbody>
-                            <tr><td colspan="5" class="table-loading">Loading…</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- Invoices -->
-            <section id="section-invoices" style="display:none">
-                <div class="card">
-                    <table class="data-table" id="c-invoices-table">
-                        <thead>
-                            <tr><th>Invoice</th><th>Amount</th><th>Balance due</th><th>Due date</th><th>Status</th></tr>
-                        </thead>
-                        <tbody>
-                            <tr><td colspan="5" class="table-loading">Loading…</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- Documents -->
-            <section id="section-documents" style="display:none">
-                <div class="card">
-                    <div id="c-docs-list">
-                        <p class="text-muted" style="font-size:13px">No documents shared yet. Your account manager will upload documents here as your project progresses.</p>
-                    </div>
-                </div>
-            </section>
-
+                <div class="cp-kpis" id="cp-kpis"></div>
+            </header>
+            <nav class="cp-tabs" id="cp-tabs" aria-label="Portal sections">
+                <a href="#projects" data-tab="projects" class="on">Projects</a>
+                <a href="#files" data-tab="files">Send files</a>
+                <a href="#money" data-tab="money">Quotes &amp; invoices</a>
+                <a href="#support" data-tab="support">Support</a>
+            </nav>
+            <section class="cp-panel" id="panel-projects"></section>
+            <section class="cp-panel" id="panel-files" hidden></section>
+            <section class="cp-panel" id="panel-money" hidden></section>
+            <section class="cp-panel" id="panel-support" hidden></section>
+            <p class="cp-foot" id="cp-foot"></p>
         </div>
     </div>
-</div>
-
-<script src="~/js/site.js" asp-append-version="true" defer></script>
-<script src="~/js/portal.js" asp-append-version="true" defer></script>
-<partial name="~/Views/Shared/_InstallHelp.cshtml" />
-<script src="~/js/pwa.js" asp-append-version="true" defer></script>
-</body>
-</html>
+</section>
+@section Scripts {
+    <script src="~/js/client.js" asp-append-version="true" defer></script>
+}
