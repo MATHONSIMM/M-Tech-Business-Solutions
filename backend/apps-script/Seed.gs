@@ -2,7 +2,7 @@
  * Setup, the Sheet menu, M-Tech's current real work, and demo records.
  *
  * loadCurrentWork_(): the real clients, projects, open tasks and systems as at December 2026
- *   (KCM Travel & Tours, WIMVA Projects, M-Tech's own website and Operations Centre). Real records, not demo.
+ *   (KCM Travel & Tours, WIMVA Projects, The Blood of Jesus Family Church, M-Tech's own website and Operations Centre). Real records, not demo.
  * loadDemo_(): sample leads, quotes, invoices, payments and subscriptions, every one marked "(demo)"
  *   and Demo = yes, so removeDemo_() can delete them all. Never present demo records as real.
  */
@@ -78,6 +78,20 @@ function ensure_(entity, keyCol, data) {
   return have ? have[e.id] : seedRow_(entity, data);
 }
 
+/** Follow-ups for the church project (also used to fill the live Sheet). */
+const CHURCH_TASKS = [
+  ['Get the church\'s official documentation (constitution, structure, policies)', 'High'],
+  ['Get the list of ministries and sub-structures, their chairpersons and treasurers, and which have their own money', 'High'],
+  ['Confirm access per ministry: what the chairperson and ministry treasurer may see and record', 'High'],
+  ['Confirm the offering workflow: who counts, who deposits, how slips reach the treasurer, rejected notes (petty cash)', 'High'],
+  ['Get the church bank account(s) and the references used on slips (offering, tithes, ministry fundraising)', 'Normal'],
+  ['Set up the church Google account: paste Church-Backend.gs, run setup, deploy, set Site:ApiUrl', 'High'],
+  ['Remove the sample data and create the leaders\' accounts before go-live', 'High'],
+  ['Get the original crest file (the one supplied has a WPS watermark)', 'Normal'],
+  ['Church to name its Information Officer and approve the privacy notice', 'Normal'],
+  ['Pastor to provide content for the public website (stage 2)', 'Normal'],
+];
+
 /** M-Tech's real current work. Safe to run more than once: existing records (same name) are kept, not duplicated. */
 function loadCurrentWork_() {
   const owner = String(prop_('OWNER_EMAIL') || '').toLowerCase();
@@ -91,6 +105,8 @@ function loadCurrentWork_() {
   const wimva = ensure_('clients', 'Name', { Name: 'WIMVA Projects (Pty) Ltd', Industry: 'Construction and metalwork', ContactPerson: 'Wilfred', Email: 'enquiries@wimvaprojects.co.za',
     Phone: "'065 649 9256", Status: 'Active', Owner: ownerOk, Website: 'https://mathonsimm.github.io/WIMVA-PROJECTS-PTY-LTD/',
     Notes: 'Aluminium windows and doors, glass balustrades, furniture and cabinetry, welding, building and renovations, patio rooms.' });
+  const church = ensure_('clients', 'Name', { Name: 'The Blood of Jesus Family Church', Industry: 'Church and non-profit', Status: 'Active', Owner: ownerOk,
+    Website: 'https://mathonsimm.github.io/The-Blood-of-Jesus-Family-Church/', Notes: 'Church Operations Centre built by M-Tech as a tithe project (our 10%). Contact details to be confirmed with the church.' });
 
   const pKcm = ensure_('projects', 'Name', { Name: 'KCM Travel & Tours website and Operations Centre', ClientID: kcm, Service: 'Software & Business Systems', Model: 'Once-off',
     Stage: 'Launch', Health: 'On track', Progress: 90, Owner: ownerOk,
@@ -102,6 +118,9 @@ function loadCurrentWork_() {
     Progress: 90, Owner: ownerOk, Summary: 'Public website: services and solutions inside pages, mega menus, portfolio, pricing (once-off, 24-month subscriptions, care plans), terms and policies, brochure PDF, installable app.' });
   const pOps = ensure_('projects', 'Name', { Name: 'M-Tech Operations Centre', ClientID: mtech, Service: 'Software & Business Systems', Model: 'Internal', Stage: 'Build', Health: 'On track',
     Progress: 40, Owner: ownerOk, Summary: 'Back office on Google Apps Script and Google Sheets: leads, clients, projects and tasks, systems, support, quotations, invoices, payments, subscriptions, reports, team and access.' });
+  const pChurch = ensure_('projects', 'Name', { Name: 'The Blood of Jesus Family Church', ClientID: church, Service: 'Software & Business Systems', Model: 'Once-off',
+    Stage: 'Testing', Health: 'On track', Progress: 60, Owner: ownerOk,
+    Summary: 'Stage 1 built and live as a demo: online membership registration and review, central member records, ministry dashboards, events, documents, reports, users and roles; finance with bank slips (photo proof, amount typed twice, rejected notes to petty cash) and a balance per ministry. Waiting on church documentation, ministries and finance workflow details; then connect the church Google account. Stage 2: public website.' });
 
   const sKcm = ensure_('systems', 'Name', { Name: 'KCM Travel & Tours', ClientID: kcm, ProjectID: pKcm, Type: 'Website + business system', Status: 'Live', Version: '1.7.0',
     LiveUrl: 'https://mathonsimm.github.io/KCMTravel-Tours/', AdminUrl: 'https://mathonsimm.github.io/KCMTravel-Tours/admin/', RepoUrl: 'https://github.com/MATHONSIMM/KCMTravel-Tours',
@@ -115,6 +134,10 @@ function loadCurrentWork_() {
   const sOps = ensure_('systems', 'Name', { Name: 'M-Tech Operations Centre', ClientID: mtech, ProjectID: pOps, Type: 'Business system', Status: 'In progress', Version: APP.version,
     LiveUrl: 'https://mathonsimm.github.io/M-Tech-Business-Solutions/portal/', AdminUrl: 'https://mathonsimm.github.io/M-Tech-Business-Solutions/portal/',
     RepoUrl: 'https://github.com/MATHONSIMM/M-Tech-Business-Solutions', Backend: 'Google Apps Script + Google Sheet', Hosting: 'GitHub Pages (free)' });
+  const sChurch = ensure_('systems', 'Name', { Name: 'Church Operations Centre', ClientID: church, ProjectID: pChurch, Type: 'Website + business system', Status: 'In progress', Version: '1.0.0',
+    LiveUrl: 'https://mathonsimm.github.io/The-Blood-of-Jesus-Family-Church/', AdminUrl: 'https://mathonsimm.github.io/The-Blood-of-Jesus-Family-Church/portal/login/',
+    RepoUrl: 'https://github.com/MATHONSIMM/The-Blood-of-Jesus-Family-Church', Backend: 'Google Apps Script + Google Sheet (to connect to the church Google account)', Hosting: 'GitHub Pages (free)',
+    Notes: 'Runs as a demo with sample data until the church backend is deployed.' });
 
   const task = (project, title, priority, status) => { if (!readTable_('Tasks').some(t => t.ProjectID === project && String(t.Title) === title)) seedRow_('tasks', { ProjectID: project, Title: title, Owner: ownerOk, Priority: priority || 'Normal', Status: status || 'To do', CreatedBy: 'setup' }); };
   task(pKcm, 'Paste backend v1.7.0 into Apps Script and deploy a new version', 'High');
@@ -127,6 +150,7 @@ function loadCurrentWork_() {
   task(pWimva, 'Set up Firebase for customer sign-in', 'Normal');
   task(pWimva, 'Set up the Formspree form ID for the contact form', 'Normal');
   task(pWimva, 'Build the WIMVA backend (orders and enquiries)', 'Normal');
+  CHURCH_TASKS.forEach(t => task(pChurch, t[0], t[1]));
   task(pSite, 'Replace the placeholder phone and WhatsApp numbers', 'High');
   task(pSite, 'Get higher-resolution photos', 'Normal');
   task(pSite, 'Confirm company registration name and number for the terms', 'Normal');
@@ -135,8 +159,9 @@ function loadCurrentWork_() {
   task(pOps, 'Create staff accounts and access profiles', 'Normal');
   task(pOps, 'Phase 2: quotation and invoice PDF and email', 'Normal');
   task(pOps, 'Phase 2: client portal (quotes, invoices, project progress)', 'Normal');
-  log_(owner || 'setup', 'current_work_loaded', 'Seed', '3 clients, 4 projects, 4 systems');
-  return 'Loaded: 3 clients, 4 projects, 4 systems and their open tasks (' + D + '). Records that already existed were kept.';
+  void sChurch;
+  log_(owner || 'setup', 'current_work_loaded', 'Seed', '4 clients, 5 projects, 5 systems');
+  return 'Loaded: 4 clients, 5 projects, 5 systems and their open tasks (' + D + '). Records that already existed were kept.';
 }
 
 /** Sample records for trying things out. Everything is marked "(demo)" and Demo = yes. */

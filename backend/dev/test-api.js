@@ -46,11 +46,11 @@ const OWNER = 'owner@example.com';
   console.log('Current work (real records)');
   await get('/__seed?what=current');
   const sys = await must('list', { token: T, entity: 'systems' });
-  ok(sys.rows.length === 4 && sys.rows.some(s => s.Name === 'KCM Travel & Tours' && s.Version === '1.7.0'), 'four systems incl. KCM 1.7.0');
+  ok(sys.rows.length === 5 && sys.rows.some(s => s.Name === 'KCM Travel & Tours' && s.Version === '1.7.0'), 'five systems incl. KCM 1.7.0 and the church');
   await get('/__seed?what=current');
-  ok((await must('list', { token: T, entity: 'systems' })).rows.length === 4, 'loading current work twice does not duplicate');
+  ok((await must('list', { token: T, entity: 'systems' })).rows.length === 5, 'loading current work twice does not duplicate');
   const projects = (await must('list', { token: T, entity: 'projects' })).rows;
-  ok(projects.length === 4, 'four projects');
+  ok(projects.length === 5, 'five projects');
   const tasks = (await must('list', { token: T, entity: 'tasks' })).rows;
   ok(tasks.length >= 15 && tasks.every(t => t.Owner === OWNER), 'open tasks loaded and owned by the owner');
 
@@ -216,7 +216,7 @@ const OWNER = 'owner@example.com';
   await must('portalRevoke', { token: T, clientId: conv.clientId });
   ok(!(await call('portalView', { c: pc, t: new URL(renewed.url).searchParams.get('t') })).ok, 'portal: switching the link off locks the portal');
   const chk = await must('checkSystems', { token: T });
-  ok(chk.checked.length === 5 && chk.checked.find(c => c.id === ns.id).up === false, 'status check: the down site is reported down');
+  ok(chk.checked.length === 6 && chk.checked.find(c => c.id === ns.id).up === false, 'status check: the down site is reported down');
 
   console.log('Support');
   const tk = await must('save', { token: DT, entity: 'tickets', data: { ClientID: conv.clientId, SystemID: ns.id, Subject: 'Site not loading', Priority: 'Urgent' } });
@@ -368,7 +368,7 @@ const OWNER = 'owner@example.com';
   ok(withDemo.filter(c => c.Demo === 'yes').every(c => /\(demo\)/.test(c.Name)), 'every demo client is labelled (demo)');
   await get('/__seed?what=removedemo');
   ok(!(await must('list', { token: T, entity: 'clients' })).rows.some(c => c.Demo === 'yes'), 'demo data removed');
-  ok((await must('list', { token: T, entity: 'systems' })).rows.length === 5, 'real systems kept after removing demo data');
+  ok((await must('list', { token: T, entity: 'systems' })).rows.length === 6, 'real systems kept after removing demo data');
   await must('signOut', { token: DT });
   ok(!(await call('me', { token: DT })).ok, 'signed out session no longer works');
 

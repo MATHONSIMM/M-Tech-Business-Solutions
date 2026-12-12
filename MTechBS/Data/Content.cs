@@ -91,6 +91,11 @@ public static class Content
             "kcm-operations", null,
             new[] { "Online booking with live prices", "Operations Centre with 20-step ticket lifecycle", "Quotation PDF and email", "Staff roles, approvals and two-step sign-in" },
             "https://mathonsimm.github.io/KCMTravel-Tours/", "2026"),
+        new("church-operations", "Church Operations Centre", "The Blood of Jesus Family Church", "Systems",
+            "A church management system: online membership registration with review, one member record shared by every ministry, ministry dashboards, events, documents, and finances where every bank deposit and payment is recorded with a photo of its slip, so each ministry sees its own balance.",
+            "church-operations", "church-mobile",
+            new[] { "Online membership registration and review", "Ministry dashboards with drill-down", "Bank slips with photo proof and a balance per ministry", "Role-based access: finance kept separate" },
+            "https://mathonsimm.github.io/The-Blood-of-Jesus-Family-Church/portal/login/", "2026"),
         new("kcm-booking", "KCM online booking", "KCM Travel Tours (Pty) Ltd", "Websites",
             "A five-step booking form that recalculates the price in rand as the traveller chooses dates, guests and extras.",
             "kcm-booking", null,
@@ -552,8 +557,8 @@ public static class Content
     public static readonly Dictionary<string, string[]> ServiceWork = new()
     {
         ["websites"] = new[] { "wimva-website", "kcm-booking" },
-        ["systems"] = new[] { "kcm-travel", "wimva-shop" },
-        ["data"] = new[] { "mtech-operations", "kcm-travel" },
+        ["systems"] = new[] { "kcm-travel", "church-operations", "wimva-shop" },
+        ["data"] = new[] { "mtech-operations", "church-operations", "kcm-travel" },
         ["automation"] = new[] { "kcm-travel", "wimva-shop" },
         ["strategy"] = new[] { "kcm-travel", "mtech-operations" },
     };
