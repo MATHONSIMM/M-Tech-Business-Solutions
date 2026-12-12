@@ -199,3 +199,31 @@
         </div>
     </div>
 </section>
+
+<section class="section section--tight trusted" aria-labelledby="trusted-title">
+    <div class="container">
+        <p class="eyebrow trusted-eyebrow" id="trusted-title">Proudly trusted by</p>
+    </div>
+    <div class="trusted-marquee">
+        <div class="trusted-track">
+            @for (var copy = 0; copy < 2; copy++)
+            {
+                <ul class="trusted-list" aria-hidden="@(copy == 1 ? "true" : "false")">
+                    @for (var rep = 0; rep < 3; rep++)
+                    {
+                        foreach (var c in Content.TrustedBy)
+                        {
+                            var hidden = copy == 1 || rep > 0;
+                            <li @(hidden && copy == 0 ? Html.Raw("aria-hidden=\"true\"") : Html.Raw(""))>
+                                <a class="trusted-logo@(c.Filled ? " trusted-logo--filled" : "")" href="@c.Url" target="_blank" rel="noopener" tabindex="@(hidden ? "-1" : "0")" title="@c.Name">
+                                    <img src="@c.Image" alt="@(hidden ? "" : c.Name)" width="@c.W" height="@c.H" decoding="async" />
+                                    <span>@c.Name</span>
+                                </a>
+                            </li>
+                        }
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</section>

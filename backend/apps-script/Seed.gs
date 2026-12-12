@@ -160,8 +160,9 @@ function loadCurrentWork_() {
   task(pOps, 'Phase 2: quotation and invoice PDF and email', 'Normal');
   task(pOps, 'Phase 2: client portal (quotes, invoices, project progress)', 'Normal');
   void sChurch;
-  log_(owner || 'setup', 'current_work_loaded', 'Seed', '4 clients, 5 projects, 5 systems');
-  return 'Loaded: 4 clients, 5 projects, 5 systems and their open tasks (' + D + '). Records that already existed were kept.';
+  loadSystemDocs_();
+  log_(owner || 'setup', 'current_work_loaded', 'Seed', '4 clients, 5 projects, 5 systems, system documentation');
+  return 'Loaded: 4 clients, 5 projects, 5 systems with their documentation and their open tasks (' + D + '). Records that already existed were kept.';
 }
 
 /** Sample records for trying things out. Everything is marked "(demo)" and Demo = yes. */

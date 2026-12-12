@@ -25,7 +25,7 @@ const gas = createGas({
 });
 const context = Object.assign({}, gas.globals);
 vm.createContext(context);
-const FILES = ['Vendor.gs', 'Security.gs', 'Core.gs', 'Ops.gs', 'Seed.gs', 'Pricing.gs', 'Advisor.gs', 'Accept.gs', 'Files.gs', 'Portal.gs'];
+const FILES = ['Vendor.gs', 'Security.gs', 'Core.gs', 'Ops.gs', 'Seed.gs', 'Knowledge.gs', 'Pricing.gs', 'Advisor.gs', 'Accept.gs', 'Files.gs', 'Portal.gs'];
 const code = FILES.map(f => fs.readFileSync(path.join(__dirname, '..', 'apps-script', f), 'utf8')).join('\n;\n');
 vm.runInContext(code + '\n;this.__api = { handle_, setup, loadCurrentWork_, loadDemo_, removeDemo_, findUser_, decrypt_, totpAt_, dailySystemCheck };', context, { filename: 'MTech-Backend.gs' });
 gas.props.set('SITE_URL', process.env.SITE_URL || 'http://127.0.0.1:5300');

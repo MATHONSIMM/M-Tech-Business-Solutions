@@ -580,3 +580,21 @@ a.tl-label{padding-left:16px;position:relative}a.tl-label:hover b{text-decoratio
 .btn--danger-text{color:#dc2626!important}
 #pl-msg{width:100%;resize:vertical;margin-top:6px}
 .files-actions .btn svg{width:15px;height:15px}
+
+/* system documentation (knowledge base) */
+.kb-meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.kb-meta span{padding:4px 10px;border-radius:999px;background:var(--surface-2,#f1f5f9);font-size:.8rem;color:var(--text-2,#475569)}
+.kb-toc{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 16px;font-size:.86rem}
+.kb-toc a{color:var(--blue,#1d4ed8);text-decoration:none;border-bottom:1px dashed currentColor}
+.kb-sec{margin-bottom:16px;scroll-margin-top:90px}
+.kb-sec .card-title{margin-bottom:10px}
+.kb-text{font-size:.93rem;line-height:1.6;color:var(--text,#0f172a)}
+.kb-text h4{margin:14px 0 6px;font-size:.98rem}
+.kb-text h4:first-child{margin-top:0}
+.kb-text p{margin:0 0 10px}
+.kb-text ul,.kb-text ol{margin:0 0 10px;padding-left:20px}
+.kb-text li{margin:3px 0}
+.kb-text a{word-break:break-all}
+.kb-teaser{margin-bottom:18px}
+.kb-teaser .card-title .ic{width:18px;height:18px;vertical-align:-3px;margin-right:4px}
+@media print{.kb-toc{display:none}.kb-sec{break-inside:avoid-page;box-shadow:none;border:0}}

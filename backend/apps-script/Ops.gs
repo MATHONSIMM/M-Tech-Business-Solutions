@@ -62,6 +62,8 @@ const ENTITIES = {
     fields: { Name: ['text', { req: 1, max: 120 }], ClientID: ['ref', { to: 'clients' }], ProjectID: ['ref', { to: 'projects' }], Type: ['enum', { opts: SYSTEM_TYPES, def: 'Website' }],
       Status: ['enum', { opts: SYSTEM_STATUSES, def: 'In progress' }], Version: ['text', { max: 30 }], LiveUrl: ['url'], AdminUrl: ['url'], RepoUrl: ['url'],
       Backend: ['text', { max: 120 }], Hosting: ['text', { max: 120 }], Domain: ['text', { max: 120 }], LastDeploy: ['date'], Notes: ['long', { max: 3000 }], Color: ['color'] } },
+  systemDocs: { tab: 'SystemDocs', id: 'DocID', prefix: 'KB-', view: 'systems.view', edit: 'systems.edit', title: r => r.Title,
+    fields: { Title: ['text', { req: 1, max: 160 }], SystemID: ['ref', { to: 'systems' }], Industry: ['text', { max: 80 }], Version: ['text', { max: 60 }], Summary: ['long', { max: 20000 }], Modules: ['long', { max: 20000 }], Roles: ['long', { max: 20000 }], Workflows: ['long', { max: 20000 }], DataModel: ['long', { max: 20000 }], TechStack: ['long', { max: 20000 }], Security: ['long', { max: 20000 }], Deployment: ['long', { max: 20000 }], Testing: ['long', { max: 20000 }], Handover: ['long', { max: 20000 }], Reuse: ['long', { max: 20000 }], Effort: ['long', { max: 20000 }], Lessons: ['long', { max: 20000 }] } },
   requests: { tab: 'Requests', id: 'RequestID', prefix: 'REQ-', view: 'leads.view', edit: 'leads.edit', title: r => r.Name + (r.Company ? ' (' + r.Company + ')' : ''),
     fields: { Name: ['text', { req: 1, max: 80 }], Company: ['text', { max: 120 }], Email: ['email'], Phone: ['phone'], Industry: ['text', { max: 80 }],
       Channel: ['enum', { opts: REQ_CHANNELS, def: 'Email' }], Package: ['text', { max: 60 }], Option: ['enum', { opts: ['Once-off', 'Subscription'] }],
@@ -189,7 +191,7 @@ function getRecord_(b) {
   const rel = (ent, key, val) => { const t = entity_(ent); if (!can_(user, t.view)) return; out.related[ent] = readTable_(t.tab).filter(x => String(x[key]) === String(val)).reverse().map(x => view_(ent, x)); };
   if (name === 'clients') { ['requests', 'leads', 'projects', 'systems', 'tickets', 'quotes', 'invoices', 'subscriptions'].forEach(t => rel(t, 'ClientID', r.ClientID)); rel('payments', 'ClientID', r.ClientID); }
   if (name === 'projects') { rel('tasks', 'ProjectID', r.ProjectID); rel('systems', 'ProjectID', r.ProjectID); rel('quotes', 'ProjectID', r.ProjectID); rel('invoices', 'ProjectID', r.ProjectID); rel('subscriptions', 'ProjectID', r.ProjectID); }
-  if (name === 'systems') { rel('tickets', 'SystemID', r.SystemID); rel('subscriptions', 'SystemID', r.SystemID); }
+  if (name === 'systems') { rel('tickets', 'SystemID', r.SystemID); rel('subscriptions', 'SystemID', r.SystemID); rel('systemDocs', 'SystemID', r.SystemID); }
   if (name === 'invoices') rel('payments', 'InvoiceID', r.InvoiceID);
   if (name === 'subscriptions') rel('invoices', 'SubscriptionID', r.SubscriptionID);
   if (name === 'leads') { rel('requests', 'LeadID', r.LeadID); rel('quotes', 'LeadID', r.LeadID); }

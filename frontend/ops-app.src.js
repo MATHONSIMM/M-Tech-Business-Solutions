@@ -58,7 +58,7 @@
   var NAV = [
     { g: 'Overview', items: [['dashboard', 'Dashboard', 'grid', 'dashboard.view']] },
     { g: 'Pipeline', items: [['requests', 'Website requests', 'mail', 'leads.view'], ['leads', 'Leads', 'users', 'leads.view'], ['clients', 'Clients', 'briefcase', 'clients.view']] },
-    { g: 'Delivery', items: [['projects', 'Projects', 'layers', 'projects.view'], ['tasks', 'Tasks', 'checksquare', 'projects.view'], ['systems', 'Systems', 'monitor', 'systems.view'], ['tickets', 'Support', 'handshake', 'support.view']] },
+    { g: 'Delivery', items: [['projects', 'Projects', 'layers', 'projects.view'], ['tasks', 'Tasks', 'checksquare', 'projects.view'], ['systems', 'Systems', 'monitor', 'systems.view'], ['systemDocs', 'System docs', 'file', 'systems.view'], ['tickets', 'Support', 'handshake', 'support.view']] },
     { g: 'Finance', items: [['quotes', 'Quotations', 'file', 'quotes.view'], ['quote-builder', 'Quote builder', 'bulb', 'quotes.edit'], ['invoices', 'Invoices', 'receipt', 'invoices.view'], ['payments', 'Payments', 'money', 'invoices.view'], ['subscriptions', 'Subscriptions', 'calendar', 'subs.view']] },
     { g: 'Company', items: [['reports', 'Reports', 'chart', 'reports.view'], ['team', 'Team and access', 'user', 'users.view'], ['activity', 'Activity log', 'clock', 'audit.view'], ['settings', 'Settings', 'settings', 'settings.view']] },
   ];
@@ -94,6 +94,9 @@
       { k: 'Title', l: 'Task', req: 1, full: 1 }, { k: 'ProjectID', l: 'Project', t: 'ref', ref: 'projects' }, { k: 'Owner', l: 'Assigned to', t: 'staff' },
       { k: 'Due', l: 'Due date', t: 'date' }, { k: 'Priority', l: 'Priority', t: 'select', o: L('priorities') }, { k: 'Status', l: 'Status', t: 'select', o: L('taskStatuses') },
       { k: 'Notes', l: 'Notes', t: 'textarea', full: 1 }]; },
+    systemDocs: function () { return [
+      { k: 'Title', l: 'Title', req: 1, full: 1 }, { k: 'SystemID', l: 'System', t: 'ref', ref: 'systems' }, { k: 'Industry', l: 'Industry' }, { k: 'Version', l: 'Version' }].concat(KB_SECTIONS.map(function (x) {
+        return { k: x[0], l: x[1] + ' (use ## for a heading and - for a list)', t: 'textarea', full: 1 }; })); },
     systems: function () { return [
       { k: 'Name', l: 'System name', req: 1 }, { k: 'Type', l: 'Type', t: 'select', o: L('systemTypes') }, { k: 'ClientID', l: 'Client', t: 'ref', ref: 'clients' },
       { k: 'ProjectID', l: 'Project', t: 'ref', ref: 'projects' }, { k: 'Status', l: 'Status', t: 'select', o: L('systemStatuses') }, { k: 'Version', l: 'Version' },
@@ -129,8 +132,8 @@
       { k: 'Status', l: 'Status', t: 'select', o: L('subStatuses') }, { k: 'ProjectID', l: 'Project', t: 'ref', ref: 'projects' }, { k: 'SystemID', l: 'System', t: 'ref', ref: 'systems' },
       { k: 'Notes', l: 'Notes', t: 'textarea', full: 1 }]; },
   };
-  var LABEL = { requests: 'website request', leads: 'lead', clients: 'client', projects: 'project', tasks: 'task', systems: 'system', tickets: 'support ticket', quotes: 'quotation', invoices: 'invoice', payments: 'payment', subscriptions: 'subscription' };
-  var TITLE = { requests: 'Website requests', leads: 'Leads', clients: 'Clients', projects: 'Projects', tasks: 'Tasks', systems: 'Systems', tickets: 'Support', quotes: 'Quotations', invoices: 'Invoices', payments: 'Payments', subscriptions: 'Subscriptions' };
+  var LABEL = { requests: 'website request', leads: 'lead', clients: 'client', projects: 'project', tasks: 'task', systems: 'system', systemDocs: 'system document', tickets: 'support ticket', quotes: 'quotation', invoices: 'invoice', payments: 'payment', subscriptions: 'subscription' };
+  var TITLE = { requests: 'Website requests', leads: 'Leads', clients: 'Clients', projects: 'Projects', tasks: 'Tasks', systems: 'Systems', systemDocs: 'System docs', tickets: 'Support', quotes: 'Quotations', invoices: 'Invoices', payments: 'Payments', subscriptions: 'Subscriptions' };
 
   /* ---------------- reference pickers ---------------- */
   function refOptions(entity) {
@@ -272,6 +275,7 @@
     clients: [['id', 'Ref', 'ref'], ['Name', 'Client', function (r) { return '<b>' + esc(r.Name) + '</b><small>' + esc(r.Industry) + '</small>'; }], ['ContactPerson', 'Contact', function (r) { return esc(r.ContactPerson) + '<small>' + esc(r.Email || r.Phone) + '</small>'; }], ['Status', 'Status', 'badge'], ['Owner', 'Owner', 'staff'], ['Created', 'Since', 'date']],
     projects: [['id', 'Ref', 'ref'], ['Name', 'Project', function (r) { return '<b>' + esc(r.Name) + '</b><small>' + esc(nm(r.ClientID)) + '</small>'; }], ['Stage', 'Stage', 'badge'], ['Health', 'Health', 'badge'], ['Progress', 'Progress', function (r) { return progress(r.Progress); }], ['Owner', 'Lead', 'staff'], ['Due', 'Due', 'date']],
     tasks: [['Title', 'Task', function (r) { return '<b>' + esc(r.Title) + '</b><small>' + esc(nm(r.ProjectID)) + '</small>'; }], ['Owner', 'Assigned to', 'staff'], ['Due', 'Due', function (r) { return r.Due ? '<span class="' + (r.Overdue ? 'late' : '') + '">' + date(r.Due) + '</span>' : ''; }], ['Priority', 'Priority', 'badge'], ['Status', 'Status', 'taskstatus']],
+    systemDocs: [['Title', 'System', function (r) { return '<b>' + esc(r.Title) + '</b><small>' + esc(firstLine(r.Summary)) + '</small>'; }], ['Industry', 'Industry'], ['SystemID', 'Linked system', function (r) { return esc(nm(r.SystemID)); }], ['Version', 'Version'], ['Updated', 'Updated', 'date']],
     systems: [['Name', 'System', function (r) { return '<b>' + esc(r.Name) + '</b><small>' + esc(nm(r.ClientID)) + '</small>'; }], ['Type', 'Type'], ['Status', 'Status', 'badge'], ['Version', 'Version'], ['Health', 'Last check', function (r) { return health(r); }], ['LiveUrl', 'Link', function (r) { return ext(r.LiveUrl, 'Open'); }]],
     tickets: [['id', 'Ref', 'ref'], ['Subject', 'Subject', function (r) { return '<b>' + esc(r.Subject) + '</b><small>' + esc(nm(r.ClientID)) + (r.SystemID ? ' · ' + esc(nm(r.SystemID)) : '') + '</small>'; }], ['Priority', 'Priority', 'badge'], ['Status', 'Status', 'badge'], ['Owner', 'Assigned', 'staff'], ['Created', 'Logged', 'date']],
     quotes: [['id', 'Ref', 'ref'], ['Title', 'Quotation', function (r) { return '<b>' + esc(r.Title) + '</b><small>' + esc(nm(r.ClientID)) + '</small>'; }], ['Total', 'Total', 'money'], ['Status', 'Status', 'badge'], ['ValidUntil', 'Valid until', 'date'], ['Created', 'Created', 'date']],
@@ -553,7 +557,7 @@
       if (hook.after) hook.after();
     });
   }
-  var SING = { requests: 'request', leads: 'lead', clients: 'client', projects: 'project', tasks: 'task', systems: 'system', tickets: 'ticket', quotes: 'quotation', invoices: 'invoice', payments: 'payment', subscriptions: 'subscription' };
+  var SING = { requests: 'request', leads: 'lead', clients: 'client', projects: 'project', tasks: 'task', systems: 'system', systemdocs: 'system document', tickets: 'ticket', quotes: 'quotation', invoices: 'invoice', payments: 'payment', subscriptions: 'subscription' };
   function prettyAction(a) { var m = /^([a-z]+)_(created|updated|deleted)$/.exec(a); if (m && SING[m[1]]) return m[2][0].toUpperCase() + m[2].slice(1) + ' ' + SING[m[1]]; return String(a).replace(/_/g, ' ').replace(/^(\w)/, function (c) { return c.toUpperCase(); }); }
 
   /* Project files: Google Drive folder per project (Images, Documents) */
@@ -837,11 +841,21 @@
         after: function () { projectFiles(r); },
         side: '<section class="card stat-card"><div class="stat"><small>Progress</small><b>' + (Number(r.Progress) || 0) + '%</b></div><div class="stat"><small>Tasks done</small><b>' + done + ' / ' + tasks.length + '</b></div><div class="stat"><small>Client</small><b class="stat-sm">' + link('clients', r.ClientID) + '</b></div></section>' };
     },
+    systemDocs: function (r) {
+      return { main: kbBody(r), actions: '<button class="btn btn--ghost btn--sm" data-kb-md>' + ic('file') + ' Download (Markdown)</button><button class="btn btn--ghost btn--sm" data-kb-print>' + ic('file') + ' Print / PDF</button>',
+        click: function (e) {
+          if (e.target.closest('[data-kb-md]')) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([kbMarkdown(r)], { type: 'text/markdown' })); a.download = (r.Title || r.id).replace(/[^\w]+/g, '-') + '.md'; document.body.appendChild(a); a.click(); a.remove(); }
+          if (e.target.closest('[data-kb-print]')) window.print();
+          var j = e.target.closest('[data-kb-jump]'); if (j) { e.preventDefault(); var t = document.getElementById('kb-' + j.getAttribute('data-kb-jump')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        } };
+    },
     systems: function (r, d) {
       var acts = (r.LiveUrl ? '<a class="btn btn--cyan btn--sm" href="' + esc(r.LiveUrl) + '" target="_blank" rel="noopener">' + ic('globe') + ' Open live</a>' : '') + (r.AdminUrl ? '<a class="btn btn--ghost btn--sm" href="' + esc(r.AdminUrl) + '" target="_blank" rel="noopener">' + ic('lock') + ' Admin</a>' : '') +
         (r.RepoUrl ? '<a class="btn btn--ghost btn--sm" href="' + esc(r.RepoUrl) + '" target="_blank" rel="noopener">' + ic('code') + ' Code</a>' : '') + (r.LiveUrl ? '<button class="btn btn--ghost btn--sm" data-check>' + ic('shield') + ' Check now</button>' : '');
       if (can('systems.edit')) acts += '<button class="btn btn--ghost btn--sm" data-deploy>' + ic('rocket') + ' Record deployment</button>';
-      return { actions: acts, add: can('support.edit') ? { tickets: { SystemID: r.id, ClientID: r.ClientID } } : null,
+      var kb = (d.related && d.related.systemDocs || [])[0];
+      return { actions: acts, add: Object.assign(can('support.edit') ? { tickets: { SystemID: r.id, ClientID: r.ClientID } } : {}, can('systems.edit') && !kb ? { systemDocs: { SystemID: r.id, Title: r.Name } } : {}),
+        after: function () { if (kb) { var c = document.createElement('section'); c.className = 'card kb-teaser'; c.innerHTML = '<div class="card-header"><h2 class="card-title">' + ic('file') + ' Documentation</h2><a class="btn btn--ghost btn--sm" href="#/systemDocs/' + esc(kb.id) + '">Open the full documentation</a></div>' + kbText(kb.Summary); var top = $('.sys-hero'); if (top) top.insertAdjacentElement('afterend', c); } },
         top: '<section class="card sys-hero"><div class="sys-health">' + health(r) + (r.HealthCode ? ' <span class="text-muted">(' + esc(r.HealthCode) + ')</span>' : '') + '</div><div class="sys-meta"><span>' + ic('layers') + esc(r.Backend || 'Backend not recorded') + '</span><span>' + ic('globe') + esc(r.Hosting || 'Hosting not recorded') + '</span><span>' + ic('rocket') + (r.LastDeploy ? 'Deployed ' + date(r.LastDeploy) : 'No deployment recorded') + '</span></div></section>',
         click: function (e) {
           if (e.target.closest('[data-check]')) api('checkSystems', { id: r.id }).then(function (x) { var c = x.checked[0]; toast(c ? c.name + ': ' + (c.up ? 'up' : 'not responding') + ' (' + c.code + ')' : 'Checked', c && !c.up ? 'bad' : 'ok'); rerender(); }).catch(fail);
@@ -954,6 +968,36 @@
       w.document.open(); w.document.write(html); w.document.close();
       setTimeout(function () { try { w.focus(); w.print(); } catch (e) { } }, 600);
     });
+  }
+
+  /* ---------------- system documentation (knowledge base) ---------------- */
+  var KB_SECTIONS = [['Summary', 'Summary and links'], ['Modules', 'What it does (modules)'], ['Roles', 'Roles and access'], ['Workflows', 'Main workflows'], ['DataModel', 'Data model'], ['TechStack', 'Technology'],
+    ['Security', 'Security and privacy'], ['Deployment', 'Deployment'], ['Testing', 'Testing'], ['Handover', 'Handover and open items'], ['Reuse', 'Reuse for new clients'], ['Effort', 'Effort and value'], ['Lessons', 'Lessons learned']];
+  function firstLine(t) { t = String(t || '').split('\n')[0]; return t.length > 140 ? t.slice(0, 137) + '…' : t; }
+  function kbInline(t) { return esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'); }
+  function kbText(t) {
+    var out = '', list = null, ol = false;
+    var close = function () { if (list) { out += '<' + (ol ? 'ol' : 'ul') + '>' + list.join('') + '</' + (ol ? 'ol' : 'ul') + '>'; list = null; } };
+    String(t || '').split('\n').forEach(function (line) {
+      var l = line.trim();
+      if (!l) { close(); return; }
+      var h = /^##\s+(.*)/.exec(l), b = /^[-•]\s+(.*)/.exec(l), n = /^\d+[.)]\s+(.*)/.exec(l);
+      if (h) { close(); out += '<h4>' + kbInline(h[1]) + '</h4>'; }
+      else if (b || n) { if (list && ol !== !!n) close(); if (!list) { list = []; ol = !!n; } list.push('<li>' + kbInline((b || n)[1]) + '</li>'); }
+      else { close(); out += '<p>' + kbInline(l) + '</p>'; }
+    });
+    close(); return '<div class="kb-text">' + (out || '<p class="text-muted">Not written yet.</p>') + '</div>';
+  }
+  function kbBody(r) {
+    return '<div class="kb-meta">' + [r.Industry, r.Version ? 'Version ' + r.Version : '', r.SystemID ? nm(r.SystemID) : '', r.Updated ? 'Updated ' + date(r.Updated) : ''].filter(Boolean).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' +
+      '<nav class="kb-toc">' + KB_SECTIONS.filter(function (x) { return r[x[0]]; }).map(function (x) { return '<a href="#kb-' + x[0] + '" data-kb-jump="' + x[0] + '">' + esc(x[1]) + '</a>'; }).join('') + '</nav>' +
+      KB_SECTIONS.filter(function (x) { return r[x[0]]; }).map(function (x) { return '<section class="card kb-sec" id="kb-' + x[0] + '"><h3 class="card-title">' + esc(x[1]) + '</h3>' + kbText(r[x[0]]) + '</section>'; }).join('');
+  }
+  function kbMarkdown(r) {
+    return '# ' + r.Title + '\n\n' + [r.Industry, r.Version ? 'Version ' + r.Version : ''].filter(Boolean).join(' · ') + '\n\n' + KB_SECTIONS.filter(function (x) { return r[x[0]]; }).map(function (x) { return '## ' + x[1] + '\n\n' + String(r[x[0]]).replace(/^## /gm, '### '); }).join('\n\n') + '\n';
+  }
+  function docsPage() {
+    return listPage('systemDocs', { intro: 'Everything we have built, documented: what each system does, roles, workflows, technology, deployment, testing, open items and how to reuse it. Start here when quoting or building for a new client.', newLabel: 'Document a system' });
   }
 
   /* ---------------- dashboard ---------------- */
@@ -1312,7 +1356,7 @@
   /* ---------------- router ---------------- */
   var ROUTES = {
     dashboard: [dashboard, 'dashboard.view'], leads: ['leads', 'leads.view'], clients: ['clients', 'clients.view'], projects: ['projects', 'projects.view'], tasks: [tasksPage, 'projects.view'],
-    requests: ['requests', 'leads.view'], systems: [systemsPage, 'systems.view'], tickets: ['tickets', 'support.view'], quotes: ['quotes', 'quotes.view'], 'quote-builder': [quoteBuilderPage, 'quotes.edit'], invoices: ['invoices', 'invoices.view'], payments: [paymentsPage, 'invoices.view'],
+    requests: ['requests', 'leads.view'], systems: [systemsPage, 'systems.view'], systemDocs: [docsPage, 'systems.view'], tickets: ['tickets', 'support.view'], quotes: ['quotes', 'quotes.view'], 'quote-builder': [quoteBuilderPage, 'quotes.edit'], invoices: ['invoices', 'invoices.view'], payments: [paymentsPage, 'invoices.view'],
     subscriptions: [subsPage, 'subs.view'], reports: [reportsPage, 'reports.view'], team: [teamPage, 'users.view'], activity: [activityPage, 'audit.view'], settings: [settingsPage, 'settings.view'], account: [accountPage, null],
   };
   var INTRO = { leads: 'Enquiries and opportunities, from first contact to won or lost. Website enquiries arrive here automatically.', clients: 'Everyone we work for, with their projects, systems, money and plans.',
@@ -1335,7 +1379,7 @@
     var p = id && ENTITY_ROUTE[name] ? detailPage(ENTITY_ROUTE[name], id) : typeof r[0] === 'function' ? r[0](id) : listPage(r[0], { intro: INTRO[r[0]] });
     Promise.resolve(p).then(function () { view.focus({ preventScroll: true }); window.scrollTo(0, 0); }).catch(function (e) { view.innerHTML = '<div class="empty">' + ic('info') + '<p>' + esc(e.message || 'Could not load this page.') + '</p><a class="btn btn--ghost btn--sm" href="#/dashboard">Back to the dashboard</a></div>'; });
   }
-  var ENTITY_ROUTE = { requests: 'requests', leads: 'leads', clients: 'clients', projects: 'projects', tasks: 'tasks', systems: 'systems', tickets: 'tickets', quotes: 'quotes', invoices: 'invoices', payments: 'payments', subscriptions: 'subscriptions' };
+  var ENTITY_ROUTE = { requests: 'requests', leads: 'leads', clients: 'clients', projects: 'projects', tasks: 'tasks', systems: 'systems', systemDocs: 'systemDocs', tickets: 'tickets', quotes: 'quotes', invoices: 'invoices', payments: 'payments', subscriptions: 'subscriptions' };
 
   /* ---------------- start ---------------- */
   S.listState = {};
@@ -1548,7 +1592,7 @@
       });
     }
     // the live backend must match this app: warn administrators if Apps Script is still running an older deployment
-    var NEED = '2.0.0', cmp = function (a, b) { a = String(a).split('.').map(Number); b = b.split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0); } return 0; };
+    var NEED = '2.1.0', cmp = function (a, b) { a = String(a).split('.').map(Number); b = b.split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0); } return 0; };
     if (!A.demo && (S.backendVersion === 'old' || cmp(S.backendVersion, NEED) < 0) && can('settings.manage')) {
       var warn = document.createElement('div'); warn.className = 'backend-warn';
       warn.innerHTML = ic('info') + '<span><b>The backend needs updating.</b> Apps Script is still running an older version (' + esc(S.backendVersion === 'old' ? 'before ' + NEED : S.backendVersion) + '), so some screens may not work. In Apps Script: paste the latest MTech-Backend.gs, Save, then Deploy, Manage deployments, Edit (pencil) on the existing deployment, Version: New version, Deploy.</span>';

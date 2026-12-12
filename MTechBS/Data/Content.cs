@@ -84,6 +84,15 @@ public static class Content
             new[] { "Appointment request forms", "Practice information website", "Reminder messages", "POPIA-aware data handling" }),
     };
 
+    /// <summary>Organisations we have built for, shown in the "Proudly trusted by" strip on the home page.</summary>
+    public record ClientLogo(string Name, string Image, string Url, int W, int H, bool Filled);
+    public static readonly ClientLogo[] TrustedBy =
+    {
+        new("KCM Travel & Tours", "/images/clients/kcm-travel.svg", "https://mathonsimm.github.io/KCMTravel-Tours/", 528, 400, false),
+        new("WIMVA Projects (Pty) Ltd", "/images/clients/wimva-projects.webp", "https://mathonsimm.github.io/WIMVA-PROJECTS-PTY-LTD/", 415, 222, true),
+        new("The Blood of Jesus Family Church", "/images/clients/blood-of-jesus-family-church.png", "https://mathonsimm.github.io/The-Blood-of-Jesus-Family-Church/", 160, 160, false),
+    };
+
     public static readonly Project[] Projects =
     {
         new("kcm-travel", "KCM Travel & Tours", "KCM Travel Tours (Pty) Ltd, Mbombela", "Systems",
