@@ -105,6 +105,11 @@ public static class Content
             "church-operations", "church-mobile",
             new[] { "Online membership registration and review", "Ministry dashboards with drill-down", "Bank slips with photo proof and a balance per ministry", "Role-based access: finance kept separate" },
             "https://mathonsimm.github.io/The-Blood-of-Jesus-Family-Church/portal/login/", "2026"),
+        new("life-ledger", "Life Ledger", "Personal finance hub (our own product)", "Dashboards",
+            "A personal finance and life-planning app. Bank statements are imported from CSV into a private Google Sheet, payees are mapped once, the monthly bills you expect become the budget, and red flags show overspending and payments worth automating. A monthly money date, a savings calculator, and goals with tasks you can speak into your phone. Try the demo: it uses sample data only.",
+            "life-ledger", "life-ledger-mobile",
+            new[] { "Statement import and payee mapping", "Monthly expenses, budget and red flags", "Money date routine and savings calculator", "Goals and tasks by voice, Google Calendar" },
+            "https://mathonsimm.github.io/Life-Ledger/portal/login/?demo=1&go=1", "2026"),
         new("kcm-booking", "KCM online booking", "KCM Travel Tours (Pty) Ltd", "Websites",
             "A five-step booking form that recalculates the price in rand as the traveller chooses dates, guests and extras.",
             "kcm-booking", null,
@@ -567,8 +572,8 @@ public static class Content
     {
         ["websites"] = new[] { "wimva-website", "kcm-booking" },
         ["systems"] = new[] { "kcm-travel", "church-operations", "wimva-shop" },
-        ["data"] = new[] { "mtech-operations", "church-operations", "kcm-travel" },
-        ["automation"] = new[] { "kcm-travel", "wimva-shop" },
+        ["data"] = new[] { "mtech-operations", "life-ledger", "church-operations", "kcm-travel" },
+        ["automation"] = new[] { "kcm-travel", "life-ledger", "wimva-shop" },
         ["strategy"] = new[] { "kcm-travel", "mtech-operations" },
     };
 

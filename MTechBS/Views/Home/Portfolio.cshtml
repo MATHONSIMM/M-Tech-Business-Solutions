@@ -41,7 +41,7 @@
                         <ul class="work-feats">@foreach (var f in p.Features) { <li>@f</li> }</ul>
                         @if (p.Link.StartsWith("http"))
                         {
-                            <a class="link-arrow" href="@p.Link" target="_blank" rel="noopener">Visit the live site @Html.Icon("external")</a>
+                            <a class="link-arrow" href="@p.Link" target="_blank" rel="noopener">@(p.Link.Contains("demo=1") ? "Try the demo (sample data)" : "Visit the live site") @Html.Icon("external")</a>
                         }
                         else
                         {

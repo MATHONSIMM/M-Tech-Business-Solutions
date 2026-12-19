@@ -79,6 +79,26 @@ function ensure_(entity, keyCol, data) {
 }
 
 /** Follow-ups for the church project (also used to fill the live Sheet). */
+/** Life Ledger: what was built (done) and what is still open. */
+const LEDGER_TASKS = [
+  ['Plan the app from the Excel budget reconciler, name it Life Ledger, set up the repo and GitHub Pages', 'High', 'Done'],
+  ['Backend on Google Apps Script and a private Google Sheet: accounts, transactions, categories, rules, budgets', 'High', 'Done'],
+  ['Statement import (CSV and OFX) with duplicate checks, and a Drive folder per account', 'High', 'Done'],
+  ['Map transactions screen with remembered payee rules', 'High', 'Done'],
+  ['Starting data from the Excel workbook (accounts, categories, rules, earlier statements)', 'Normal', 'Done'],
+  ['Goals as small projects, tasks, year plan and reviews', 'Normal', 'Done'],
+  ['Voice: speak goals and tasks; filler words removed, short title plus details', 'Normal', 'Done'],
+  ['Dashboard redesign with tabs, red flags and Google Calendar', 'High', 'Done'],
+  ['Connect to Google Drive and deploy the live backend', 'High', 'Done'],
+  ['Monthly expenses with pay dates, mark as paid, regular payments found from statements', 'High', 'Done'],
+  ['Money date routine, pay month from payday (20th), savings calculator', 'High', 'Done'],
+  ['Graphite dark theme, phone layout, tables that scroll in their own box', 'Normal', 'Done'],
+  ['Demo mode with sample data, to show the app without real balances', 'High', 'Done'],
+  ['Paste backend 1.4.0 into Apps Script and deploy a new version', 'High', 'To do'],
+  ['Set up the monthly routine on the Money date page (payday 20)', 'High', 'To do'],
+  ['Map transactions from the first real statements', 'Normal', 'To do'],
+  ['Test the microphone and phone notifications on a real phone', 'Normal', 'To do'],
+];
 const CHURCH_TASKS = [
   ['Get the church\'s official documentation (constitution, structure, policies)', 'High'],
   ['Get the list of ministries and sub-structures, their chairpersons and treasurers, and which have their own money', 'High'],
@@ -122,6 +142,8 @@ function loadCurrentWork_() {
     Stage: 'Testing', Health: 'On track', Progress: 60, Owner: ownerOk,
     Summary: 'Stage 1 built and live as a demo: online membership registration and review, central member records, ministry dashboards, events, documents, reports, users and roles; finance with bank slips (photo proof, amount typed twice, rejected notes to petty cash) and a balance per ministry. Waiting on church documentation, ministries and finance workflow details; then connect the church Google account. Stage 2: public website.' });
 
+  const pLedger = ensure_('projects', 'Name', { Name: 'Life Ledger', ClientID: mtech, Service: 'Software & Business Systems', Model: 'Internal', Stage: 'Launch', Health: 'On track',
+    Progress: 85, Owner: ownerOk, Summary: 'Our own personal finance and life-planning app, built from an Excel budget reconciler: statements imported from CSV into a private Google Sheet, payees mapped once, monthly expenses as the budget, red flags, a monthly money date, savings calculator, and goals with tasks by voice. Live with real data; shown to clients through its demo mode with sample data.' });
   const sKcm = ensure_('systems', 'Name', { Name: 'KCM Travel & Tours', ClientID: kcm, ProjectID: pKcm, Type: 'Website + business system', Status: 'Live', Version: '1.7.0',
     LiveUrl: 'https://mathonsimm.github.io/KCMTravel-Tours/', AdminUrl: 'https://mathonsimm.github.io/KCMTravel-Tours/admin/', RepoUrl: 'https://github.com/MATHONSIMM/KCMTravel-Tours',
     Backend: 'Google Apps Script + Google Sheet (v1.7.0)', Hosting: 'GitHub Pages (free)', Notes: 'Website is live. Backend 1.7.0 to be pasted and deployed in Apps Script; then set "Signed by" and remove demo data and the test admin.' });
@@ -139,6 +161,10 @@ function loadCurrentWork_() {
     RepoUrl: 'https://github.com/MATHONSIMM/The-Blood-of-Jesus-Family-Church', Backend: 'Google Apps Script + Google Sheet (to connect to the church Google account)', Hosting: 'GitHub Pages (free)',
     Notes: 'Runs as a demo with sample data until the church backend is deployed.' });
 
+  const sLedger = ensure_('systems', 'Name', { Name: 'Life Ledger', ClientID: mtech, ProjectID: pLedger, Type: 'Web app', Status: 'Live', Version: '1.4.0',
+    LiveUrl: 'https://mathonsimm.github.io/Life-Ledger/portal/login/?demo=1&go=1', AdminUrl: 'https://mathonsimm.github.io/Life-Ledger/portal/login/',
+    RepoUrl: 'https://github.com/MATHONSIMM/Life-Ledger', Backend: 'Google Apps Script + private Google Sheet and Drive', Hosting: 'GitHub Pages (free)',
+    Notes: 'Real data stays private. For showing clients use the demo link (sample data in the browser only).' });
   const task = (project, title, priority, status) => { if (!readTable_('Tasks').some(t => t.ProjectID === project && String(t.Title) === title)) seedRow_('tasks', { ProjectID: project, Title: title, Owner: ownerOk, Priority: priority || 'Normal', Status: status || 'To do', CreatedBy: 'setup' }); };
   task(pKcm, 'Paste backend v1.7.0 into Apps Script and deploy a new version', 'High');
   task(pKcm, 'Set "Signed by" on quotations', 'Normal');
@@ -151,6 +177,7 @@ function loadCurrentWork_() {
   task(pWimva, 'Set up the Formspree form ID for the contact form', 'Normal');
   task(pWimva, 'Build the WIMVA backend (orders and enquiries)', 'Normal');
   CHURCH_TASKS.forEach(t => task(pChurch, t[0], t[1]));
+  LEDGER_TASKS.forEach(t => task(pLedger, t[0], t[1], t[2]));
   task(pSite, 'Replace the placeholder phone and WhatsApp numbers', 'High');
   task(pSite, 'Get higher-resolution photos', 'Normal');
   task(pSite, 'Confirm company registration name and number for the terms', 'Normal');
@@ -159,10 +186,10 @@ function loadCurrentWork_() {
   task(pOps, 'Create staff accounts and access profiles', 'Normal');
   task(pOps, 'Phase 2: quotation and invoice PDF and email', 'Normal');
   task(pOps, 'Phase 2: client portal (quotes, invoices, project progress)', 'Normal');
-  void sChurch;
+  void sChurch; void sLedger;
   loadSystemDocs_();
-  log_(owner || 'setup', 'current_work_loaded', 'Seed', '4 clients, 5 projects, 5 systems, system documentation');
-  return 'Loaded: 4 clients, 5 projects, 5 systems with their documentation and their open tasks (' + D + '). Records that already existed were kept.';
+  log_(owner || 'setup', 'current_work_loaded', 'Seed', '4 clients, 6 projects, 6 systems, system documentation');
+  return 'Loaded: 4 clients, 6 projects, 6 systems with their documentation and their open tasks (' + D + '). Records that already existed were kept.';
 }
 
 /** Sample records for trying things out. Everything is marked "(demo)" and Demo = yes. */

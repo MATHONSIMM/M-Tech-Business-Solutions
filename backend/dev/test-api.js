@@ -46,7 +46,7 @@ const OWNER = 'owner@example.com';
   console.log('Current work (real records)');
   await get('/__seed?what=current');
   const sys = await must('list', { token: T, entity: 'systems' });
-  ok(sys.rows.length === 5 && sys.rows.some(s => s.Name === 'KCM Travel & Tours' && s.Version === '1.7.0'), 'five systems incl. KCM 1.7.0 and the church');
+  ok(sys.rows.length === 6 && sys.rows.some(s => s.Name === 'KCM Travel & Tours' && s.Version === '1.7.0'), 'five systems incl. KCM 1.7.0 , the church and Life Ledger');
   const kb = await must('list', { token: T, entity: 'systemDocs' });
   ok(kb.rows.length === 5 && kb.rows.every(r => r.SystemID && r.Summary && r.Modules), 'five systems documented and linked (knowledge base)');
   const churchDoc = kb.rows.find(r => /Church Operations Centre/.test(r.Title));
@@ -54,9 +54,9 @@ const OWNER = 'owner@example.com';
   const sysRec = await must('get', { token: T, entity: 'systems', id: churchDoc.SystemID });
   ok((sysRec.related.systemDocs || []).some(r => r.id === churchDoc.id), 'the system page lists its documentation');
   await get('/__seed?what=current');
-  ok((await must('list', { token: T, entity: 'systems' })).rows.length === 5, 'loading current work twice does not duplicate');
+  ok((await must('list', { token: T, entity: 'systems' })).rows.length === 6, 'loading current work twice does not duplicate');
   const projects = (await must('list', { token: T, entity: 'projects' })).rows;
-  ok(projects.length === 5, 'five projects');
+  ok(projects.length === 6, 'six projects');
   const tasks = (await must('list', { token: T, entity: 'tasks' })).rows;
   ok(tasks.length >= 15 && tasks.every(t => t.Owner === OWNER), 'open tasks loaded and owned by the owner');
 
@@ -222,7 +222,7 @@ const OWNER = 'owner@example.com';
   await must('portalRevoke', { token: T, clientId: conv.clientId });
   ok(!(await call('portalView', { c: pc, t: new URL(renewed.url).searchParams.get('t') })).ok, 'portal: switching the link off locks the portal');
   const chk = await must('checkSystems', { token: T });
-  ok(chk.checked.length === 6 && chk.checked.find(c => c.id === ns.id).up === false, 'status check: the down site is reported down');
+  ok(chk.checked.length === 7 && chk.checked.find(c => c.id === ns.id).up === false, 'status check: the down site is reported down');
 
   console.log('Support');
   const tk = await must('save', { token: DT, entity: 'tickets', data: { ClientID: conv.clientId, SystemID: ns.id, Subject: 'Site not loading', Priority: 'Urgent' } });
@@ -354,7 +354,7 @@ const OWNER = 'owner@example.com';
 
   console.log('Dashboard, reports, search, activity');
   const dash = await must('dashboard', { token: T });
-  ok(dash.kpis.activeProjects >= 5 && dash.kpis.mrr === 1299 && dash.kpis.systemsDown === 1, 'dashboard: projects, MRR 1 299, one system down');
+  ok(dash.kpis.activeProjects >= 6 && dash.kpis.mrr === 1299 && dash.kpis.systemsDown === 1, 'dashboard: projects, MRR 1 299, one system down');
   ok(dash.attention.some(a => a.kind === 'system'), 'attention list includes the down system');
   const dd = await must('dashboard', { token: DT });
   ok(dd.kpis.outstanding === undefined && dd.kpis.mrr === undefined, 'developer dashboard has no money figures');
@@ -374,7 +374,7 @@ const OWNER = 'owner@example.com';
   ok(withDemo.filter(c => c.Demo === 'yes').every(c => /\(demo\)/.test(c.Name)), 'every demo client is labelled (demo)');
   await get('/__seed?what=removedemo');
   ok(!(await must('list', { token: T, entity: 'clients' })).rows.some(c => c.Demo === 'yes'), 'demo data removed');
-  ok((await must('list', { token: T, entity: 'systems' })).rows.length === 6, 'real systems kept after removing demo data');
+  ok((await must('list', { token: T, entity: 'systems' })).rows.length === 7, 'real systems kept after removing demo data');
   await must('signOut', { token: DT });
   ok(!(await call('me', { token: DT })).ok, 'signed out session no longer works');
 
