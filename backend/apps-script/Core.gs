@@ -19,7 +19,7 @@
 const APP = {
   name: 'M-Tech Business Solutions',
   short: 'M-Tech',
-  version: '2.1.0',
+  version: '2.2.0',
   sessionDays: 7,
   privilegedSessionHours: 12,
   codeMinutes: 15,
@@ -53,6 +53,7 @@ const TABS = {
   Counters: ['Prefix', 'Next'],
   Activity: ['Time', 'Actor', 'Action', 'Target', 'Details'],
   Sessions: ['TokenHash', 'Email', 'Created', 'Expires', 'MFA'],
+  Passkeys: ['CredID', 'Email', 'PublicKey', 'SignCount', 'Name', 'Created', 'LastUsed'],
   Codes: ['Email', 'CodeHash', 'Expires', 'Attempts'],
 };
 

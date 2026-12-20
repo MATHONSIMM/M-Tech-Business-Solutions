@@ -210,3 +210,12 @@ body.side-open .side-scrim{display:block;position:fixed;inset:0;background:rgba(
   .app-topbar-title{font-size:1rem}
   .top-search{display:none}
 }
+/* passkeys */
+.pk-or{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--text-3);font-size:.85rem}
+.pk-or::before,.pk-or::after{content:"";flex:1;height:1px;background:var(--line,#e5e7eb)}
+.pk-btn{display:flex;align-items:center;justify-content:center;gap:10px}
+.pk-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pk-list{list-style:none;margin:0 0 14px;padding:0}
+.pk-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line,#e5e7eb)}
+.pk-list li:first-child{border-top:0}
+.pk-list small{display:block;color:var(--text-3);font-size:.8rem}

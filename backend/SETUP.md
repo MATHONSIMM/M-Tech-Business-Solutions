@@ -77,3 +77,13 @@ node backend/dev/mock-server.js           # the backend on http://127.0.0.1:8787
 node backend/dev/test-api.js              # 61 API tests (start the mock with DOWN_URLS=https://down.example.com/)
 Site__ApiUrl=http://127.0.0.1:8787 bash scripts/run_local.sh "…"   # the site against the mock backend
 ```
+
+## Face ID and passkeys (backend 2.2.0)
+
+Staff can sign in with Face ID, Touch ID, a fingerprint or Windows Hello on devices they have added.
+
+- After a normal sign-in (password + authenticator) the sign-in page offers "Use Face ID next time?". Passkeys can also be added or removed under My account.
+- A passkey with Face ID / fingerprint counts as both factors, so no authenticator code is asked on that device. Other devices still use password + code.
+- The Sheet keeps only each passkey's public key (tab `Passkeys`, made automatically). Resetting someone's authenticator also removes their passkeys; disabling an account blocks its passkeys too.
+- Passkeys only work from the web addresses in `PASSKEY_ORIGINS_` (Passkeys.gs): https://mathonsimm.github.io, plus localhost for testing. On a custom domain, add it in Script Properties as `PASSKEY_ORIGINS` (comma separated), for example `https://ops.mtech.co.za`.
+- Tests: `node backend/dev/test-api.js` (15 passkey checks with real P-256 keys) and `backend/dev/passkey-browser-test.js` (Chrome virtual authenticator, full sign-in flow).

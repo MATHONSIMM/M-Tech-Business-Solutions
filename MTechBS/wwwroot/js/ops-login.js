@@ -17,6 +17,10 @@
   function busy(form, on) { var b = form.querySelector('button[type=submit]'); if (b) { b.disabled = on; b.setAttribute('aria-busy', on ? 'true' : 'false'); } }
   function done(r) {
     if (r && r.token) A.save(r.token, state.remember);
+    if (r && r.token && !r.viaPasskey && !state.offered && A.passkey && A.passkey.supported && !A.demo) {
+      var asked = ''; try { asked = localStorage.getItem('mtech-pk-offer') || ''; } catch (e) { }
+      if (asked !== 'no' && asked !== 'yes') { state.offered = true; return A.passkey.platform().then(function (yes) { if (yes) { state.pending = r; show('pk-offer'); } else done(r); }); }
+    }
     var next = params.get('next') || '';
     location.href = BASE + '/portal/' + (next && next[0] === '#' ? next : '');
   }
@@ -64,10 +68,23 @@
   box.addEventListener('click', function (e) {
     var go = e.target.closest('[data-go]'); if (go) { e.preventDefault(); show(go.getAttribute('data-go')); }
     if (e.target.closest('#recovery-done')) done(state.pending);
+    if (e.target.closest('#pk-no')) { try { localStorage.setItem('mtech-pk-offer', 'no'); } catch (x) { } done(state.pending); }
+    var yes = e.target.closest('#pk-yes');
+    if (yes) { yes.disabled = true; err('pk-offer', '');
+      A.passkey.register(state.pending.token).then(function () { try { localStorage.setItem('mtech-pk-offer', 'yes'); } catch (x) { } done(state.pending); })
+        .catch(function (x) { yes.disabled = false; err('pk-offer', x.message); }); }
+    var pk = e.target.closest('#pk-signin');
+    if (pk) { pk.disabled = true; err('login', '');
+      A.passkey.signIn().then(function (r) { pk.disabled = false; state.remember = true; r.viaPasskey = true; done(r); })
+        .catch(function (x) { pk.disabled = false; err('login', x.message); }); }
     var sp = e.target.closest('[data-showpw]'); if (sp) { var i = sp.parentNode.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; sp.textContent = i.type === 'password' ? 'Show' : 'Hide'; }
     if (e.target.closest('#demo-fill')) { $('#login-id').value = window.MTechDemo ? MTechDemo.login.email : 'demo@mtech.test'; $('#login-pw').value = 'Demo-pass-2026'; $('#f-login').requestSubmit(); }
     if (e.target.closest('#demo-reset')) { A.resetDemo().then(function () { alert('The demo has been reset to its starting data.'); }); }
   });
   if (A.demo) A.loadDemo();
+  if (A.passkey && A.passkey.supported) {
+    box.querySelectorAll('[data-pk-label]').forEach(function (n) { n.textContent = A.passkey.label; });
+    if (!A.demo) box.querySelectorAll('[data-pk-only]').forEach(function (n) { n.hidden = false; });
+  }
   show('login');
 })();

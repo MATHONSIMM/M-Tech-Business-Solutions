@@ -1323,14 +1323,38 @@
   function accountPage() {
     setTitle('My account');
     var me = S.me;
-    view.innerHTML = '<div class="page-intro"><div><h1>My account</h1><p>Your details and password.</p></div></div><div class="settings-grid"><section class="card"><div class="card-header"><h2 class="card-title">' + esc(me.name || me.email) + '</h2></div><div class="detail-fields"><div><div class="detail-field-label">Email</div><div class="detail-field-value">' + esc(me.email) + '</div></div><div><div class="detail-field-label">Username</div><div class="detail-field-value">' + esc(me.username || '–') + '</div></div><div><div class="detail-field-label">Role</div><div class="detail-field-value">' + esc(roleLabel(me)) + '</div></div><div><div class="detail-field-label">Authenticator</div><div class="detail-field-value">' + (me.mfaEnabled ? 'On' : me.mfaRequired ? 'Required' : 'Not needed for your access') + '</div></div></div></section>' +
+    view.innerHTML = '<div class="page-intro"><div><h1>My account</h1><p>Your details, password and Face ID sign-in.</p></div></div><div class="settings-grid"><section class="card"><div class="card-header"><h2 class="card-title">' + esc(me.name || me.email) + '</h2></div><div class="detail-fields"><div><div class="detail-field-label">Email</div><div class="detail-field-value">' + esc(me.email) + '</div></div><div><div class="detail-field-label">Username</div><div class="detail-field-value">' + esc(me.username || '–') + '</div></div><div><div class="detail-field-label">Role</div><div class="detail-field-value">' + esc(roleLabel(me)) + '</div></div><div><div class="detail-field-label">Authenticator</div><div class="detail-field-value">' + (me.mfaEnabled ? 'On' : me.mfaRequired ? 'Required' : 'Not needed for your access') + '</div></div></div></section>' +
       '<section class="card"><div class="card-header"><h2 class="card-title">Change password</h2></div><form id="pw-form" novalidate><p class="form-error alert alert--error" hidden></p><div class="form-group"><label>Current password</label><input class="form-control" type="password" name="current" autocomplete="current-password"></div><div class="form-group"><label>New password</label><input class="form-control" type="password" name="password" autocomplete="new-password" minlength="10"></div><div class="form-group"><label>Type it again</label><input class="form-control" type="password" name="password2" autocomplete="new-password"></div><button class="btn btn--primary">Change password</button><p class="card-sub">Other devices are signed out when you change it.</p></form></section></div>';
     $('#pw-form').addEventListener('submit', function (e) {
       e.preventDefault(); var f = e.target, er = $('.form-error', f); er.hidden = true;
       if (f.password.value !== f.password2.value) { er.textContent = 'The two new passwords are not the same.'; er.hidden = false; return; }
       api('changeMyPassword', { current: f.current.value, password: f.password.value }).then(function () { f.reset(); toast('Password changed'); }).catch(function (x) { er.textContent = x.message; er.hidden = false; });
     });
+    if (!A.demo) passkeyCard();
     return Promise.resolve();
+  }
+  /* Face ID / Touch ID: passkeys on my devices */
+  function passkeyCard() {
+    var grid = $('.settings-grid', view); if (!grid) return;
+    var P = A.passkey || { supported: false, label: 'passkey' };
+    var card = document.createElement('section'); card.className = 'card pk-card';
+    grid.appendChild(card);
+    var draw = function () {
+      api('myPasskeys').then(function (d) {
+        card.innerHTML = '<div class="card-header"><h2 class="card-title">' + esc(P.label === 'passkey' ? 'Passkeys' : P.label + ' and passkeys') + '</h2></div>' +
+          '<p class="text-muted">Sign in with one look or touch instead of your password and authenticator code. Your face or fingerprint stays on your device; we keep only a public key.</p>' +
+          (d.passkeys.length ? '<ul class="pk-list">' + d.passkeys.map(function (p) { return '<li><span><b>' + esc(p.name) + '</b><small>Added ' + esc(p.created) + (p.lastUsed ? ' · last used ' + esc(p.lastUsed) : ' · not used yet') + '</small></span><button type="button" class="btn btn--ghost btn--sm" data-pk-remove="' + esc(p.id) + '">Remove</button></li>'; }).join('') + '</ul>' : '<p><b>No passkeys yet.</b></p>') +
+          (P.supported ? '<button type="button" class="btn btn--primary btn--sm" data-pk-add>Add ' + esc(P.label) + ' on this device</button><p class="form-error alert alert--error" hidden></p>' : '<p class="text-muted">This browser cannot make passkeys. Open the Operations Centre in Safari, Chrome or Edge on your phone or computer.</p>');
+      }).catch(function (x) { card.innerHTML = '<p class="text-muted">' + esc(x.message) + '</p>'; });
+    };
+    card.addEventListener('click', function (e) {
+      var add = e.target.closest('[data-pk-add]'), rm = e.target.closest('[data-pk-remove]'), er = $('.form-error', card);
+      if (add) { add.disabled = true; if (er) er.hidden = true;
+        P.register(A.token()).then(function (r) { try { localStorage.setItem('mtech-pk-offer', 'yes'); } catch (x) { } toast(P.label + ' added for ' + r.name); draw(); })
+          .catch(function (x) { add.disabled = false; if (er) { er.textContent = x.message; er.hidden = false; } }); }
+      if (rm) confirmBox('Remove this passkey? That device will need your password and authenticator code next time.', 'Remove').then(function (y) { if (y) api('removePasskey', { id: rm.getAttribute('data-pk-remove') }).then(function () { toast('Passkey removed'); draw(); }).catch(fail); });
+    });
+    draw();
   }
   function roleLabel(me) { if (me.role === 'SUPER_ADMIN') return 'Super admin (owner)'; return (me.jobTitle ? me.jobTitle + ' · ' : '') + (me.profiles || []).join(', '); }
 

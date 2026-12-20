@@ -386,6 +386,7 @@ function resetUserMfa_(b) {
   if (!target) throw userError_('User not found.');
   if (roleOf_(target) === 'SUPER_ADMIN') throw userError_('Only the super admin can reset this account.');
   setUserFields_(email, { MfaSecret: '', MfaEnabledAt: '', RecoveryCodes: '' });
+  if (typeof dropPasskeys_ === 'function') dropPasskeys_(email);
   revokeSessions_(email);
   log_(actor.Email, 'mfa_reset', email, '');
   return { reset: true };

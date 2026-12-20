@@ -153,6 +153,33 @@ var SpreadsheetApp = G.SpreadsheetApp, PropertiesService = G.PropertiesService, 
   (*! noble-ciphers - MIT License (c) 2023 Paul Miller (paulmillr.com) *)
 */
 
+/* ======================= VendorEC.gs ======================= */
+/* P-256 signature check for passkeys: @noble/curves 1.4.2 (MIT, Paul Miller), bundled with esbuild. Exposes KCMEC.p256. */
+(()=>{var pe=Object.defineProperty;var ge=(e,n)=>{for(var t in n)pe(e,t,{get:n[t],enumerable:!0})};function Mt(e){if(!Number.isSafeInteger(e)||e<0)throw new Error(`positive integer expected, not ${e}`)}function we(e){return e instanceof Uint8Array||e!=null&&typeof e=="object"&&e.constructor.name==="Uint8Array"}function dt(e,...n){if(!we(e))throw new Error("Uint8Array expected");if(n.length>0&&!n.includes(e.length))throw new Error(`Uint8Array expected of length ${n}, not of length=${e.length}`)}function Yt(e){if(typeof e!="function"||typeof e.create!="function")throw new Error("Hash should be wrapped by utils.wrapConstructor");Mt(e.outputLen),Mt(e.blockLen)}function ht(e,n=!0){if(e.destroyed)throw new Error("Hash instance has been destroyed");if(n&&e.finished)throw new Error("Hash#digest() has already been called")}function Wt(e,n){dt(e);let t=n.outputLen;if(e.length<t)throw new Error(`digestInto() expects output buffer of length at least ${t}`)}var xt=typeof globalThis=="object"&&"crypto"in globalThis?globalThis.crypto:void 0;var Et=e=>new DataView(e.buffer,e.byteOffset,e.byteLength),Y=(e,n)=>e<<32-n|e>>>n;var Fe=new Uint8Array(new Uint32Array([287454020]).buffer)[0]===68;function me(e){if(typeof e!="string")throw new Error(`utf8ToBytes expected string, got ${typeof e}`);return new Uint8Array(new TextEncoder().encode(e))}function yt(e){return typeof e=="string"&&(e=me(e)),dt(e),e}function Kt(...e){let n=0;for(let r=0;r<e.length;r++){let o=e[r];dt(o),n+=o.length}let t=new Uint8Array(n);for(let r=0,o=0;r<e.length;r++){let i=e[r];t.set(i,o),o+=i.length}return t}var pt=class{clone(){return this._cloneInto()}},tn={}.toString;function Gt(e){let n=r=>e().update(yt(r)).digest(),t=e();return n.outputLen=t.outputLen,n.blockLen=t.blockLen,n.create=()=>e(),n}function Pt(e=32){if(xt&&typeof xt.getRandomValues=="function")return xt.getRandomValues(new Uint8Array(e));throw new Error("crypto.getRandomValues must be defined")}function ye(e,n,t,r){if(typeof e.setBigUint64=="function")return e.setBigUint64(n,t,r);let o=BigInt(32),i=BigInt(4294967295),f=Number(t>>o&i),s=Number(t&i),c=r?4:0,a=r?0:4;e.setUint32(n+c,f,r),e.setUint32(n+a,s,r)}var Xt=(e,n,t)=>e&n^~e&t,Qt=(e,n,t)=>e&n^e&t^n&t,Bt=class extends pt{constructor(n,t,r,o){super(),this.blockLen=n,this.outputLen=t,this.padOffset=r,this.isLE=o,this.finished=!1,this.length=0,this.pos=0,this.destroyed=!1,this.buffer=new Uint8Array(n),this.view=Et(this.buffer)}update(n){ht(this);let{view:t,buffer:r,blockLen:o}=this;n=yt(n);let i=n.length;for(let f=0;f<i;){let s=Math.min(o-this.pos,i-f);if(s===o){let c=Et(n);for(;o<=i-f;f+=o)this.process(c,f);continue}r.set(n.subarray(f,f+s),this.pos),this.pos+=s,f+=s,this.pos===o&&(this.process(t,0),this.pos=0)}return this.length+=n.length,this.roundClean(),this}digestInto(n){ht(this),Wt(n,this),this.finished=!0;let{buffer:t,view:r,blockLen:o,isLE:i}=this,{pos:f}=this;t[f++]=128,this.buffer.subarray(f).fill(0),this.padOffset>o-f&&(this.process(r,0),f=0);for(let l=f;l<o;l++)t[l]=0;ye(r,o-8,BigInt(this.length*8),i),this.process(r,0);let s=Et(n),c=this.outputLen;if(c%4)throw new Error("_sha2: outputLen should be aligned to 32bit");let a=c/4,m=this.get();if(a>m.length)throw new Error("_sha2: outputLen bigger than state");for(let l=0;l<a;l++)s.setUint32(4*l,m[l],i)}digest(){let{buffer:n,outputLen:t}=this;this.digestInto(n);let r=n.slice(0,t);return this.destroy(),r}_cloneInto(n){n||(n=new this.constructor),n.set(...this.get());let{blockLen:t,buffer:r,length:o,finished:i,destroyed:f,pos:s}=this;return n.length=o,n.pos=s,n.finished=i,n.destroyed=f,o%t&&n.buffer.set(r),n}};var be=new Uint32Array([1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298]),F=new Uint32Array([1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225]),tt=new Uint32Array(64),_t=class extends Bt{constructor(){super(64,32,8,!1),this.A=F[0]|0,this.B=F[1]|0,this.C=F[2]|0,this.D=F[3]|0,this.E=F[4]|0,this.F=F[5]|0,this.G=F[6]|0,this.H=F[7]|0}get(){let{A:n,B:t,C:r,D:o,E:i,F:f,G:s,H:c}=this;return[n,t,r,o,i,f,s,c]}set(n,t,r,o,i,f,s,c){this.A=n|0,this.B=t|0,this.C=r|0,this.D=o|0,this.E=i|0,this.F=f|0,this.G=s|0,this.H=c|0}process(n,t){for(let l=0;l<16;l++,t+=4)tt[l]=n.getUint32(t,!1);for(let l=16;l<64;l++){let A=tt[l-15],I=tt[l-2],y=Y(A,7)^Y(A,18)^A>>>3,u=Y(I,17)^Y(I,19)^I>>>10;tt[l]=u+tt[l-7]+y+tt[l-16]|0}let{A:r,B:o,C:i,D:f,E:s,F:c,G:a,H:m}=this;for(let l=0;l<64;l++){let A=Y(s,6)^Y(s,11)^Y(s,25),I=m+A+Xt(s,c,a)+be[l]+tt[l]|0,u=(Y(r,2)^Y(r,13)^Y(r,22))+Qt(r,o,i)|0;m=a,a=c,c=s,s=f+I|0,f=i,i=o,o=r,r=I+u|0}r=r+this.A|0,o=o+this.B|0,i=i+this.C|0,f=f+this.D|0,s=s+this.E|0,c=c+this.F|0,a=a+this.G|0,m=m+this.H|0,this.set(r,o,i,f,s,c,a,m)}roundClean(){tt.fill(0)}destroy(){this.set(0,0,0,0,0,0,0,0),this.buffer.fill(0)}};var Jt=Gt(()=>new _t);var vt=class extends pt{constructor(n,t){super(),this.finished=!1,this.destroyed=!1,Yt(n);let r=yt(t);if(this.iHash=n.create(),typeof this.iHash.update!="function")throw new Error("Expected instance of class which extends utils.Hash");this.blockLen=this.iHash.blockLen,this.outputLen=this.iHash.outputLen;let o=this.blockLen,i=new Uint8Array(o);i.set(r.length>o?n.create().update(r).digest():r);for(let f=0;f<i.length;f++)i[f]^=54;this.iHash.update(i),this.oHash=n.create();for(let f=0;f<i.length;f++)i[f]^=106;this.oHash.update(i),i.fill(0)}update(n){return ht(this),this.iHash.update(n),this}digestInto(n){ht(this),dt(n,this.outputLen),this.finished=!0,this.iHash.digestInto(n),this.oHash.update(n),this.oHash.digestInto(n),this.destroy()}digest(){let n=new Uint8Array(this.oHash.outputLen);return this.digestInto(n),n}_cloneInto(n){n||(n=Object.create(Object.getPrototypeOf(this),{}));let{oHash:t,iHash:r,finished:o,destroyed:i,blockLen:f,outputLen:s}=this;return n=n,n.finished=o,n.destroyed=i,n.blockLen=f,n.outputLen=s,n.oHash=t._cloneInto(n.oHash),n.iHash=r._cloneInto(n.iHash),n}destroy(){this.destroyed=!0,this.oHash.destroy(),this.iHash.destroy()}},Lt=(e,n,t)=>new vt(e,n).update(t).digest();Lt.create=(e,n)=>new vt(e,n);var Ht={};ge(Ht,{abytes:()=>gt,bitGet:()=>Oe,bitLen:()=>Ae,bitMask:()=>bt,bitSet:()=>Ie,bytesToHex:()=>it,bytesToNumberBE:()=>K,bytesToNumberLE:()=>At,concatBytes:()=>wt,createHmacDrbg:()=>Ut,ensureBytes:()=>Z,equalBytes:()=>ve,hexToBytes:()=>st,hexToNumber:()=>Nt,isBytes:()=>et,numberToBytesBE:()=>nt,numberToBytesLE:()=>Ot,numberToHexUnpadded:()=>ne,numberToVarBytesBE:()=>Be,utf8ToBytes:()=>Se,validateObject:()=>rt});var ee=BigInt(0),St=BigInt(1),xe=BigInt(2);function et(e){return e instanceof Uint8Array||e!=null&&typeof e=="object"&&e.constructor.name==="Uint8Array"}function gt(e){if(!et(e))throw new Error("Uint8Array expected")}var Ee=Array.from({length:256},(e,n)=>n.toString(16).padStart(2,"0"));function it(e){gt(e);let n="";for(let t=0;t<e.length;t++)n+=Ee[e[t]];return n}function ne(e){let n=e.toString(16);return n.length&1?`0${n}`:n}function Nt(e){if(typeof e!="string")throw new Error("hex string expected, got "+typeof e);return BigInt(e===""?"0":`0x${e}`)}var W={_0:48,_9:57,_A:65,_F:70,_a:97,_f:102};function Ft(e){if(e>=W._0&&e<=W._9)return e-W._0;if(e>=W._A&&e<=W._F)return e-(W._A-10);if(e>=W._a&&e<=W._f)return e-(W._a-10)}function st(e){if(typeof e!="string")throw new Error("hex string expected, got "+typeof e);let n=e.length,t=n/2;if(n%2)throw new Error("padded hex string expected, got unpadded hex of length "+n);let r=new Uint8Array(t);for(let o=0,i=0;o<t;o++,i+=2){let f=Ft(e.charCodeAt(i)),s=Ft(e.charCodeAt(i+1));if(f===void 0||s===void 0){let c=e[i]+e[i+1];throw new Error('hex string expected, got non-hex character "'+c+'" at index '+i)}r[o]=f*16+s}return r}function K(e){return Nt(it(e))}function At(e){return gt(e),Nt(it(Uint8Array.from(e).reverse()))}function nt(e,n){return st(e.toString(16).padStart(n*2,"0"))}function Ot(e,n){return nt(e,n).reverse()}function Be(e){return st(ne(e))}function Z(e,n,t){let r;if(typeof n=="string")try{r=st(n)}catch(i){throw new Error(`${e} must be valid hex string, got "${n}". Cause: ${i}`)}else if(et(n))r=Uint8Array.from(n);else throw new Error(`${e} must be hex string or Uint8Array`);let o=r.length;if(typeof t=="number"&&o!==t)throw new Error(`${e} expected ${t} bytes, got ${o}`);return r}function wt(...e){let n=0;for(let r=0;r<e.length;r++){let o=e[r];gt(o),n+=o.length}let t=new Uint8Array(n);for(let r=0,o=0;r<e.length;r++){let i=e[r];t.set(i,o),o+=i.length}return t}function ve(e,n){if(e.length!==n.length)return!1;let t=0;for(let r=0;r<e.length;r++)t|=e[r]^n[r];return t===0}function Se(e){if(typeof e!="string")throw new Error(`utf8ToBytes expected string, got ${typeof e}`);return new Uint8Array(new TextEncoder().encode(e))}function Ae(e){let n;for(n=0;e>ee;e>>=St,n+=1);return n}function Oe(e,n){return e>>BigInt(n)&St}function Ie(e,n,t){return e|(t?St:ee)<<BigInt(n)}var bt=e=>(xe<<BigInt(e-1))-St,qt=e=>new Uint8Array(e),te=e=>Uint8Array.from(e);function Ut(e,n,t){if(typeof e!="number"||e<2)throw new Error("hashLen must be a number");if(typeof n!="number"||n<2)throw new Error("qByteLen must be a number");if(typeof t!="function")throw new Error("hmacFn must be a function");let r=qt(e),o=qt(e),i=0,f=()=>{r.fill(1),o.fill(0),i=0},s=(...l)=>t(o,r,...l),c=(l=qt())=>{o=s(te([0]),l),r=s(),l.length!==0&&(o=s(te([1]),l),r=s())},a=()=>{if(i++>=1e3)throw new Error("drbg: tried 1000 values");let l=0,A=[];for(;l<n;){r=s();let I=r.slice();A.push(I),l+=r.length}return wt(...A)};return(l,A)=>{f(),c(l);let I;for(;!(I=A(a()));)c();return f(),I}}var Te={bigint:e=>typeof e=="bigint",function:e=>typeof e=="function",boolean:e=>typeof e=="boolean",string:e=>typeof e=="string",stringOrUint8Array:e=>typeof e=="string"||et(e),isSafeInteger:e=>Number.isSafeInteger(e),array:e=>Array.isArray(e),field:(e,n)=>n.Fp.isValid(e),hash:e=>typeof e=="function"&&Number.isSafeInteger(e.outputLen)};function rt(e,n,t={}){let r=(o,i,f)=>{let s=Te[i];if(typeof s!="function")throw new Error(`Invalid validator "${i}", expected function`);let c=e[o];if(!(f&&c===void 0)&&!s(c,e))throw new Error(`Invalid param ${String(o)}=${c} (${typeof c}), expected ${i}`)};for(let[o,i]of Object.entries(n))r(o,i,!1);for(let[o,i]of Object.entries(t))r(o,i,!0);return e}var H=BigInt(0),N=BigInt(1),ct=BigInt(2),_e=BigInt(3),Rt=BigInt(4),re=BigInt(5),oe=BigInt(8),Le=BigInt(9),qe=BigInt(16);function k(e,n){let t=e%n;return t>=H?t:n+t}function Ne(e,n,t){if(t<=H||n<H)throw new Error("Expected power/modulo > 0");if(t===N)return H;let r=N;for(;n>H;)n&N&&(r=r*e%t),e=e*e%t,n>>=N;return r}function It(e,n){if(e===H||n<=H)throw new Error(`invert: expected positive integers, got n=${e} mod=${n}`);let t=k(e,n),r=n,o=H,i=N,f=N,s=H;for(;t!==H;){let a=r/t,m=r%t,l=o-f*a,A=i-s*a;r=t,t=m,o=f,i=s,f=l,s=A}if(r!==N)throw new Error("invert: does not exist");return k(o,n)}function Ue(e){let n=(e-N)/ct,t,r,o;for(t=e-N,r=0;t%ct===H;t/=ct,r++);for(o=ct;o<e&&Ne(o,n,e)!==e-N;o++);if(r===1){let f=(e+N)/Rt;return function(c,a){let m=c.pow(a,f);if(!c.eql(c.sqr(m),a))throw new Error("Cannot find square root");return m}}let i=(t+N)/ct;return function(s,c){if(s.pow(c,n)===s.neg(s.ONE))throw new Error("Cannot find square root");let a=r,m=s.pow(s.mul(s.ONE,o),t),l=s.pow(c,i),A=s.pow(c,t);for(;!s.eql(A,s.ONE);){if(s.eql(A,s.ZERO))return s.ZERO;let I=1;for(let u=s.sqr(A);I<a&&!s.eql(u,s.ONE);I++)u=s.sqr(u);let y=s.pow(m,N<<BigInt(a-I-1));m=s.sqr(y),l=s.mul(l,y),A=s.mul(A,m),a=I}return l}}function He(e){if(e%Rt===_e){let n=(e+N)/Rt;return function(r,o){let i=r.pow(o,n);if(!r.eql(r.sqr(i),o))throw new Error("Cannot find square root");return i}}if(e%oe===re){let n=(e-re)/oe;return function(r,o){let i=r.mul(o,ct),f=r.pow(i,n),s=r.mul(o,f),c=r.mul(r.mul(s,ct),f),a=r.mul(s,r.sub(c,r.ONE));if(!r.eql(r.sqr(a),o))throw new Error("Cannot find square root");return a}}return e%qe,Ue(e)}var Re=["create","isValid","is0","neg","inv","sqrt","sqr","eql","add","sub","mul","pow","div","addN","subN","mulN","sqrN"];function Ct(e){let n={ORDER:"bigint",MASK:"bigint",BYTES:"isSafeInteger",BITS:"isSafeInteger"},t=Re.reduce((r,o)=>(r[o]="function",r),n);return rt(e,t)}function Ce(e,n,t){if(t<H)throw new Error("Expected power > 0");if(t===H)return e.ONE;if(t===N)return n;let r=e.ONE,o=n;for(;t>H;)t&N&&(r=e.mul(r,o)),o=e.sqr(o),t>>=N;return r}function $e(e,n){let t=new Array(n.length),r=n.reduce((i,f,s)=>e.is0(f)?i:(t[s]=i,e.mul(i,f)),e.ONE),o=e.inv(r);return n.reduceRight((i,f,s)=>e.is0(f)?i:(t[s]=e.mul(i,t[s]),e.mul(i,f)),o),t}function $t(e,n){let t=n!==void 0?n:e.toString(2).length,r=Math.ceil(t/8);return{nBitLength:t,nByteLength:r}}function ie(e,n,t=!1,r={}){if(e<=H)throw new Error(`Expected Field ORDER > 0, got ${e}`);let{nBitLength:o,nByteLength:i}=$t(e,n);if(i>2048)throw new Error("Field lengths over 2048 bytes are not supported");let f=He(e),s=Object.freeze({ORDER:e,BITS:o,BYTES:i,MASK:bt(o),ZERO:H,ONE:N,create:c=>k(c,e),isValid:c=>{if(typeof c!="bigint")throw new Error(`Invalid field element: expected bigint, got ${typeof c}`);return H<=c&&c<e},is0:c=>c===H,isOdd:c=>(c&N)===N,neg:c=>k(-c,e),eql:(c,a)=>c===a,sqr:c=>k(c*c,e),add:(c,a)=>k(c+a,e),sub:(c,a)=>k(c-a,e),mul:(c,a)=>k(c*a,e),pow:(c,a)=>Ce(s,c,a),div:(c,a)=>k(c*It(a,e),e),sqrN:c=>c*c,addN:(c,a)=>c+a,subN:(c,a)=>c-a,mulN:(c,a)=>c*a,inv:c=>It(c,e),sqrt:r.sqrt||(c=>f(s,c)),invertBatch:c=>$e(s,c),cmov:(c,a,m)=>m?a:c,toBytes:c=>t?Ot(c,i):nt(c,i),fromBytes:c=>{if(c.length!==i)throw new Error(`Fp.fromBytes: expected ${i}, got ${c.length}`);return t?At(c):K(c)}});return Object.freeze(s)}function se(e){if(typeof e!="bigint")throw new Error("field order must be bigint");let n=e.toString(2).length;return Math.ceil(n/8)}function Vt(e){let n=se(e);return n+Math.ceil(n/2)}function ce(e,n,t=!1){let r=e.length,o=se(n),i=Vt(n);if(r<16||r<i||r>1024)throw new Error(`expected ${i}-1024 bytes of input, got ${r}`);let f=t?K(e):At(e),s=k(f,n-N)+N;return t?Ot(s,o):nt(s,o)}var Ze=BigInt(0),Zt=BigInt(1);function fe(e,n){let t=(o,i)=>{let f=i.negate();return o?f:i},r=o=>{let i=Math.ceil(n/o)+1,f=2**(o-1);return{windows:i,windowSize:f}};return{constTimeNegate:t,unsafeLadder(o,i){let f=e.ZERO,s=o;for(;i>Ze;)i&Zt&&(f=f.add(s)),s=s.double(),i>>=Zt;return f},precomputeWindow(o,i){let{windows:f,windowSize:s}=r(i),c=[],a=o,m=a;for(let l=0;l<f;l++){m=a,c.push(m);for(let A=1;A<s;A++)m=m.add(a),c.push(m);a=m.double()}return c},wNAF(o,i,f){let{windows:s,windowSize:c}=r(o),a=e.ZERO,m=e.BASE,l=BigInt(2**o-1),A=2**o,I=BigInt(o);for(let y=0;y<s;y++){let u=y*c,h=Number(f&l);f>>=I,h>c&&(h-=A,f+=Zt);let g=u,b=u+Math.abs(h)-1,E=y%2!==0,T=h<0;h===0?m=m.add(t(E,i[g])):a=a.add(t(T,i[b]))}return{p:a,f:m}},wNAFCached(o,i,f,s){let c=o._WINDOW_SIZE||1,a=i.get(o);return a||(a=this.precomputeWindow(o,c),c!==1&&i.set(o,s(a))),this.wNAF(c,a,f)}}}function kt(e){return Ct(e.Fp),rt(e,{n:"bigint",h:"bigint",Gx:"field",Gy:"field"},{nBitLength:"isSafeInteger",nByteLength:"isSafeInteger"}),Object.freeze({...$t(e.n,e.nBitLength),...e,p:e.Fp.ORDER})}function ke(e){let n=kt(e);rt(n,{a:"field",b:"field"},{allowedPrivateKeyLengths:"array",wrapPrivateKey:"boolean",isTorsionFree:"function",clearCofactor:"function",allowInfinityPoint:"boolean",fromBytes:"function",toBytes:"function"});let{endo:t,Fp:r,a:o}=n;if(t){if(!r.eql(o,r.ZERO))throw new Error("Endomorphism can only be defined for Koblitz curves that have a=0");if(typeof t!="object"||typeof t.beta!="bigint"||typeof t.splitScalar!="function")throw new Error("Expected endomorphism with beta: bigint and splitScalar: function")}return Object.freeze({...n})}var{bytesToNumberBE:je,hexToBytes:ze}=Ht,ft={Err:class extends Error{constructor(n=""){super(n)}},_parseInt(e){let{Err:n}=ft;if(e.length<2||e[0]!==2)throw new n("Invalid signature integer tag");let t=e[1],r=e.subarray(2,t+2);if(!t||r.length!==t)throw new n("Invalid signature integer: wrong length");if(r[0]&128)throw new n("Invalid signature integer: negative");if(r[0]===0&&!(r[1]&128))throw new n("Invalid signature integer: unnecessary leading zero");return{d:je(r),l:e.subarray(t+2)}},toSig(e){let{Err:n}=ft,t=typeof e=="string"?ze(e):e;gt(t);let r=t.length;if(r<2||t[0]!=48)throw new n("Invalid signature tag");if(t[1]!==r-2)throw new n("Invalid signature: incorrect length");let{d:o,l:i}=ft._parseInt(t.subarray(2)),{d:f,l:s}=ft._parseInt(i);if(s.length)throw new n("Invalid signature: left bytes after parsing");return{r:o,s:f}},hexFromSig(e){let n=a=>Number.parseInt(a[0],16)&8?"00"+a:a,t=a=>{let m=a.toString(16);return m.length&1?`0${m}`:m},r=n(t(e.s)),o=n(t(e.r)),i=r.length/2,f=o.length/2,s=t(i),c=t(f);return`30${t(f+i+4)}02${c}${o}02${s}${r}`}},G=BigInt(0),z=BigInt(1),bn=BigInt(2),ue=BigInt(3),xn=BigInt(4);function De(e){let n=ke(e),{Fp:t}=n,r=n.toBytes||((y,u,h)=>{let g=u.toAffine();return wt(Uint8Array.from([4]),t.toBytes(g.x),t.toBytes(g.y))}),o=n.fromBytes||(y=>{let u=y.subarray(1),h=t.fromBytes(u.subarray(0,t.BYTES)),g=t.fromBytes(u.subarray(t.BYTES,2*t.BYTES));return{x:h,y:g}});function i(y){let{a:u,b:h}=n,g=t.sqr(y),b=t.mul(g,y);return t.add(t.add(b,t.mul(y,u)),h)}if(!t.eql(t.sqr(n.Gy),i(n.Gx)))throw new Error("bad generator point: equation left != right");function f(y){return typeof y=="bigint"&&G<y&&y<n.n}function s(y){if(!f(y))throw new Error("Expected valid bigint: 0 < bigint < curve.n")}function c(y){let{allowedPrivateKeyLengths:u,nByteLength:h,wrapPrivateKey:g,n:b}=n;if(u&&typeof y!="bigint"){if(et(y)&&(y=it(y)),typeof y!="string"||!u.includes(y.length))throw new Error("Invalid key");y=y.padStart(h*2,"0")}let E;try{E=typeof y=="bigint"?y:K(Z("private key",y,h))}catch{throw new Error(`private key must be ${h} bytes, hex or bigint, not ${typeof y}`)}return g&&(E=k(E,b)),s(E),E}let a=new Map;function m(y){if(!(y instanceof l))throw new Error("ProjectivePoint expected")}class l{constructor(u,h,g){if(this.px=u,this.py=h,this.pz=g,u==null||!t.isValid(u))throw new Error("x required");if(h==null||!t.isValid(h))throw new Error("y required");if(g==null||!t.isValid(g))throw new Error("z required")}static fromAffine(u){let{x:h,y:g}=u||{};if(!u||!t.isValid(h)||!t.isValid(g))throw new Error("invalid affine point");if(u instanceof l)throw new Error("projective point not allowed");let b=E=>t.eql(E,t.ZERO);return b(h)&&b(g)?l.ZERO:new l(h,g,t.ONE)}get x(){return this.toAffine().x}get y(){return this.toAffine().y}static normalizeZ(u){let h=t.invertBatch(u.map(g=>g.pz));return u.map((g,b)=>g.toAffine(h[b])).map(l.fromAffine)}static fromHex(u){let h=l.fromAffine(o(Z("pointHex",u)));return h.assertValidity(),h}static fromPrivateKey(u){return l.BASE.multiply(c(u))}_setWindowSize(u){this._WINDOW_SIZE=u,a.delete(this)}assertValidity(){if(this.is0()){if(n.allowInfinityPoint&&!t.is0(this.py))return;throw new Error("bad point: ZERO")}let{x:u,y:h}=this.toAffine();if(!t.isValid(u)||!t.isValid(h))throw new Error("bad point: x or y not FE");let g=t.sqr(h),b=i(u);if(!t.eql(g,b))throw new Error("bad point: equation left != right");if(!this.isTorsionFree())throw new Error("bad point: not in prime-order subgroup")}hasEvenY(){let{y:u}=this.toAffine();if(t.isOdd)return!t.isOdd(u);throw new Error("Field doesn't support isOdd")}equals(u){m(u);let{px:h,py:g,pz:b}=this,{px:E,py:T,pz:S}=u,w=t.eql(t.mul(h,S),t.mul(E,b)),x=t.eql(t.mul(g,S),t.mul(T,b));return w&&x}negate(){return new l(this.px,t.neg(this.py),this.pz)}double(){let{a:u,b:h}=n,g=t.mul(h,ue),{px:b,py:E,pz:T}=this,S=t.ZERO,w=t.ZERO,x=t.ZERO,v=t.mul(b,b),j=t.mul(E,E),q=t.mul(T,T),O=t.mul(b,E);return O=t.add(O,O),x=t.mul(b,T),x=t.add(x,x),S=t.mul(u,x),w=t.mul(g,q),w=t.add(S,w),S=t.sub(j,w),w=t.add(j,w),w=t.mul(S,w),S=t.mul(O,S),x=t.mul(g,x),q=t.mul(u,q),O=t.sub(v,q),O=t.mul(u,O),O=t.add(O,x),x=t.add(v,v),v=t.add(x,v),v=t.add(v,q),v=t.mul(v,O),w=t.add(w,v),q=t.mul(E,T),q=t.add(q,q),v=t.mul(q,O),S=t.sub(S,v),x=t.mul(q,j),x=t.add(x,x),x=t.add(x,x),new l(S,w,x)}add(u){m(u);let{px:h,py:g,pz:b}=this,{px:E,py:T,pz:S}=u,w=t.ZERO,x=t.ZERO,v=t.ZERO,j=n.a,q=t.mul(n.b,ue),O=t.mul(h,E),$=t.mul(g,T),V=t.mul(b,S),P=t.add(h,g),d=t.add(E,T);P=t.mul(P,d),d=t.add(O,$),P=t.sub(P,d),d=t.add(h,b);let p=t.add(E,S);return d=t.mul(d,p),p=t.add(O,V),d=t.sub(d,p),p=t.add(g,b),w=t.add(T,S),p=t.mul(p,w),w=t.add($,V),p=t.sub(p,w),v=t.mul(j,d),w=t.mul(q,V),v=t.add(w,v),w=t.sub($,v),v=t.add($,v),x=t.mul(w,v),$=t.add(O,O),$=t.add($,O),V=t.mul(j,V),d=t.mul(q,d),$=t.add($,V),V=t.sub(O,V),V=t.mul(j,V),d=t.add(d,V),O=t.mul($,d),x=t.add(x,O),O=t.mul(p,d),w=t.mul(P,w),w=t.sub(w,O),O=t.mul(P,$),v=t.mul(p,v),v=t.add(v,O),new l(w,x,v)}subtract(u){return this.add(u.negate())}is0(){return this.equals(l.ZERO)}wNAF(u){return I.wNAFCached(this,a,u,h=>{let g=t.invertBatch(h.map(b=>b.pz));return h.map((b,E)=>b.toAffine(g[E])).map(l.fromAffine)})}multiplyUnsafe(u){let h=l.ZERO;if(u===G)return h;if(s(u),u===z)return this;let{endo:g}=n;if(!g)return I.unsafeLadder(this,u);let{k1neg:b,k1:E,k2neg:T,k2:S}=g.splitScalar(u),w=h,x=h,v=this;for(;E>G||S>G;)E&z&&(w=w.add(v)),S&z&&(x=x.add(v)),v=v.double(),E>>=z,S>>=z;return b&&(w=w.negate()),T&&(x=x.negate()),x=new l(t.mul(x.px,g.beta),x.py,x.pz),w.add(x)}multiply(u){s(u);let h=u,g,b,{endo:E}=n;if(E){let{k1neg:T,k1:S,k2neg:w,k2:x}=E.splitScalar(h),{p:v,f:j}=this.wNAF(S),{p:q,f:O}=this.wNAF(x);v=I.constTimeNegate(T,v),q=I.constTimeNegate(w,q),q=new l(t.mul(q.px,E.beta),q.py,q.pz),g=v.add(q),b=j.add(O)}else{let{p:T,f:S}=this.wNAF(h);g=T,b=S}return l.normalizeZ([g,b])[0]}multiplyAndAddUnsafe(u,h,g){let b=l.BASE,E=(S,w)=>w===G||w===z||!S.equals(b)?S.multiplyUnsafe(w):S.multiply(w),T=E(this,h).add(E(u,g));return T.is0()?void 0:T}toAffine(u){let{px:h,py:g,pz:b}=this,E=this.is0();u==null&&(u=E?t.ONE:t.inv(b));let T=t.mul(h,u),S=t.mul(g,u),w=t.mul(b,u);if(E)return{x:t.ZERO,y:t.ZERO};if(!t.eql(w,t.ONE))throw new Error("invZ was invalid");return{x:T,y:S}}isTorsionFree(){let{h:u,isTorsionFree:h}=n;if(u===z)return!0;if(h)return h(l,this);throw new Error("isTorsionFree() has not been declared for the elliptic curve")}clearCofactor(){let{h:u,clearCofactor:h}=n;return u===z?this:h?h(l,this):this.multiplyUnsafe(n.h)}toRawBytes(u=!0){return this.assertValidity(),r(l,this,u)}toHex(u=!0){return it(this.toRawBytes(u))}}l.BASE=new l(n.Gx,n.Gy,t.ONE),l.ZERO=new l(t.ZERO,t.ONE,t.ZERO);let A=n.nBitLength,I=fe(l,n.endo?Math.ceil(A/2):A);return{CURVE:n,ProjectivePoint:l,normPrivateKeyToScalar:c,weierstrassEquation:i,isWithinCurveOrder:f}}function Me(e){let n=kt(e);return rt(n,{hash:"hash",hmac:"function",randomBytes:"function"},{bits2int:"function",bits2int_modN:"function",lowS:"boolean"}),Object.freeze({lowS:!0,...n})}function ae(e){let n=Me(e),{Fp:t,n:r}=n,o=t.BYTES+1,i=2*t.BYTES+1;function f(d){return G<d&&d<t.ORDER}function s(d){return k(d,r)}function c(d){return It(d,r)}let{ProjectivePoint:a,normPrivateKeyToScalar:m,weierstrassEquation:l,isWithinCurveOrder:A}=De({...n,toBytes(d,p,B){let L=p.toAffine(),_=t.toBytes(L.x),U=wt;return B?U(Uint8Array.from([p.hasEvenY()?2:3]),_):U(Uint8Array.from([4]),_,t.toBytes(L.y))},fromBytes(d){let p=d.length,B=d[0],L=d.subarray(1);if(p===o&&(B===2||B===3)){let _=K(L);if(!f(_))throw new Error("Point is not on curve");let U=l(_),R;try{R=t.sqrt(U)}catch(D){let Q=D instanceof Error?": "+D.message:"";throw new Error("Point is not on curve"+Q)}let C=(R&z)===z;return(B&1)===1!==C&&(R=t.neg(R)),{x:_,y:R}}else if(p===i&&B===4){let _=t.fromBytes(L.subarray(0,t.BYTES)),U=t.fromBytes(L.subarray(t.BYTES,2*t.BYTES));return{x:_,y:U}}else throw new Error(`Point of length ${p} was invalid. Expected ${o} compressed bytes or ${i} uncompressed bytes`)}}),I=d=>it(nt(d,n.nByteLength));function y(d){let p=r>>z;return d>p}function u(d){return y(d)?s(-d):d}let h=(d,p,B)=>K(d.slice(p,B));class g{constructor(p,B,L){this.r=p,this.s=B,this.recovery=L,this.assertValidity()}static fromCompact(p){let B=n.nByteLength;return p=Z("compactSignature",p,B*2),new g(h(p,0,B),h(p,B,2*B))}static fromDER(p){let{r:B,s:L}=ft.toSig(Z("DER",p));return new g(B,L)}assertValidity(){if(!A(this.r))throw new Error("r must be 0 < r < CURVE.n");if(!A(this.s))throw new Error("s must be 0 < s < CURVE.n")}addRecoveryBit(p){return new g(this.r,this.s,p)}recoverPublicKey(p){let{r:B,s:L,recovery:_}=this,U=x(Z("msgHash",p));if(_==null||![0,1,2,3].includes(_))throw new Error("recovery id invalid");let R=_===2||_===3?B+n.n:B;if(R>=t.ORDER)throw new Error("recovery id 2 or 3 invalid");let C=_&1?"03":"02",X=a.fromHex(C+I(R)),D=c(R),Q=s(-U*D),mt=s(L*D),J=a.BASE.multiplyAndAddUnsafe(X,Q,mt);if(!J)throw new Error("point at infinify");return J.assertValidity(),J}hasHighS(){return y(this.s)}normalizeS(){return this.hasHighS()?new g(this.r,s(-this.s),this.recovery):this}toDERRawBytes(){return st(this.toDERHex())}toDERHex(){return ft.hexFromSig({r:this.r,s:this.s})}toCompactRawBytes(){return st(this.toCompactHex())}toCompactHex(){return I(this.r)+I(this.s)}}let b={isValidPrivateKey(d){try{return m(d),!0}catch{return!1}},normPrivateKeyToScalar:m,randomPrivateKey:()=>{let d=Vt(n.n);return ce(n.randomBytes(d),n.n)},precompute(d=8,p=a.BASE){return p._setWindowSize(d),p.multiply(BigInt(3)),p}};function E(d,p=!0){return a.fromPrivateKey(d).toRawBytes(p)}function T(d){let p=et(d),B=typeof d=="string",L=(p||B)&&d.length;return p?L===o||L===i:B?L===2*o||L===2*i:d instanceof a}function S(d,p,B=!0){if(T(d))throw new Error("first arg must be private key");if(!T(p))throw new Error("second arg must be public key");return a.fromHex(p).multiply(m(d)).toRawBytes(B)}let w=n.bits2int||function(d){let p=K(d),B=d.length*8-n.nBitLength;return B>0?p>>BigInt(B):p},x=n.bits2int_modN||function(d){return s(w(d))},v=bt(n.nBitLength);function j(d){if(typeof d!="bigint")throw new Error("bigint expected");if(!(G<=d&&d<v))throw new Error(`bigint expected < 2^${n.nBitLength}`);return nt(d,n.nByteLength)}function q(d,p,B=O){if(["recovered","canonical"].some(ot=>ot in B))throw new Error("sign() legacy options not supported");let{hash:L,randomBytes:_}=n,{lowS:U,prehash:R,extraEntropy:C}=B;U==null&&(U=!0),d=Z("msgHash",d),R&&(d=Z("prehashed msgHash",L(d)));let X=x(d),D=m(p),Q=[j(D),j(X)];if(C!=null&&C!==!1){let ot=C===!0?_(t.BYTES):C;Q.push(Z("extraEntropy",ot))}let mt=wt(...Q),J=X;function Tt(ot){let ut=w(ot);if(!A(ut))return;let jt=c(ut),at=a.BASE.multiply(ut).toAffine(),M=s(at.x);if(M===G)return;let lt=s(jt*s(J+M*D));if(lt===G)return;let zt=(at.x===M?0:2)|Number(at.y&z),Dt=lt;return U&&y(lt)&&(Dt=u(lt),zt^=1),new g(M,Dt,zt)}return{seed:mt,k2sig:Tt}}let O={lowS:n.lowS,prehash:!1},$={lowS:n.lowS,prehash:!1};function V(d,p,B=O){let{seed:L,k2sig:_}=q(d,p,B),U=n;return Ut(U.hash.outputLen,U.nByteLength,U.hmac)(L,_)}a.BASE._setWindowSize(8);function P(d,p,B,L=$){var at;let _=d;if(p=Z("msgHash",p),B=Z("publicKey",B),"strict"in L)throw new Error("options.strict was renamed to lowS");let{lowS:U,prehash:R}=L,C,X;try{if(typeof _=="string"||et(_))try{C=g.fromDER(_)}catch(M){if(!(M instanceof ft.Err))throw M;C=g.fromCompact(_)}else if(typeof _=="object"&&typeof _.r=="bigint"&&typeof _.s=="bigint"){let{r:M,s:lt}=_;C=new g(M,lt)}else throw new Error("PARSE");X=a.fromHex(B)}catch(M){if(M.message==="PARSE")throw new Error("signature must be Signature instance, Uint8Array or hex string");return!1}if(U&&C.hasHighS())return!1;R&&(p=n.hash(p));let{r:D,s:Q}=C,mt=x(p),J=c(Q),Tt=s(mt*J),ot=s(D*J),ut=(at=a.BASE.multiplyAndAddUnsafe(X,Tt,ot))==null?void 0:at.toAffine();return ut?s(ut.x)===D:!1}return{CURVE:n,getPublicKey:E,getSharedSecret:S,sign:V,verify:P,ProjectivePoint:a,Signature:g,utils:b}}function Ye(e){return{hash:e,hmac:(n,...t)=>Lt(e,n,Kt(...t)),randomBytes:Pt}}function le(e,n){let t=r=>ae({...e,...Ye(r)});return Object.freeze({...t(n),create:t})}var de=ie(BigInt("0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff")),We=de.create(BigInt("-3")),Ke=BigInt("0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b"),he=le({a:We,b:Ke,Fp:de,n:BigInt("0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551"),Gx:BigInt("0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296"),Gy:BigInt("0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5"),h:BigInt(1),lowS:!1},Jt);globalThis.KCMEC={p256:he};})();
+/*! Bundled license information:
+
+@noble/hashes/esm/utils.js:
+  (*! noble-hashes - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+
+@noble/curves/esm/abstract/utils.js:
+  (*! noble-curves - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+
+@noble/curves/esm/abstract/modular.js:
+  (*! noble-curves - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+
+@noble/curves/esm/abstract/curve.js:
+  (*! noble-curves - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+
+@noble/curves/esm/abstract/weierstrass.js:
+  (*! noble-curves - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+
+@noble/curves/esm/_shortw_utils.js:
+  (*! noble-curves - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+
+@noble/curves/esm/p256.js:
+  (*! noble-curves - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+*/
+
 /* ======================= Security.gs ======================= */
 /**
  * M-Tech security layer: roles & permissions, Argon2id passwords, TOTP multi-factor authentication,
@@ -542,6 +569,7 @@ function resetUserMfa_(b) {
   if (!target) throw userError_('User not found.');
   if (roleOf_(target) === 'SUPER_ADMIN') throw userError_('Only the super admin can reset this account.');
   setUserFields_(email, { MfaSecret: '', MfaEnabledAt: '', RecoveryCodes: '' });
+  if (typeof dropPasskeys_ === 'function') dropPasskeys_(email);
   revokeSessions_(email);
   log_(actor.Email, 'mfa_reset', email, '');
   return { reset: true };
@@ -577,7 +605,7 @@ function revokeSessions_(email) {
 const APP = {
   name: 'M-Tech Business Solutions',
   short: 'M-Tech',
-  version: '2.1.0',
+  version: '2.2.0',
   sessionDays: 7,
   privilegedSessionHours: 12,
   codeMinutes: 15,
@@ -611,6 +639,7 @@ const TABS = {
   Counters: ['Prefix', 'Next'],
   Activity: ['Time', 'Actor', 'Action', 'Target', 'Details'],
   Sessions: ['TokenHash', 'Email', 'Created', 'Expires', 'MFA'],
+  Passkeys: ['CredID', 'Email', 'PublicKey', 'SignCount', 'Name', 'Created', 'LastUsed'],
   Codes: ['Email', 'CodeHash', 'Expires', 'Attempts'],
 };
 
@@ -3496,6 +3525,179 @@ function portalTicket_(b) {
   } catch (x) { /* the ticket is saved either way */ }
   return { id };
 }
+
+/* ======================= Passkeys.gs ======================= */
+/* =====================================================================
+ * Passkeys (Face ID, Touch ID, fingerprint, Windows Hello).
+ *
+ * After a normal sign-in (password + authenticator) a person can add a passkey on that device.
+ * Next time they sign in with one tap: the device checks their face or fingerprint and signs a
+ * one-time challenge with a private key that never leaves the device. We keep only the public key.
+ * A passkey with user verification counts as two factors (the device + the face), so no
+ * authenticator code is asked. Other devices still use password + authenticator.
+ *
+ * Checks: challenge (one use, 5 minutes), origin (allowed list), RP ID hash, user present AND
+ * verified flags, ES256 signature (P-256), signature counter (clone detection), account status.
+ * ===================================================================== */
+
+/** Web addresses allowed to use passkeys. More can be added in Script Properties as PASSKEY_ORIGINS (comma separated). */
+const PASSKEY_ORIGINS_ = ['https://mathonsimm.github.io', 'http://localhost:5217', 'http://localhost:5300'];
+function passkeyOrigins_() {
+  let extra = '';
+  try { extra = PropertiesService.getScriptProperties().getProperty('PASSKEY_ORIGINS') || ''; } catch (e) { extra = ''; }
+  const list = PASSKEY_ORIGINS_.concat(extra.split(',').map(x => x.trim()).filter(Boolean));
+  if (typeof BROWSER_DEMO_ !== 'undefined' && BROWSER_DEMO_ && typeof location !== 'undefined') list.push(location.origin);
+  return list;
+}
+function originOk_(origin) { return passkeyOrigins_().indexOf(String(origin || '')) !== -1; }
+function rpIdOf_(origin) { return String(origin).replace(/^https?:\/\//, '').replace(/:\d+$/, ''); }
+
+function b64u_(bytes) { return b64_(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function unb64u_(s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return unb64_(s); }
+function sha256b_(bytes) { return KCMCrypto.sha256(bytes); }
+function bytesEq_(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0; }
+
+/** Small CBOR reader: enough for WebAuthn attestation objects and COSE keys. Returns [value, nextOffset]. */
+function cbor_(buf, pos) {
+  pos = pos || 0;
+  const ib = buf[pos++], major = ib >> 5, info = ib & 31;
+  const len = () => {
+    if (info < 24) return info;
+    if (info === 24) return buf[pos++];
+    if (info === 25) { const v = buf[pos] << 8 | buf[pos + 1]; pos += 2; return v; }
+    if (info === 26) { const v = ((buf[pos] << 24) >>> 0) + (buf[pos + 1] << 16) + (buf[pos + 2] << 8) + buf[pos + 3]; pos += 4; return v; }
+    throw new Error('cbor: length too long');
+  };
+  if (major === 0) return [len(), pos];
+  if (major === 1) return [-1 - len(), pos];
+  if (major === 2) { const n = len(); return [buf.slice(pos, pos + n), pos + n]; }
+  if (major === 3) { const n = len(); return [utf8Decode_(buf.slice(pos, pos + n)), pos + n]; }
+  if (major === 4) { const n = len(), out = []; for (let i = 0; i < n; i++) { const r = cbor_(buf, pos); out.push(r[0]); pos = r[1]; } return [out, pos]; }
+  if (major === 5) { const n = len(), out = {}; for (let i = 0; i < n; i++) { const k = cbor_(buf, pos); const v = cbor_(buf, k[1]); out[k[0]] = v[0]; pos = v[1]; } return [out, pos]; }
+  if (major === 7) { if (info === 20) return [false, pos]; if (info === 21) return [true, pos]; if (info === 22) return [null, pos]; }
+  throw new Error('cbor: unsupported item');
+}
+
+/** Reads authenticator data: RP ID hash, flags, counter and (on registration) the credential and its key. */
+function authData_(ad) {
+  if (ad.length < 37) throw userError_('The passkey reply is incomplete.');
+  const out = { rpIdHash: ad.slice(0, 32), flags: ad[32], up: !!(ad[32] & 1), uv: !!(ad[32] & 4), at: !!(ad[32] & 64), count: ((ad[33] << 24) >>> 0) + (ad[34] << 16) + (ad[35] << 8) + ad[36] };
+  if (out.at) {
+    const n = ad[53] << 8 | ad[54];
+    out.credId = ad.slice(55, 55 + n);
+    const key = cbor_(ad, 55 + n)[0];
+    if (key[1] !== 2 || key[3] !== -7 || key[-1] !== 1) throw userError_('This device offered a key type we do not accept. Try Face ID, Touch ID or Windows Hello.');
+    const pub = new Uint8Array(65); pub[0] = 4; pub.set(key[-2], 1); pub.set(key[-3], 33);
+    out.publicKey = pub;
+  }
+  return out;
+}
+function clientData_(b64, type, challengeKey) {
+  const cd = JSON.parse(utf8Decode_(unb64u_(b64)));
+  if (cd.type !== type) throw userError_('The passkey reply was for something else. Please try again.');
+  if (!originOk_(cd.origin)) throw userError_('Passkeys are not allowed from this web address.');
+  const raw = CacheService.getScriptCache().get(challengeKey + hash_(String(cd.challenge || '')));
+  if (!raw) throw userError_('This passkey request has expired. Please try again.', 'auth');
+  CacheService.getScriptCache().remove(challengeKey + hash_(String(cd.challenge)));
+  return { cd, state: JSON.parse(raw) };
+}
+function deviceName_(ua) {
+  ua = String(ua || '');
+  if (/iPhone/.test(ua)) return 'iPhone'; if (/iPad/.test(ua)) return 'iPad'; if (/Android/.test(ua)) return 'Android phone';
+  if (/Macintosh|Mac OS X/.test(ua)) return 'Mac'; if (/Windows/.test(ua)) return 'Windows PC'; return 'This device';
+}
+
+/** Signed in: options for adding a passkey on this device. */
+function passkeyRegisterStart_(b) {
+  const user = requireUser_(b.token);
+  if (!originOk_(b.origin)) throw userError_('Passkeys are not allowed from this web address.');
+  const challenge = b64u_(randomBytes_(32));
+  CacheService.getScriptCache().put('pkreg:' + hash_(challenge), JSON.stringify({ email: user.Email, origin: b.origin }), 300);
+  const mine = readTable_('Passkeys').filter(p => p.Email === user.Email);
+  return {
+    challenge, rp: { id: rpIdOf_(b.origin), name: APP.name },
+    user: { id: b64u_(sha256b_(utf8_('user:' + user.Email)).slice(0, 16)), name: user.Email, displayName: user.Name || user.Email },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }], timeout: 120000, attestation: 'none',
+    authenticatorSelection: { residentKey: 'required', requireResidentKey: true, userVerification: 'required' },
+    excludeCredentials: mine.map(p => ({ type: 'public-key', id: p.CredID })),
+  };
+}
+/** Signed in: store the new passkey after checking the device's reply. */
+function passkeyRegisterFinish_(b) {
+  const user = requireUser_(b.token);
+  const { cd, state } = clientData_(b.clientDataJSON, 'webauthn.create', 'pkreg:');
+  if (state.email !== user.Email || state.origin !== cd.origin) throw userError_('Please sign in again.', 'auth');
+  const att = cbor_(unb64u_(b.attestationObject))[0];
+  const ad = authData_(att.authData);
+  if (!bytesEq_(ad.rpIdHash, sha256b_(utf8_(rpIdOf_(cd.origin))))) throw userError_('This passkey belongs to another site.');
+  if (!ad.up || !ad.uv) throw userError_('Face ID, Touch ID or the device PIN must be used to add a passkey.');
+  if (!ad.at || !ad.publicKey) throw userError_('The device did not send a key. Please try again.');
+  const id = b64u_(ad.credId);
+  if (id !== String(b.id || '')) throw userError_('The passkey reply does not match. Please try again.');
+  if (readTable_('Passkeys').some(p => p.CredID === id)) throw userError_('This passkey is already added.');
+  const name = String(b.name || deviceName_(b.ua)).replace(/[<>]/g, '').slice(0, 40) || 'This device';
+  withLock_(() => sheet_('Passkeys').appendRow([id, user.Email, b64u_(ad.publicKey), ad.count, safe_(name), new Date(), '']));
+  log_(user.Email, 'passkey_added', user.Email, name);
+  return { added: true, name };
+}
+/** Public: a fresh challenge for signing in with a passkey. */
+function passkeyLoginStart_(b) {
+  if (!originOk_(b.origin)) throw userError_('Passkeys are not allowed from this web address.');
+  const c = CacheService.getScriptCache(), n = Number(c.get('pk-rate') || 0);
+  if (n > 60) throw userError_('Too many attempts. Please wait a minute.');
+  c.put('pk-rate', String(n + 1), 60);
+  const challenge = b64u_(randomBytes_(32));
+  c.put('pklog:' + hash_(challenge), JSON.stringify({ origin: b.origin }), 300);
+  return { challenge, rpId: rpIdOf_(b.origin), timeout: 120000, userVerification: 'required' };
+}
+/** Public: sign in with a passkey. Counts as both factors; opens a session like password + authenticator does. */
+function passkeyLogin_(b) {
+  const { cd, state } = clientData_(b.clientDataJSON, 'webauthn.get', 'pklog:');
+  if (state.origin !== cd.origin) throw userError_('Please try again.');
+  const id = String(b.id || ''), cred = readTable_('Passkeys').find(p => p.CredID === id);
+  const fail = userError_('This passkey is not known here any more. Sign in with your password, then add it again.');
+  if (!cred) throw fail;
+  const user = findUser_(cred.Email); if (!user) throw fail;
+  accessGate_(user);
+  if (user.MustChangePassword) throw userError_('Please sign in with your password first.');
+  const adBytes = unb64u_(b.authenticatorData), ad = authData_(adBytes);
+  if (!bytesEq_(ad.rpIdHash, sha256b_(utf8_(rpIdOf_(cd.origin))))) throw fail;
+  if (!ad.up || !ad.uv) throw userError_('Face ID, Touch ID or the device PIN must be used.');
+  const signed = new Uint8Array(adBytes.length + 32); signed.set(adBytes, 0); signed.set(sha256b_(unb64u_(b.clientDataJSON)), adBytes.length);
+  let ok = false;
+  try { ok = KCMEC.p256.verify(unb64u_(b.signature), sha256b_(signed), unb64u_(cred.PublicKey), { lowS: false }); } catch (e) { ok = false; }
+  if (!ok) { log_(cred.Email, 'passkey_failed', cred.Email, 'bad signature'); throw userError_('The passkey could not be checked. Please try again or use your password.'); }
+  const stored = Number(cred.SignCount) || 0;
+  if (stored > 0 && ad.count > 0 && ad.count <= stored) { log_(cred.Email, 'passkey_failed', cred.Email, 'counter went back'); throw userError_('This passkey looks copied, so it was refused. Sign in with your password.'); }
+  withLock_(() => {
+    const sh = sheet_('Passkeys'), rows = sh.getDataRange().getValues(), i = rows.findIndex((r, n) => n > 0 && r[0] === id);
+    if (i > 0) sh.getRange(i + 1, 4, 1, 4).setValues([[ad.count, rows[i][4], rows[i][5], new Date()]]);
+  });
+  log_(cred.Email, 'passkey_sign_in', cred.Email, String(cred.Name || ''));
+  return startSession_(cred.Email, { provider: 'passkey', mfa: true });
+}
+/** Signed in: my passkeys. */
+function myPasskeys_(b) {
+  const user = requireUser_(b.token);
+  return { passkeys: readTable_('Passkeys').filter(p => p.Email === user.Email).map(p => ({ id: p.CredID, name: String(p.Name || '').replace(/^'/, ''), created: p.Created ? ymd_(p.Created) : '', lastUsed: p.LastUsed ? ymd_(p.LastUsed) : '' })) };
+}
+/** Signed in: remove one of my passkeys. */
+function removePasskey_(b) {
+  const user = requireUser_(b.token);
+  let gone = false;
+  withLock_(() => {
+    const sh = sheet_('Passkeys'), rows = sh.getDataRange().getValues();
+    for (let i = rows.length - 1; i >= 1; i--) if (rows[i][0] === b.id && rows[i][1] === user.Email) { sh.deleteRow(i + 1); gone = true; }
+  });
+  if (!gone) throw userError_('Passkey not found.');
+  log_(user.Email, 'passkey_removed', user.Email, '');
+  return { removed: true };
+}
+/** Removes every passkey of a person (used when an admin resets their authenticator). */
+function dropPasskeys_(email) {
+  withLock_(() => { const sh = sheet_('Passkeys'), rows = sh.getDataRange().getValues(); for (let i = rows.length - 1; i >= 1; i--) if (rows[i][1] === email) sh.deleteRow(i + 1); });
+}
+Object.assign(ACTIONS, { passkeyRegisterStart: passkeyRegisterStart_, passkeyRegisterFinish: passkeyRegisterFinish_, passkeyLoginStart: passkeyLoginStart_, passkeyLogin: passkeyLogin_, myPasskeys: myPasskeys_, removePasskey: removePasskey_ });
 
 /* Showcase workspaces for client demos (bundled only into wwwroot/js/demo-backend.js, never into the live backend).
    Each pack shows the Operations Centre running a different kind of business. Every record is sample data and is

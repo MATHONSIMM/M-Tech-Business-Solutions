@@ -58,6 +58,16 @@
                     <div class="form-group form-group--inline"><label class="checkbox-label"><input type="checkbox" id="remember" /> Keep me signed in on this device</label><a href="#" data-go="forgot" style="font-size:.88rem">Forgot or set password</a></div>
                     <button type="submit" class="btn btn--primary btn--block btn--lg">Sign in @Html.Icon("arrow")</button>
                 </form>
+                <div class="pk-or" data-pk-only hidden><span>or</span></div>
+                <button type="button" class="btn btn--ghost btn--block btn--lg pk-btn" id="pk-signin" data-pk-only hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H5a2 2 0 0 0-2 2v2M17 3h2a2 2 0 0 1 2 2v2M7 21H5a2 2 0 0 1-2-2v-2M17 21h2a2 2 0 0 0 2-2v-2M9 9v1M15 9v1M12 9v4h-1M9 16c1.7 1 4.3 1 6 0"/></svg> <span>Sign in with <span data-pk-label>Face ID</span></span></button>
+            </div>
+
+            <div data-step="pk-offer" hidden>
+                <h1>Use <span data-pk-label>Face ID</span> next time?</h1>
+                <p class="auth-sub">Sign in on this device with one look or touch, without your password or the authenticator code. Your face or fingerprint never leaves your device. On other devices you still use your password and code.</p>
+                <p class="auth-error alert alert--error" role="alert" hidden></p>
+                <button type="button" class="btn btn--primary btn--block btn--lg" id="pk-yes">Yes, set it up</button>
+                <button type="button" class="btn btn--ghost btn--block" id="pk-no" style="margin-top:10px">Not now</button>
             </div>
 
             <div data-step="first" hidden>
@@ -129,6 +139,7 @@
     </section>
 </div>
 <script src="~/js/ops-api.js" asp-append-version="true" defer></script>
+<script src="~/js/passkey.js" asp-append-version="true" defer></script>
 <script src="~/js/ops-login.js" asp-append-version="true" defer></script>
 <partial name="~/Views/Shared/_InstallHelp.cshtml" />
 <script src="~/js/pwa.js" asp-append-version="true" defer></script>
